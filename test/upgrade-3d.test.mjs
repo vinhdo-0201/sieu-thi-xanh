@@ -161,11 +161,12 @@ test('Góc nhìn dọc và ngang, tia chọn TV chỉ chạm mặt đang nhìn t
     assert.ok(cam.position.y>=.85&&cam.position.toArray().every(Number.isFinite));
   }
 });
-test('Mười trang phục trên đúng khung GLB, có hai mặt, vân vải và đổi độ phân giải',async t=>{
+test('Năm áo MU trên đúng khung GLB, có hai mặt, vân vải và đổi độ phân giải',async t=>{
   mockCanvas(t);globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
   t.after(()=>{delete globalThis.self;delete globalThis.createImageBitmap});
-  assert.equal(manutdKits.length,10);
-  for(const field of ['id','style','name'])assert.equal(new Set(manutdKits.map(k=>k[field])).size,10);
+  assert.equal(manutdKits.length,5);
+  for(const field of ['id','style','number'])assert.equal(new Set(manutdKits.map(k=>k[field])).size,5);
+  assert.deepEqual(manutdKits.filter(k=>k.name).map(k=>k.name),['RONALDO']);
   for(const k of manutdKits){
     assert.equal(shopperRoles[k.id],k.role);
     const raw=await readFile(new URL('../public/ui/models/'+roles[k.role],import.meta.url));

@@ -1,19 +1,20 @@
+import {kitFor} from './manutdKits3.js?v=20261229-skin5';
 // The last four customers circulate in the trolley lanes. The reference
 // looks are modelled in code. Uncaptioned clips use descriptive nicknames.
 const rows=[
-  ['Yến Vệt Đỏ','female',1.006,'#44212b','visor','#f9c446'],
-  ['Khôi Gió','male',1.062,'#957049','band','#fff0c9'],
+  [null,'female',1.006,'#44212b','visor','#f9c446'],
+  [null,'male',1.062,'#957049','band','#fff0c9'],
   ['Mây Lam','mai',.975,'#222335','round','#eead48','#13586a','#202e3e'],
-  ['Bảo Mực','an',1.038,'#251e1b','chain','#f4c055'],
-  ['Vy Cát','linh',1.013,'#713421','band','#dd5230'],
+  [null,'an',1.038,'#251e1b','chain','#f4c055'],
+  [null,'linh',1.013,'#713421','band','#dd5230'],
   ['Cristiano Ronaldo','minh',1.095,'#121115','captain','#f1eee7'],
   ['Ngọc Khói','vy',.952,'#371826','chain','#ddaf79','#722644','#251e39'],
-  ['Duy Sấm','khoa',1.045,'#3c2416','band','#fdd888'],
+  [null,'khoa',1.045,'#3c2416','pocket','#adcdaf','#30716b','#d4b58b'],
   ['An Lụa','thu',1.008,'#30231c','visor','#cc352f','#f4dbb8','#422736'],
-  ['Tùng Rêu','minh',1.043,'#5c3828','round','#e2c14e'],
-  ['Châu Băng','mai',1.004,'#392a50','band','#3c8cd7'],
-  ['Quân Đồng','khoa',1.066,'#342420','chain','#de933d'],
-  ['Hân Sóng','vy',.997,'#251921','visor','#e6bb51'],
+  [null,'minh',1.043,'#5c3828','round','#f4cc9c','#bf7749','#273747'],
+  [null,'mai',1.004,'#392a50','stripe','#f9f5e8','#87afcb','#e7deca'],
+  [null,'khoa',1.066,'#342420','chain','#c7944e','#30323d','#567799'],
+  [null,'vy',.997,'#251921','pocket','#fcefe2','#dfb7ac','#592f40'],
   ['Phú Lê','male',1.057,'#302420','eagle','#e9b449','#111119','#15151c'],
   ['Khá Bảnh','an',1.007,'#201c20','chevron','#ffc343','#111c30','#294262'],
   ['Áo Đỏ','minh',1.042,'#1c1515','zip','#fff7ea','#ec3128','#20232a'],
@@ -50,10 +51,11 @@ for(const [name,values] of Object.entries(features)){
   const [lips,smile,lipLift,tip,angle,base,bridge,malar,temple,inner,outer,tone]=values;
   Object.assign(looks[name],{lips,smile,lipLift,tip,angle,base,bridge,malar,temple,inner,outer,tone});
 }
-export const cast=rows.map(([name,role,size,hair,accent,gold,shirt,pants],id)=>{
+export const cast=rows.map(([label,role,size,hair,accent,gold,shirt,pants],id)=>{
   const woman=['female','linh','mai','vy','thu'].includes(role);
   const style=({female:'bun',linh:'ponytail',mai:'bun',vy:'ponytail',thu:'long'})[role]||'short';
-  const athletic=!shirt,captain=accent==='captain',look=looks[accent];
+  const kit=kitFor(id),athletic=!!kit,captain=!!kit?.captain,look=looks[accent];
+  const name=label||(kit?'Áo MU số '+kit.number:'Khách '+String(id+1).padStart(2,'0'));
   return {id,name,role,size,hair,accent,gold,shirt,pants,woman,style,athletic,captain,reference:!!look,
     width:.948+((id*7)%13)*.011,jaw:.925+((id*11)%17)*.011,
     ink:!look&&(!woman||id%3===0),...look};

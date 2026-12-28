@@ -149,6 +149,25 @@ export function fieldGeometry(skeleton,p,k){
   return geo;
 }
 
+// GLB normals are usually normalized int16. Accumulating the cross products
+// of tiny facial triangles in that buffer rounds most of them to zero.
+// Sum in float, normalize, then repack. Keep the source normal on unused
+// vertices (e.g. triangles hidden by the replacement garment).
+function updateSurface(g){
+  const packed=g.attributes.normal?.normalized?g.attributes.normal:null;
+  if(packed)g.deleteAttribute('normal');
+  g.computeVertexNormals();
+  if(packed){
+    const n=g.attributes.normal;
+    for(let i=0;i<n.count;i++){
+      const x=n.getX(i),y=n.getY(i),z=n.getZ(i);
+      if(x||y||z)packed.setXYZ(i,x,y,z);
+    }
+    g.setAttribute('normal',packed);
+  }
+  g.computeBoundingSphere();
+}
+
 // Local coordinates are metres from the head joint. Shape the cheekbones,
 // mouth and bridge independently of the jaw. Leave enough space around the
 // eyeballs for the original lids, lashes and blink morph to keep working.
@@ -225,13 +244,18 @@ export function sculptFace(g,p,local=false){
     }
     a.setXYZ(i,x*w,y+dy,z+dz);
   }
-  g.computeVertexNormals();g.computeBoundingSphere();
+  updateSurface(g);
   return g;
 }
-function expression(root,p,owned){
-  const face=root.getObjectByName('Body');
+const neutral=new Color(0xffffff);
+function expression(root,face,p,owned){
   const m=face.material.clone();face.material=m;owned.push(m);
-  m.color.set(p.tone);m.roughness=.91;
+  // The diffuse map and vertex colours already carry skin pigmentation.
+  // Apply the profile as a subtle tint instead of multiplying it in full.
+  if(p.tone)m.color.set(p.tone);
+  m.color.lerp(neutral,.78);
+  if(!p.reference)return;
+  m.roughness=.91;
   const eyes=root.getObjectByName('Eyes');
   if(eyes){
     const eye=eyes.material.clone();eyes.material=eye;owned.push(eye);
@@ -248,13 +272,12 @@ function expression(root,p,owned){
     a.setY(i,1.58+old+raise);
     a.setZ(i,a.getZ(i)+p.brow+.0023-.002*u);
   }
-  g.computeVertexNormals();g.computeBoundingSphere();
+  updateSurface(g);
 }
 
 // Preserve the scanned head, blinking eyelids and articulated fingers. Replace
 // the portions inside the new kit and never modify the shared source GLB.
 export function fitProfile(root,p,owned){
-  if(p.reference)expression(root,p,owned);
   if(p.reference)for(const name of ['Watch','Glasses']){
     const stock=root.getObjectByName(name);
     if(stock)stock.visible=false;
@@ -266,11 +289,17 @@ export function fitProfile(root,p,owned){
     const g=part.geometry.clone(),a=g.attributes.position;
     part.geometry=g;owned.push(g);
     if(name==='Body'){
+      expression(root,part,p,owned);
       const src=g.index.array,visible=[];
+      // The new outfit also supplies legs. Retain the original fingers
+      // and wrists below the waist without exposing the old knees.
+      const hand=part.skeleton.bones.map(b=>/Hand|Finger|ForeArm/.test(b.name));
+      const atHand=i=>hand[g.attributes.skinIndex.getX(i)];
       for(let i=0;i<src.length;i+=3){
         const y=(a.getY(src[i])+a.getY(src[i+1])+a.getY(src[i+2]))/3;
         const atNeck=Math.abs(a.getX(src[i])+a.getX(src[i+1])+a.getX(src[i+2]))<.237;
-        if(y>1.4||(atNeck&&y>1.36)||y<.785)visible.push(src[i],src[i+1],src[i+2]);
+        if(y>1.4||(atNeck&&y>1.36)||(y<.785&&atHand(src[i])))
+          visible.push(src[i],src[i+1],src[i+2]);
       }
       g.setIndex(visible);
       sculptFace(g,p);
@@ -283,10 +312,13 @@ export function fitProfile(root,p,owned){
         const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
         const top=clamp((y-1.607)/.096),sweep=top*clamp((z+.076)/.16);
         const lift=(p.id%5)*.004;
+        // Sweep the long fringe above the eyes under the visor.
+        const fringe=p.accent==='visor'?clamp((z-.075)/.04)*clamp((.092-Math.abs(x))/.035):0;
         a.setXYZ(i,x+.005*(p.id%3-1)*sweep,
-          y+top*lift*(.4+.6*sweep)+.002*top*Math.sin(x*290+z*58),z-.012*sweep);
+          y+top*lift*(.4+.6*sweep)+.002*top*Math.sin(x*290+z*58)+fringe*.53*Math.max(0,1.68-y),
+          z-.012*sweep-fringe*.009);
       }
-      g.computeVertexNormals();g.computeBoundingSphere();
+      updateSurface(g);
     }
   }
 }

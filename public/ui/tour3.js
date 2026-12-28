@@ -298,7 +298,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     return popup('cast','Chọn khách 3D',`<div class="cast-grid">${cast.map(p=>{
       const active=guests.find(c=>c.id===p.id)?.visible;
       const k=kitFor(p.id);
-      const info=!active?'Đang ra ngoài':k?'Áo số '+k.number:p.id<walkingCast.length?'Giỏ xách':'Xe đẩy';
+      const info=!active?'Đang ra ngoài':k?.captain?'Áo số '+k.number:p.id<walkingCast.length?'Giỏ xách':'Xe đẩy';
       return `<button data-view="guest-${p.id}" aria-pressed="${p.id===watch.current?.id}" ${active?'':'disabled'}>
         <i style="background:${k?.red||p.shirt};box-shadow:inset 0 -7px ${k?.trim||p.gold}"></i>
         <span><b>${p.name}</b><small>${info}</small></span></button>`;

@@ -9,6 +9,7 @@ import {makeRig} from '../public/ui/characterSystem3.js';
 import {person,articulate,pushHandle} from '../public/ui/people3.js';
 import {cast,cartCast,walkingCast,lookFor,captain} from '../public/ui/cast3.js';
 import {kitFor} from '../public/ui/manutdKits3.js';
+import {jerseyCanvas,outfitFor} from '../public/ui/jersey3.js';
 import {subject,createWatch} from '../public/ui/watch3.js';
 import {views} from '../public/ui/views3.js';
 import {visitors} from '../public/ui/plan3.js';
@@ -27,6 +28,33 @@ test('Đủ 20 khách, 7 mẫu từ tư liệu, 1 áo Ronaldo số 7 và 4 xe đ
     assert.equal(p.id,i);
     assert.equal(!!kitFor(i),p.athletic);
     assert.ok(roles[p.role]);
+  }
+});
+
+test('Bốn áo MU chỉ ghi số, Ronaldo giữ tên, 15 khách còn lại mặc đồ thường',t=>{
+  const printed=[];
+  const log=value=>printed.push(String(value));
+  const ctx=new Proxy({fillText:log,strokeText:log,createLinearGradient:()=>({addColorStop(){}})},
+    {get:(o,k)=>o[k]??(()=>{})});
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  t.after(()=>delete globalThis.document);
+  assert.equal(cast.filter(p=>!p.athletic).length,15);
+  for(const p of cast){
+    const k=kitFor(p.id);
+    printed.length=0;
+    jerseyCanvas(k||outfitFor(p),256);
+    if(p.captain){
+      assert.ok(printed.join('').includes('RONALDO'));
+      assert.ok(printed.includes('7'));
+    }else if(k){
+      assert.equal(p.name,'Áo MU số '+k.number);
+      assert.ok(printed.includes(String(k.number)));
+      assert.ok(printed.every(s=>['MANCHESTER','UNITED','MUFC',String(k.number)].includes(s.replaceAll(' ',''))));
+    }else{
+      assert.ok(p.shirt&&p.pants);
+      assert.ok(!printed.includes('UNITED'));
+      if(!p.reference)assert.deepEqual(printed,[]);
+    }
   }
 });
 
@@ -54,7 +82,27 @@ test('Thử 20 bộ trang phục trên khung thật, giữ bản gốc, đủ kh
     const head=copy.getObjectByName('Body');
     for(const part of ['position','normal','color'])assert.ok(head.geometry.attributes[part].array.every(Number.isFinite));
     assert.notEqual(head.geometry,scene.getObjectByName('Body').geometry);
-    if(p.reference)assert.notEqual(head.material,scene.getObjectByName('Body').material);
+    const original=scene.getObjectByName('Body');
+    assert.notEqual(head.material,original.material);
+    const face=head.geometry.attributes;
+    let samples=0;
+    for(let j=0;j<face.position.count;j++){
+      if(face.position.getY(j)<1.46||face.position.getZ(j)<.085)continue;
+      const n=face.normal;
+      const length=Math.hypot(n.getX(j),n.getY(j),n.getZ(j));
+      assert.ok(Math.abs(length-1)<.001,p.name+' · pháp tuyến ở đỉnh '+j);
+      samples++;
+    }
+    assert.ok(samples>500);
+    // Original fingers must remain, original shins must not pierce trousers.
+    let handVertices=0;
+    for(const j of head.geometry.index.array){
+      const y=face.position.getY(j);
+      assert.ok(y>.59);
+      if(y<.735)handVertices++;
+    }
+    assert.ok(handVertices>1000);
+    assert.ok(head.material.color.g>=.78&&head.material.color.b>=.74);
     assert.equal(copy.getObjectByName('HairCards').visible,!p.reference);
     assert.ok(scene.getObjectByName('HairCards').visible);
     if(p.reference)for(const name of ['Watch','Glasses'])

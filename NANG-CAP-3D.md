@@ -64,7 +64,7 @@ Các mô-đun 3D dưới đây ở `public/ui/`. Bản tương ứng ở `docs/u
 | `assortment3.js`, `store3.js`, `demo3.js` | 33 mã → thêm 39 mã thử, hình minh họa nội bộ, đồng bộ chi tiết hàng và giỏ. |
 | `arrival3.js`, `street3.js` | Cửa kính và xe tĩnh → mái sọc, mặt đường, nhà phố, cây xanh, biển và xe máy. |
 | `carts3.js`, `people3.js`, `characterSystem3.js` | Giỏ xách → thêm bảo vệ ngồi, sáu xe chờ, bốn khách đẩy xe với hai tay bám thanh ngang, tái sử dụng GLB. |
-| `manutdKits3.js`, `jersey3.js` | Màu áo có sẵn → mười kiểu áo, huy hiệu tự vẽ, chữ số, giày và phụ kiện. |
+| `manutdKits3.js`, `jersey3.js` | Màu áo có sẵn → năm áo MU, mười lăm bộ đồ thường cùng giày và phụ kiện. |
 | `crowd3.js`, `timing3.js`, `watch3.js` | Theo dõi tuần tự → thêm hành vi đầu lượt, lọc khách MU và đảo góc quan sát. |
 | `mesh3.js`, `lighting3.js`, `render3.js` | Hai trạng thái sáng → ba thời điểm, vật liệu phố, bóng, cập nhật khung hình TV và đường dựng CPU. |
 | `views3.js`, `tour3.js`, `tour3.css` | Camera cũ → góc nhanh, chọn bằng tia, điều khiển phát, dừng khi mất WebGL và tạo lại trình dựng sau khôi phục. |
@@ -77,17 +77,17 @@ Các thay đổi tiếp theo sau `280668e` gồm `pushCart3.js` cho thao tác l�
 
 Trong bản hoàn thiện, `media3.js` và `market3.js` treo hai TV giữa lối đi, dời dây đèn và đèn thả chắn tầm nhìn. `views3.js` tách độ cao camera khỏi góc ngẩng. `tour3.js` và `tour3.css` nhận thao tác vuốt dọc, phím T và bộ chọn tốc độ. `watch3.js` chỉ nhân bước thời gian mô phỏng. `deviceMedia3.js` quản lý tệp cục bộ bằng IndexedDB và giải phóng địa chỉ tạm. `local/build-pages.mjs` cho phép trình phát 3D đọc tệp cục bộ. `test/camera-media.test.mjs`, `test/upgrade-3d.test.mjs` và `test/shopping.test.mjs` kiểm tra các thay đổi này.
 
-## 4. Đổi tên áo, video và nhạc
+## 4. Áo MU, video và nhạc
 
-Sửa [manutdKits3.js](public/ui/manutdKits3.js). Thay `name` và `number`, giữ nguyên `id` và `role`. Đây là chữ trên áo của khách mô phỏng. Trong **20 khách 3D**, chọn một người rồi bấm **Mặt sau** hoặc **Toàn thân**. [Danh sách khách](public/ui/cast3.js) quy định dáng người, kiểu tóc và phụ kiện.
+Trong **Góc nhìn → 20 khách 3D**, chọn một người rồi bấm **Mặt sau** hoặc **Toàn thân**. Bốn khách mặc [áo MU](public/ui/manutdKits3.js) được gọi theo số áo. Chỉ áo số 7 in tên Ronaldo. Mười lăm [khách còn lại](public/ui/cast3.js) mặc đồ thường.
 
 | Áo | Hành vi đầu lượt |
 | --- | --- |
-| YẾN 8 | Áo đỏ, xách giỏ tới rau củ |
-| KHÔI 23 | Áo đỏ retro, giày đỏ trắng, ghé quầy lạnh hải sản |
-| VY 10 | Áo kem, chai nước bên giỏ, lấy một món rồi tới thu ngân |
+| 8 | Áo đỏ, xách giỏ tới rau củ |
+| 23 | Áo đỏ retro, giày đỏ trắng, ghé quầy lạnh hải sản |
+| 10 | Áo kem, chai nước bên giỏ, lấy một món rồi tới thu ngân |
 | RONALDO 7 | Áo đỏ dài tay, quần trắng, tất đen và giày đỏ |
-| BẢO 18 | Áo đỏ viền vàng, đeo túi chéo, đi dọc mặt tiền |
+| 18 | Áo đỏ viền vàng, đeo túi chéo, đi dọc mặt tiền |
 
 ### Thử tệp riêng trong trình duyệt
 

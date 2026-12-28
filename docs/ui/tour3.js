@@ -1,24 +1,24 @@
-import {mobile} from './mesh3.js?v=20261229-fit20';
-import {createPushCart,cartBay} from './pushCart3.js?v=20261229-fit20';
-import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-fit20';
-import {productPhoto} from './assortment3.js?v=20261229-fit20';
-import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-fit20';
-import {presets} from './lighting3.js?v=20261229-fit20';
-import {sockets} from './characterSystem3.js?v=20261229-fit20';
-import {cast,walkingCast} from './cast3.js?v=20261229-fit20';
-import {kitFor} from './manutdKits3.js?v=20261229-fit20';
-import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-fit20';
-import {registerState,till} from './timing3.js?v=20261229-fit20';
-import {counterView,createCounter} from './counter3.js?v=20261229-fit20';
-import {createCrowd} from './crowd3.js?v=20261229-fit20';
-import {createDelivery} from './delivery3.js?v=20261229-fit20';
-import {articulate,cratePose} from './people3.js?v=20261229-fit20';
+import {mobile} from './mesh3.js?v=20261229-skin5';
+import {createPushCart,cartBay} from './pushCart3.js?v=20261229-skin5';
+import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-skin5';
+import {productPhoto} from './assortment3.js?v=20261229-skin5';
+import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-skin5';
+import {presets} from './lighting3.js?v=20261229-skin5';
+import {sockets} from './characterSystem3.js?v=20261229-skin5';
+import {cast,walkingCast} from './cast3.js?v=20261229-skin5';
+import {kitFor} from './manutdKits3.js?v=20261229-skin5';
+import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-skin5';
+import {registerState,till} from './timing3.js?v=20261229-skin5';
+import {counterView,createCounter} from './counter3.js?v=20261229-skin5';
+import {createCrowd} from './crowd3.js?v=20261229-skin5';
+import {createDelivery} from './delivery3.js?v=20261229-skin5';
+import {articulate,cratePose} from './people3.js?v=20261229-skin5';
 import {PerspectiveCamera,Vector3} from './lib/three.core.min.js';
-import {shelfProducts} from './shelf3.js?v=20261229-fit20';
-import {marketSteps} from './market3.js?v=20261229-fit20';
-import {renderer} from './render3.js?v=20261229-fit20';
-import {booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-fit20';
-import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-fit20';
+import {shelfProducts} from './shelf3.js?v=20261229-skin5';
+import {marketSteps} from './market3.js?v=20261229-skin5';
+import {renderer} from './render3.js?v=20261229-skin5';
+import {booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-skin5';
+import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-skin5';
 import {ico} from './kit.js?v=20261212-2';
 
 const pi=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -298,7 +298,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     return popup('cast','Chọn khách 3D',`<div class="cast-grid">${cast.map(p=>{
       const active=guests.find(c=>c.id===p.id)?.visible;
       const k=kitFor(p.id);
-      const info=!active?'Đang ra ngoài':k?'Áo số '+k.number:p.id<walkingCast.length?'Giỏ xách':'Xe đẩy';
+      const info=!active?'Đang ra ngoài':k?.captain?'Áo số '+k.number:p.id<walkingCast.length?'Giỏ xách':'Xe đẩy';
       return `<button data-view="guest-${p.id}" aria-pressed="${p.id===watch.current?.id}" ${active?'':'disabled'}>
         <i style="background:${k?.red||p.shirt};box-shadow:inset 0 -7px ${k?.trim||p.gold}"></i>
         <span><b>${p.name}</b><small>${info}</small></span></button>`;

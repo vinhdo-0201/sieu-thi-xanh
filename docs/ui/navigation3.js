@@ -1,5 +1,5 @@
-import {checkout,slide,open,frontZ} from './plan3.js?v=20261229-fit20';
-import {angleDelta,ease,strideMetres} from './motion3.js?v=20261229-fit20';
+import {checkout,slide,open,frontZ} from './plan3.js?v=20261229-skin5';
+import {angleDelta,ease,strideMetres} from './motion3.js?v=20261229-skin5';
 
 export const queuePitch=1.34, clearance=1.04, playerSpace=.82;
 export const queuePoint=i=>checkout.spot(.008,1.434+queuePitch*i);

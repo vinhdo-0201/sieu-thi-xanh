@@ -1,12 +1,12 @@
 // Articulated adults. The local frame of each limb starts at its joint, in metres.
-import {streetGear} from './accessories3.js?v=20261229-fit20';
-import {sculptFace} from './squad3.js?v=20261229-fit20';
-import {jerseyCanvas,projectKit,outfitFor} from './jersey3.js?v=20261229-fit20';
-import {posture,supportBasket,shopPose,cashierPose} from './shopping3.js?v=20261229-fit20';
-import {behaviour,placeFeet,followLoad,smooth,ground} from './life3.js?v=20261229-fit20';
+import {streetGear} from './accessories3.js?v=20261229-skin5';
+import {sculptFace} from './squad3.js?v=20261229-skin5';
+import {jerseyCanvas,projectKit,outfitFor} from './jersey3.js?v=20261229-skin5';
+import {posture,supportBasket,shopPose,cashierPose} from './shopping3.js?v=20261229-skin5';
+import {behaviour,placeFeet,followLoad,smooth,ground} from './life3.js?v=20261229-skin5';
 import {Quaternion,BufferGeometry,Float32BufferAttribute,Vector3,CatmullRomCurve3,TubeGeometry} from './lib/three.core.min.js';
 import {parts} from './lib/portrait.js';
-import {mobile,group,shape,box,ball,tube,hoop,shade,tau,half} from './mesh3.js?v=20261229-fit20';
+import {mobile,group,shape,box,ball,tube,hoop,shade,tau,half} from './mesh3.js?v=20261229-skin5';
 const PI=Math.PI,cream='#fff2d6',seam='#eacb94',brass='#dda759',ink='#2b2221';
 const models=new Map();
 function geometry(p,index,colors){
@@ -344,9 +344,9 @@ export function person(parent,x,z,angle,opt){
     const at=1+i*2;
     const target=parseInt(skin.slice(at,at+2),16)*255/channel;
     const base=parseInt(baseTone.slice(at,at+2),16);
-    return Math.min(255,Math.round(.52*base+.48*target)).toString(16).padStart(2,'0');
+    return Math.min(255,Math.round(.16*base+.84*target)).toString(16).padStart(2,'0');
   }).join(''):baseTone;
-  const neck=group(core,0,.485,0);
+  const neck=group(core,0,.485,0);neck.finish='skin';
   cut(neck,[[.168,.041,.042],[.131,.048,.049],[.099,.046,.047,.003],[.062,.05,.048,.003],[.026,.06,.055],[-.02,.075,.056]],skin,0,28);
   const head=group(core,0,.702,.029,0,true);
   head.scale.setScalar(woman?.945:.96);

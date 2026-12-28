@@ -1,6 +1,6 @@
 import {Group,Vector3,Matrix4,Matrix3,BoxGeometry,SphereGeometry,CylinderGeometry,TorusGeometry,PlaneGeometry,CapsuleGeometry} from './lib/three.core.min.js';
 import {RoundedBoxGeometry} from './lib/RoundedBoxGeometry.js';
-import {mobile} from './device3.js?v=20261229-fit20';
+import {mobile} from './device3.js?v=20261229-skin5';
 export {mobile};
 const models=new Map();
 const reuse=(key,fn)=>{if(!models.has(key))models.set(key,fn());return models.get(key)};
@@ -193,7 +193,9 @@ export function bake(root,gpuOnly=false){
           const sun=Math.max(0,-.54*N.x+.77*N.y+.349*N.z);
           const rim=Math.max(0,.7*N.x+.5*N.y-.5*N.z);
           const curved=kind===finish.produce||kind===finish.leaf||kind===finish.hair;
-          const light=o.unlit?1:(.754+.144*N.y+.307*sun+.071*rim)*(curved?.915+.121*N.y:1);
+          // A soft fill keeps the scan readable from the shaded side on CPU.
+          const light=o.unlit?1:kind===finish.skin?.875+.08*N.y+.195*sun+.06*rim:
+            (.754+.144*N.y+.307*sun+.071*rim)*(curved?.915+.121*N.y:1);
           const warmth=o.unlit?0:.13*sun+.036*N.y;
           const gloss=kind===finish.metal?48:kind===finish.produce?32:kind===finish.hair?13:10;
           const glow=o.unlit?0:Math.pow(sun,12)*gloss+Math.pow(rim,10)*(curved?17:9);

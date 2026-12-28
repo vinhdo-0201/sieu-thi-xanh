@@ -1,8 +1,8 @@
 // One batched mesh format for WebGL and the CPU path. Each vertex has xyz, sRGB and uv.
-import {mobile} from './mesh3.js?v=20261229-fit20';
-import {characterSystem} from './characterSystem3.js?v=20261229-fit20';
-import {presets,interiorGLSL} from './lighting3.js?v=20261229-fit20';
-import {floorRelief} from './storeEnvironment3.js?v=20261229-fit20';
+import {mobile} from './mesh3.js?v=20261229-skin5';
+import {characterSystem} from './characterSystem3.js?v=20261229-skin5';
+import {presets,interiorGLSL} from './lighting3.js?v=20261229-skin5';
+import {floorRelief} from './storeEnvironment3.js?v=20261229-skin5';
 import {Matrix4, Vector3, Frustum, OrthographicCamera} from './lib/three.core.min.js';
 const mvp=new Matrix4(),clip=new Matrix4(),frustum=new Frustum(),center=new Vector3();
 function prepare(cam,draws,lightweight=false,balanced=false) {
@@ -268,7 +268,7 @@ function hardware(canvas,gl) {
     if(skin){
       wrap=mix(wrap,vec3(.98,.66,.48)*peak((dot(n,l)+.51)/1.51),.48);
       float keyFill=fill(world,n);
-      bounce+=vec3(.112,.077,.067)+vec3(.45,.397,.34)*keyFill;
+      bounce+=vec3(.24,.22,.205)+vec3(.45,.397,.34)*keyFill;
       occ*=1.-.73*keyFill;
     }
     // GGX distribution, Schlick visibility/Fresnel and rough skylight.

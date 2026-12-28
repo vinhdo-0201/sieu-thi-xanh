@@ -1,9 +1,9 @@
-import {cast} from './cast3.js?v=20261229-fit20';
-import {kitFor} from './manutdKits3.js?v=20261229-fit20';
+import {cast} from './cast3.js?v=20261229-skin5';
+import {kitFor} from './manutdKits3.js?v=20261229-skin5';
 import {Vector3} from './lib/three.core.min.js';
-import {activity,registerState,scannedAmount,till} from './timing3.js?v=20261229-fit20';
-import {checkout,local,frontZ,backZ} from './plan3.js?v=20261229-fit20';
-import {ease,angleDelta} from './motion3.js?v=20261229-fit20';
+import {activity,registerState,scannedAmount,till} from './timing3.js?v=20261229-skin5';
+import {checkout,local,frontZ,backZ} from './plan3.js?v=20261229-skin5';
+import {ease,angleDelta} from './motion3.js?v=20261229-skin5';
 import {ico} from './kit.js?v=20261212-2';
 
 const rates=[.5,1,2,3];
@@ -43,7 +43,7 @@ function describe(c,block,portrait){
   const k=kitFor(c.id),p=cast[c.id],name=p?.name||'Khách '+(c.id+1);
   const action=c.stage==='push'?'Đẩy xe mua sắm':activity(c)+(item?' · '+item.name:'');
   const place=pay?'Thu ngân':rack?c.shelf.name:c.z>frontZ?'Cửa trước':'Siêu thị';
-  write(caption,portrait?(k?'Áo số '+k.number+' · ':'')+place:name);
+  write(caption,portrait?(k?.captain?'Áo số '+k.number+' · ':'')+place:name);
   write(title,portrait?name:action);
   if(c.stage==='push'){write(sub,portrait?action:place);return}
   const space=c.items.length?'Giỏ · '+c.items.length+' món':'Giỏ trống';

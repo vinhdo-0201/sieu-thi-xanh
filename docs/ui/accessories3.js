@@ -1,6 +1,6 @@
 // Both renderers use the same head, spine and wrist guides. Keep these details
 // independent of the temporary body that is replaced when a GLB is ready.
-import {mobile,group,box,ball,tube,hoop,shade,tau,half} from './mesh3.js?v=20261229-fit20';
+import {mobile,group,box,ball,tube,hoop,shade,tau,half} from './mesh3.js?v=20261229-skin5';
 function mount(parent,finish){
   const g=group(parent,0,0,0,0,true);
   g.accessory=true;g.finish=finish;return g;

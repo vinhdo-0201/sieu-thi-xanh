@@ -136,38 +136,24 @@ function streetPrint(c,k){
     c.save();c.translate(back?768:256,0);
     c.beginPath();c.rect(-256,0,512,668);c.clip();
     if(k.reference){referencePrint(c,k,back);c.restore();continue}
-    for(let i=-9;i<=9;i++){
-      stroke(c,'#ffffff10',2,[[i*48-80,0],[i*48+180,668]]);
-      stroke(c,'#100d1b1a',5,[[i*48+80,0],[i*48-180,668]]);
-    }
-    for(const s of [-1,1]){
-      stroke(c,k.trim,18,[[s*77,24],[s*164,113],[s*231,160]]);
-      stroke(c,k.ink,4,[[s*77,42],[s*164,128],[s*231,176]]);
-      stroke(c,k.trim,6,[[s*208,174],[s*168,388],[s*175,594]]);
-    }
-    if(back){
-      c.save();c.translate(0,304);
-      const rays=8+k.id%5;
-      for(let j=0;j<rays;j++){
-        c.rotate(tau/rays);c.fillStyle=k.trim;
-        c.beginPath();c.moveTo(-11,-75);c.lineTo(0,-157);c.lineTo(11,-75);c.closePath();c.fill();
+    // Casual tops have no player name, squad number or shoulder stripes.
+    if(k.accent==='stripe'||k.accent==='round'){
+      for(let y=162;y<540;y+=48){
+        c.fillStyle=k.trim;c.fillRect(-256,y,512,k.accent==='stripe'?11:3);
       }
-      for(const r of [62,77,124]){
-        c.strokeStyle=k.ink;c.lineWidth=3;c.beginPath();c.arc(0,0,r,0,tau);c.stroke();
-      }
-      stroke(c,k.trim,19,[[20,-51],[-23,3],[19,2],[-19,49]]);
-      c.restore();
-      c.textAlign='center';c.fillStyle=k.ink;c.font='900 36'+face;c.fillText(k.name.toUpperCase(),0,504,264);
-    }else{
-      stroke(c,navy,101,[[0,60],[0,618]]);
-      stroke(c,k.trim,8,[[-77,28],[-48,179],[0,244],[46,179],[77,28]]);
-      stroke(c,k.trim,4,[[0,245],[0,620]]);
-      for(let y=277;y<600;y+=60){c.fillStyle=k.ink;c.beginPath();c.arc(0,y,6,0,tau);c.fill()}
-      c.textAlign='center';c.font='900 52'+face;c.fillStyle=k.trim;
-      c.fillText(String(k.id+1).padStart(2,'0'),102,241,79);
-      for(const s of [-1,1])stroke(c,k.trim,7,[[s*73,482],[s*143,434]]);
     }
-    c.fillStyle=k.trim;c.fillRect(-256,556,512,10);
+    if(!back){
+      if(k.accent==='chain'){
+        stroke(c,'#ffffff42',5,[[0,70],[0,609]]);
+        for(let y=165;y<610;y+=81){
+          c.fillStyle=k.trim;c.beginPath();c.arc(0,y,5,0,tau);c.fill();
+        }
+      }else{
+        c.fillStyle='#18121d1a';c.fillRect(52,184,81,89);
+        stroke(c,k.trim,4,[[52,183],[52,267],[92,282],[133,267],[133,183],[52,183]]);
+        stroke(c,k.trim,2,[[52,195],[133,195]]);
+      }
+    }
     c.restore();
   }
 }
@@ -293,11 +279,8 @@ export function jerseyCanvas(k,size=1024){
         }
       }else{
         c.strokeStyle=away?cream:k.style==='halves'?k.red:'#660516';c.lineWidth=6;c.lineJoin='round';
-        c.fillStyle=ink;c.font='900 49'+face;
-        const name=k.name.toUpperCase(),n=String(k.number);
-        // The long hair of the first supporter covers the shoulder blades.
-        const baseline=k.role==='female'?235:182;
-        c.strokeText(name,0,baseline,241);c.fillText(name,0,baseline,241);
+        c.fillStyle=ink;
+        const n=String(k.number);
         c.font=(k.role==='female'?'900 216':'900 276')+face;c.lineWidth=12;c.strokeText(n,0,419,218);
         c.strokeStyle=away?trim:k.style==='halves'?k.red:gold;c.lineWidth=5;c.strokeText(n,0,419,218);c.fillText(n,0,419,218);
         c.font='bold 14'+face;c.fillText('M U F C',0,453);

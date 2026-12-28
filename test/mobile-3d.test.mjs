@@ -21,7 +21,9 @@ test('Điện thoại dựng từng phần, đủ người, áo và chỉ mục 
   const {people,aisles,tv,draws}=step.value;
   assert.equal(people.filter(p=>!p.employee).length,16);
   assert.equal(aisles.people.length,4);
-  assert.equal(new Set(people.filter(p=>p.kit).map(p=>p.kit.style)).size,10);
+  const shirts=[...people,...aisles.people].filter(p=>p.kit);
+  assert.equal(shirts.length,5);
+  assert.deepEqual(shirts.map(p=>p.kit.number).sort((a,b)=>a-b),[7,8,10,18,23]);
   assert.deepEqual([tv.pic.width,tv.pic.height],[640,360]);
   let bytes=0;
   for(const b of draws){

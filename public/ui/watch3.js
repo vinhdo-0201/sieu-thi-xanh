@@ -43,7 +43,7 @@ function describe(c,block,portrait){
   const k=kitFor(c.id),p=cast[c.id],name=p?.name||'Khách '+(c.id+1);
   const action=c.stage==='push'?'Đẩy xe mua sắm':activity(c)+(item?' · '+item.name:'');
   const place=pay?'Thu ngân':rack?c.shelf.name:c.z>frontZ?'Cửa trước':'Siêu thị';
-  write(caption,portrait?(k?'Áo số '+k.number+' · ':'')+place:name);
+  write(caption,portrait?(k?.captain?'Áo số '+k.number+' · ':'')+place:name);
   write(title,portrait?name:action);
   if(c.stage==='push'){write(sub,portrait?action:place);return}
   const space=c.items.length?'Giỏ · '+c.items.length+' món':'Giỏ trống';
