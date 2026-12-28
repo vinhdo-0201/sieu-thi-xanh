@@ -174,6 +174,9 @@ test('Toàn bộ mã hàng có chỗ trưng bày đúng quầy và hiện đúng
   const s=createPractice();
   const model=buildMarket([...s.products].reverse());
   const slots=new Map(),drawn=new Set(model.draws.map(b=>b.node));
+  // Render lazy tickets through the same callback as the texture upload.
+  const tickets=new Set(model.draws.map(b=>b.pic).filter(pic=>pic?.rasterize&&pic.title?.price));
+  for(const pic of tickets)pic.rasterize();
   for(const {category,node} of model.stands)for(const {bin,sku,min} of node.bins||[]){
     const p=s.product(sku);
     assert.equal(p.category,category,sku);
@@ -201,7 +204,13 @@ test('Toàn bộ mã hàng có chỗ trưng bày đúng quầy và hiện đúng
   s.pay('visitor');changes();assert.equal(visible(tomato),10);
   for(const qty of [0,1,2,5,8,12,9999]){
     labels.length=0;
-    model.updatePrices(s.products.map(p=>({...p,available:qty})),()=>{});
+    const refreshed=new Set();
+    model.updatePrices(s.products.map(p=>({...p,available:qty})),pic=>{
+      if(!tickets.has(pic))return;
+      assert.equal(pic.title.qty,qty);
+      pic.rasterize();refreshed.add(pic);
+    });
+    assert.equal(refreshed.size,tickets.size);
     for(const [sku,positions] of slots)assert.equal(visible(sku),Math.min(positions.length,qty),sku);
     assert.equal(labels.filter(l=>l==='×'+qty).length,slots.size);
   }

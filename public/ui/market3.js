@@ -14,7 +14,7 @@ import {stockBin,shelfProducts,rackOrigin} from './shelf3.js';
 import {orchard} from './produce3.js';
 import {fitRegister} from './register3.js';
 import {person} from './people3.js';
-import {mobile,box,ball,tube,plane,group,half,tau,hoop,image,shade,seeded,bake} from './mesh3.js';
+import {mobile,box,ball,tube,plane,group,half,tau,hoop,image,shade,seeded,bake,bufferPool} from './mesh3.js';
 import {booths,plants,visitors,register,frontZ,backZ} from './plan3.js';
 const pi=Math.PI,white='#fff5d9',wood='#ad6639',oak='#ca884d',honey='#e8ad68',trim='#75422b',pine='#175641',gold='#eabb6e';
 const lamp=[1,.96,.76],skyline=[.28,.385,.58],signLight=[.86,.86,.95];
@@ -45,7 +45,10 @@ function lettering(title,tone,w,h,kind='sign'){
 }
 function sign(g,x,y,z,w,h,title,color,kind='sign'){
   box(g,x,y,z,w+.068,h+.068,.118,kind==='price'?oak:trim,.035);
-  const face=plane(g,x,y,z+.063,w,h,lettering(title,color,w,h,kind));
+  // Keep the text, not a second full-resolution bitmap of every sign.
+  // Regenerate only on first visibility, price changes or context restore.
+  const pic={title,rasterize(){return lettering(this.title,color,w,h,kind)}};
+  const face=plane(g,x,y,z+.063,w,h,pic);
   face.tone=signLight;return face.pic;
 }
 let grain,slat,marble;
@@ -667,12 +670,17 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
   // Bake independent sections before allocating the next one. Only the
   // moving skeletons and packed buffers survive each frame boundary.
   const root=group(null,0,0,0,0,true),draws=[];
+  const share=gpuOnly?bufferPool():null;
   let world=mobile?group(root,0,0,0,0,true):root;
   function commitSection(){
-    draws.push(...bake(world,gpuOnly));
+    draws.push(...bake(world,gpuOnly,share));
     world=group(root,0,0,0,0,true);
   }
   const roomParts=room(world,photos);
+  // Only the fixed building groups. Door leaves are separate child nodes,
+  // the delivery crate moves, and the TV and actors are created afterwards.
+  for(const node of world.children)if(node.moving&&!node.character&&node!==roomParts.outside.beam)
+    node.scenery=true;
   if(mobile){commitSection();yield 'Đang chuẩn bị xe đẩy…'}
   roomParts.tv=mountTV(world);
   const aisles=createAisles(world);
@@ -687,7 +695,7 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
   if(mobile){commitSection();yield 'Đang xếp hàng lên kệ…'}
   const stands=[];
   for(const b of booths){
-    const node=group(world,b.x,0,b.z,b.angle,true);node.gate=true;
+    const node=group(world,b.x,0,b.z,b.angle,true);node.gate=true;node.fixedRack=b.id!=='pay';
     if(b.chilled)cooler(node,b,items,tickets);
     else{casework(node,b,items,tickets,photos);canopy(node,b)}
     stands.push({...b,node});
@@ -744,13 +752,12 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
     for(const label of tickets){
       const value=price(catalog.get(label.sku)),qty=catalog.get(label.sku)?.available||0;
       if(value===label.label&&qty===label.qty)continue;
-      const art=lettering({price:value,name:label.name,qty},'#213831',.896,.221,'price');
-      const c=label.pic.getContext('2d');
-      c.save();c.resetTransform();c.drawImage(art,0,0);c.restore();label.label=value;label.qty=qty;invalidate(label.pic);
+      label.pic.title={price:value,name:label.name,qty};
+      label.label=value;label.qty=qty;invalidate(label.pic);
     }
   }
   const showSale=stands.find(b=>b.id==='pay').node.showSale;
-  draws.push(...bake(world,gpuOnly));
+  draws.push(...bake(world,gpuOnly,share));
   const goods=catalogue(stands,draws);
   return {world:root,stands,people,aisles,trolley,roster:[...people,...aisles.people,player],cashier,player,seller,shadow,trail,target,scanner,changeCard,showSale,...roomParts,draws,goods,updatePrices};
 }

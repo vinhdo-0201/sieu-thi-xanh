@@ -92,6 +92,9 @@ export class AssetLoader{
       const res=await fetch(url,{signal:timer.signal,mode:'same-origin',redirect:'error'});
       if(!res.ok||Number(res.headers.get('content-length'))>limit)throw Error(role+' HTTP '+res.status);
       const data=await res.arrayBuffer();
+      // The network deadline covers the download only. A slow GPU compiling
+      // the first frame can delay the GLTF parser well past that deadline.
+      clearTimeout(timeout);
       inspectGLB(data);
       const {GLTFLoader}=await import('./lib/GLTFLoader.js');
       const {LoadingManager}=await import('./lib/three.core.min.js');

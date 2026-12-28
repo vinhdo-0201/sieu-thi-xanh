@@ -356,7 +356,15 @@ export function createMedia(surface,listen,focus,signal,defer=false){
   });
   listen(drawer,'keydown',e=>{e.stopPropagation();if(e.key==='Escape')show(false)});
   syncRole();if(!mobile)reload();
-  return {show,syncRole,position,enable,get open(){return !drawer.hidden},attach(pic){
+  return {show,syncRole,position,enable,get open(){return !drawer.hidden},
+  releaseHD(){
+    // Exiting the TV view may immediately put the screen outside the
+    // frustum. Drop its 1080p canvas and GPU texture without waiting for
+    // another visible video frame. Playback and the chosen file continue.
+    if(!mobile||!screen||screen.width<=640)return false;
+    screen.width=640;screen.height=360;poster();stamp=-Infinity;
+    return true;
+  },attach(pic){
     screen=pic;
     // Let the scene finish allocating its buffers before starting the video decoder.
     if(mobile&&!defer)requestAnimationFrame(enable);

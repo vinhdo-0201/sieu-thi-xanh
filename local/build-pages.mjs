@@ -39,19 +39,19 @@ const service = 'https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site';
 const read = path => readFile('public/'+path,'utf8');
 const save = (path, text) => writeFile('docs/'+path, text);
 const rules = allowModels => [
-  "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+  "default-src 'none'", "script-src 'self'"+(allowModels?" 'wasm-unsafe-eval'":""), "style-src 'self' 'unsafe-inline'",
   "worker-src "+(allowModels?"'self'":"'none'"), "media-src 'self'"+(allowModels?' blob:':''), "font-src 'self'", "img-src 'self' data: blob: https://vietqr.app "+service,
   'connect-src '+service+(allowModels?" 'self' blob: https://api.github.com":''), "base-uri 'none'", "object-src 'none'", "form-action 'none'",
 ].join('; ');
 const demoRules = [
-  "default-src 'none'", "script-src 'self'", "style-src 'self' 'unsafe-inline'",
+  "default-src 'none'", "script-src 'self' 'wasm-unsafe-eval'", "style-src 'self' 'unsafe-inline'",
   "worker-src 'self'", "media-src 'self' blob:", "font-src 'self'", "img-src 'self' data:"+(modelAccess?' blob:':''), "connect-src https://api.github.com "+(modelAccess||"'self'"),
   "base-uri 'none'", "object-src 'none'", "form-action 'none'",
 ].join('; ');
 await publishMedia();
 const revision = '20261212-2';
-const shopRevision = '20261229-skin5';
-const marketRevision = '20261229-skin5';
+const shopRevision = '20261229-rust1';
+const marketRevision = '20261229-rust1';
 function urls(s) {
   return s.replace(/(src="[^"]+\.js|from '\.\/[^']+\.js)(["'])/g, (match,src,quote) => {
       // Keep the Three.js module shared with RoundedBoxGeometry's relative import.
@@ -69,7 +69,7 @@ function urls(s) {
     .replaceAll("from './accounting.mjs'", "from './accounting.js'");
 }
 for (const sub of ['ui','quan-tri','cho-3d']) await mkdir('docs/'+sub,{recursive:true});
-for (const path of ['food','mark.svg','ui/fonts','ui/lib','ui/icons.svg','ui/LUCIDE-LICENSE.txt'])
+for (const path of ['food','mark.svg','ui/fonts','ui/navigation3.wasm','ui/lib','ui/icons.svg','ui/LUCIDE-LICENSE.txt'])
   await cp('public/'+path,'docs/'+path,{recursive:true});
 for (const name of await readdir('public/ui')) {
   if (/\.(m?js|css)$/.test(name))

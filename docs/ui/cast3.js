@@ -1,4 +1,4 @@
-import {kitFor} from './manutdKits3.js?v=20261229-skin5';
+import {kitFor} from './manutdKits3.js?v=20261229-rust1';
 // The last four customers circulate in the trolley lanes. The reference
 // looks are modelled in code. Uncaptioned clips use descriptive nicknames.
 const rows=[

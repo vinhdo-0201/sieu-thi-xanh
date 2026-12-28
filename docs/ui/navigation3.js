@@ -1,8 +1,9 @@
-import {checkout,slide,open,frontZ} from './plan3.js?v=20261229-skin5';
-import {angleDelta,ease,strideMetres} from './motion3.js?v=20261229-skin5';
+import {checkout,slide,open,frontZ} from './plan3.js?v=20261229-rust1';
+import {angleDelta,ease,strideMetres} from './motion3.js?v=20261229-rust1';
 
 export const queuePitch=1.34, clearance=1.04, playerSpace=.82;
 export const queuePoint=i=>checkout.spot(.008,1.434+queuePitch*i);
+const contacts=new WeakMap();
 const queued=c=>c.stage==='queue'||c.stage==='pay';
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
 
@@ -26,7 +27,8 @@ export function route(c){
 // obstacle, retaining the original destination and the shopper's basket.
 function replan(c,player,customers){
   const avoid=[];
-  for(const other of [...customers,player]){
+  for(let i=0;i<=customers.length;i++){
+    const other=i===customers.length?player:customers[i];
     if(!other||other===c||other.visible===false)continue;
     const distance=Math.hypot(other.x-c.x,other.z-c.z);
     if(distance>4.5)continue;
@@ -67,15 +69,21 @@ export function steer(c,dt,player,customers){
   const distance=Math.hypot(c.goal.x-ox,c.goal.z-oz);
   const gain=Math.min(8.6,1.76/(lag||1));
   let vx=dx*gain,vz=dz*gain,pace=1;
-  const near=[];
-  let detour=false;
-  for(const other of [...customers,player]){
+  let near=contacts.get(c);
+  if(!near)contacts.set(c,near=[]);
+  let count=0,detour=false;
+  for(let i=0;i<=customers.length;i++){
+    const other=i===customers.length?player:customers[i];
     if(!other||other===c||other.visible===false)continue;
-    const x=ox-other.x,z=oz-other.z,d=Math.hypot(x,z)||.0001;
-    if(d>2.85)continue;
+    const x=ox-other.x,z=oz-other.z;
+    if(x*x+z*z>2.85*2.85)continue;
+    const d=Math.hypot(x,z)||.0001;
     const line=queued(c)&&queued(other);
     const gap=other===player?space:line&&Math.abs(x)<.45?1.23:clearance;
-    if(d<gap+.18)near.push({other,gap,d});
+    if(d<gap+.18){
+      const contact=near[count++]??={};
+      contact.other=other;contact.gap=gap;contact.d=d;
+    }
     if(planted||distance<.04||lag<.006||doorLane&&other===player)continue;
     const u=vx-(other.vx||0),v=vz-(other.vz||0);
     const closing=-(x*u+z*v)/d;
@@ -120,12 +128,16 @@ export function steer(c,dt,player,customers){
   slide(c,(c.vx+ax*blend)*dt,(c.vz+az*blend)*dt);
   // Project out only the inward component. Never move another customer's
   // feet while they are holding merchandise, paying or waiting their turn.
-  for(const {other,gap,d} of near){
+  for(let i=0;i<count;i++){
+    const {other,gap,d}=near[i];
     const x=c.x-other.x,z=c.z-other.z,length=Math.hypot(x,z),r=Math.min(gap,d);
     if(length<r&&length>0)slide(c,x*(r/length-1),z*(r/length-1));
   }
-  if(near.some(({other,gap,d})=>Math.hypot(c.x-other.x,c.z-other.z)<Math.min(gap,other===player?space:clearance,d)-1e-7)){
-    c.x=ox;c.z=oz;
+  for(let i=0;i<count;i++){
+    const {other,gap,d}=near[i];
+    if(Math.hypot(c.x-other.x,c.z-other.z)<Math.min(gap,other===player?space:clearance,d)-1e-7){
+      c.x=ox;c.z=oz;break;
+    }
   }
   // Two simultaneous contact projections may reverse a stride at a corner.
   // Brake on the last safe footprint and begin the new stride from rest.

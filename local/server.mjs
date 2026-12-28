@@ -27,6 +27,7 @@ const mime = {
   '.webp': 'image/webp',
   '.txt': 'text/plain; charset=utf-8',
   '.mp3':'audio/mpeg',
+  '.wasm': 'application/wasm',
   '.glb': 'model/gltf-binary',
   '.zip': 'application/zip',
 };

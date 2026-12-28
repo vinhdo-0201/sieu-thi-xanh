@@ -1,8 +1,9 @@
-// One batched mesh format for WebGL and the CPU path. Each vertex has xyz, sRGB and uv.
-import {mobile} from './mesh3.js?v=20261229-skin5';
-import {characterSystem} from './characterSystem3.js?v=20261229-skin5';
-import {presets,interiorGLSL} from './lighting3.js?v=20261229-skin5';
-import {floorRelief} from './storeEnvironment3.js?v=20261229-skin5';
+// WebGL uses packed surfaces and XYZ/UV. The CPU path also needs pre-lit RGB.
+import {mobile} from './mesh3.js?v=20261229-rust1';
+import {backdrop} from './backdrop3.js?v=20261229-rust1';
+import {characterSystem} from './characterSystem3.js?v=20261229-rust1';
+import {presets,interiorGLSL} from './lighting3.js?v=20261229-rust1';
+import {floorRelief} from './storeEnvironment3.js?v=20261229-rust1';
 import {Matrix4, Vector3, Frustum, OrthographicCamera} from './lib/three.core.min.js';
 const mvp=new Matrix4(),clip=new Matrix4(),frustum=new Frustum(),center=new Vector3();
 function prepare(cam,draws,lightweight=false,balanced=false) {
@@ -13,7 +14,9 @@ function prepare(cam,draws,lightweight=false,balanced=false) {
   for(const b of draws){
     if((b.avatar&&b.gate?.rigged)||!b.node.visible || (b.gate&&!b.gate.visible))continue;
     center.copy(b.center).applyMatrix4(b.node.matrixWorld);
-    if(!frustum.planes.every(p=>p.distanceToPoint(center)>=-b.radius))continue;
+    let outside=false;
+    for(const plane of frustum.planes)if(plane.distanceToPoint(center)<-b.radius){outside=true;break}
+    if(outside)continue;
     const dist=center.distanceToSquared(cam.position);
     const far=b.fast&&(lightweight&&dist>(b.gate?.character?13.7:b.pic?25:19)
       ||balanced&&dist>(b.gate?.character?38:68));
@@ -37,7 +40,10 @@ function hardware(canvas,gl) {
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     return program;
   }
-  const program=link(`#version 300 es
+  // A compile-time flag lets the phone driver omit the unused shadow and
+  // material calculations. The low preset still uses the same lighting.
+  function surfaceProgram(lite){
+    const program=link(`#version 300 es
   layout(location=0) in vec3 pos;
   layout(location=5) in vec3 rackOffset;
   layout(location=2) in vec2 uv;
@@ -70,7 +76,8 @@ function hardware(canvas,gl) {
   uniform highp sampler2DShadow depth;
   uniform vec3 light,eye,bagCenter;
   uniform float strength,opacity,rackLight;
-  uniform bool night,detail,golden;
+  uniform bool night,golden;
+  ${lite?'const bool detail=false;':'uniform bool detail;'}
   out vec4 pixel;
   ${interiorGLSL}
   float shade(float incidence){
@@ -336,6 +343,18 @@ function hardware(canvas,gl) {
     float mist=.27*smoothstep(14.,36.,distanceToEye)+.73*smoothstep(30.,59.,distanceToEye);
     pixel=vec4(mix(color,horizon,mist),texel.a*opacity);
   }`);
+    const uniform=k=>gl.getUniformLocation(program,k);
+    gl.useProgram(program);
+    gl.uniform1i(uniform('depth'),1);
+    gl.uniform1i(uniform('grain'),2);
+    gl.uniform1i(uniform('relief'),3);
+    return {program,proj:uniform('proj'),light:uniform('light'),shadowMat:uniform('sun'),
+      weight:uniform('strength'),rackLight:uniform('rackLight'),bagCenter:uniform('bagCenter'),
+      model:uniform('model'),eye:uniform('eye'),nightMode:uniform('night'),goldenMode:uniform('golden'),
+      detail:uniform('detail'),opacity:uniform('opacity'),jaw:uniform('jaw')};
+  }
+  const standard=surfaceProgram(mobile);
+  let extended;
   const caster=link(`#version 300 es
   layout(location=0) in vec3 pos;
   layout(location=5) in vec3 rackOffset;
@@ -395,12 +414,7 @@ function hardware(canvas,gl) {
   gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
   const shadows=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0);
-  gl.useProgram(program);gl.uniform1i(gl.getUniformLocation(program,'depth'),1);
-  const uniform=k=>gl.getUniformLocation(program,k);
-  const proj=uniform('proj'),light=uniform('light'),shadowMat=uniform('sun'),weight=uniform('strength');
-  const rackLight=uniform('rackLight'),bagCenter=uniform('bagCenter');
   const toSun=gl.getUniformLocation(caster,'toSun');
-  const model=uniform('model'),eye=uniform('eye'),nightMode=uniform('night'),goldenMode=uniform('golden'),detail=uniform('detail');
   const noise=gl.createTexture();
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,noise);
   const values=new Uint8Array(256*256*2);
@@ -411,13 +425,12 @@ function hardware(canvas,gl) {
   }
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,256,256,0,gl.RG,gl.UNSIGNED_BYTE,values);
   gl.generateMipmap(gl.TEXTURE_2D);
-  gl.uniform1i(uniform('grain'),2);gl.activeTexture(gl.TEXTURE0);
+  gl.activeTexture(gl.TEXTURE0);
   const relief=gl.createTexture();
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,relief);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,256,256,0,gl.RGBA,gl.UNSIGNED_BYTE,floorRelief());
-  gl.generateMipmap(gl.TEXTURE_2D);gl.uniform1i(uniform('relief'),3);
+  gl.generateMipmap(gl.TEXTURE_2D);
   gl.activeTexture(gl.TEXTURE0);
-  const opacity=uniform('opacity'),jaw=uniform('jaw');
   const texes=new Map();
   const aniso=gl.getExtension('EXT_texture_filter_anisotropic');
   const maxAniso=aniso?gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT):1;
@@ -446,7 +459,11 @@ function hardware(canvas,gl) {
       return tex;
     }
     const tex=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,tex);
-    if(pic)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,pic);
+    if(pic){
+      const source=pic.rasterize?.()||pic;
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+      if(source!==pic)source.width=0;
+    }
     else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
     if(pic?.stream)streamWidth=pic.width;
     else gl.generateMipmap(gl.TEXTURE_2D);
@@ -456,25 +473,33 @@ function hardware(canvas,gl) {
     if(pic&&aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,filter);
     texes.set(pic,tex);return tex;
   }
-  const buffers=new Map(),objects=[];
+  const buffers=new Map(),uploads=new WeakMap(),objects=[];
+  function upload(target,data){
+    const buffer=uploads.get(data);
+    if(buffer){gl.bindBuffer(target,buffer);return}
+    const result=allocate();
+    gl.bindBuffer(target,result);gl.bufferData(target,data,gl.STATIC_DRAW);
+    uploads.set(data,result);
+  }
   function allocate(){
     const buffer=gl.createBuffer();objects.push(buffer);return buffer;
   }
   gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   function bind(b){
-      if(!buffers.has(b.data)){
+      const key=b.binding||b.data;
+      if(!buffers.has(key)){
         const vao=gl.createVertexArray();gl.bindVertexArray(vao);
-        gl.bindBuffer(gl.ARRAY_BUFFER,allocate());gl.bufferData(gl.ARRAY_BUFFER,b.data,gl.STATIC_DRAW);
+        upload(gl.ARRAY_BUFFER,b.data);
         const bytes=(b.stride||8)*4;
         gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.FLOAT,false,bytes,0);
         gl.enableVertexAttribArray(2);gl.vertexAttribPointer(2,2,gl.FLOAT,false,bytes,bytes-8);
-        gl.bindBuffer(gl.ARRAY_BUFFER,allocate());gl.bufferData(gl.ARRAY_BUFFER,b.surface,gl.STATIC_DRAW);
+        upload(gl.ARRAY_BUFFER,b.surface);
         for(const i of [3,4]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.UNSIGNED_BYTE,true,8,(i-3)*4)}
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,allocate());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,b.idx,gl.STATIC_DRAW);
-        buffers.set(b.data,vao);
+        upload(gl.ELEMENT_ARRAY_BUFFER,b.idx);
+        buffers.set(key,vao);
       }
-      gl.bindVertexArray(buffers.get(b.data));
+      gl.bindVertexArray(buffers.get(key));
   }
   const glow=link(`#version 300 es
     layout(location=0) in vec4 bulb;
@@ -516,11 +541,13 @@ function hardware(canvas,gl) {
   // A batch is built after visibility, stock and LOD selection. The per-item
   // node survives for pickup, IK, and the CPU path. Each SKU occupies a single
   // oriented stand so instance translations can stay in its local axes.
+  const layer=mobile?backdrop(gl,link):null;
+  const still=[],live=[],dayLight=[1,1,1],goldenLight=[1.067,.926,.776];
   const rackBuffer=allocate();
   const batches=new Map();
   function collect(b){
     if(!b.node.repeatSku)return false;
-    const key=b.node.repeatSku+'/'+b.idx.length;
+    const key=b.batchKey??=b.node.repeatSku+'/'+b.idx.length;
     let batch=batches.get(key);
     if(!batch){
       batch={locations:new Float32Array(48),count:0};
@@ -551,6 +578,7 @@ function hardware(canvas,gl) {
     actors=roster;
     rigs?.dispose();rigs=null;rigsStarted=false;
   },invalidate(pic){
+    if(!pic?.displayOnly)layer?.invalidate(pic);
     const tex=texes.get(pic);if(tex)gl.deleteTexture(tex);texes.delete(pic);
     // A price strip can change because a physical unit appeared or left the rack.
     if(!pic?.displayOnly)cachedDraws=null;
@@ -609,6 +637,8 @@ function hardware(canvas,gl) {
       cast(true);
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     }
+    const {program,proj,light,shadowMat,weight,rackLight,bagCenter,model,eye,nightMode,
+      goldenMode,detail,opacity,jaw}=mobile&&quality!=='low'?(extended??=surfaceProgram(false)):standard;
     gl.useProgram(program);
     gl.uniform1i(nightMode,night?1:0);gl.uniform1i(goldenMode,golden?1:0);
     const bag=actors.find(a=>a.body.visible&&a.subject?.stage==='pay'&&a.paperBag?.visible);
@@ -647,27 +677,42 @@ function hardware(canvas,gl) {
       gl.uniform1f(rackLight,b.node.rackLight||0);
       gl.uniform1f(weight,sunOn?(b.node.floor?.83:b.gate?.character?.54:b.gate?.75:0):0);
       gl.uniformMatrix4fv(model,false,b.node.matrixWorld.elements);
-      gl.uniformMatrix4fv(shadowMat,false,mvp.multiplyMatrices(sunClip,b.node.matrixWorld).elements);
-      gl.uniform3fv(light,night?b.dark:golden?[1.067,.926,.776]:[1,1,1]);
+      if(sunOn)gl.uniformMatrix4fv(shadowMat,false,mvp.multiplyMatrices(sunClip,b.node.matrixWorld).elements);
+      gl.uniform3fv(light,night?b.dark:golden?goldenLight:dayLight);
       gl.uniformMatrix4fv(proj,false,mvp.multiplyMatrices(clip,b.node.matrixWorld).elements);
       send(b,batch);
     }
-    let i=0;
-    for(;i<visible.length&&!visible[i].node.transparent;i++){
-      if(!collect(visible[i]))paint(visible[i]);
+    function opaque(items,n=items.length){
+      for(let j=0;j<n;j++)if(!collect(items[j]))paint(items[j]);
+      for(const batch of batches.values())if(batch.count)paint(batch.first,batch);
     }
-    for(const batch of batches.values())if(batch.count)paint(batch.first,batch);
+    let i=0;
+    while(i<visible.length&&!visible[i].node.transparent)i++;
+    if(layer&&quality==='low'&&!moving&&!sunOn){
+      still.length=live.length=0;
+      for(let j=0;j<i;j++){
+        const b=visible[j],node=b.node;
+        const fixed=node.scenery||b.gate?.fixedRack;
+        (fixed&&!b.pic?.stream?still:live).push(b);
+      }
+      if(layer.draw(clip.elements,night?2:golden?1:0,still,opaque,program))opaque(live);
+      else opaque(visible,i);
+    }else{
+      if(quality!=='low')layer?.release();
+      opaque(visible,i);
+    }
     gl.enable(gl.BLEND);gl.depthMask(false);
     for(;i<visible.length;i++)paint(visible[i]);
     halo(cam,visible,night);
     gl.depthMask(true);
   },dispose(){
-    rigs?.dispose();releaseCache();
+    rigs?.dispose();layer?.dispose();releaseCache();
     gl.deleteVertexArray(glowArray);gl.deleteProgram(glow);
     for(const vao of buffers.values())gl.deleteVertexArray(vao);
     for(const b of objects)gl.deleteBuffer(b);
     for(const t of [...texes.values(),noise,relief,depth])gl.deleteTexture(t);
-    gl.deleteFramebuffer(fb);gl.deleteProgram(program);gl.deleteProgram(caster);
+    gl.deleteFramebuffer(fb);gl.deleteProgram(standard.program);gl.deleteProgram(caster);
+    if(extended)gl.deleteProgram(extended.program);
     batches.clear();buffers.clear();objects.length=0;texes.clear();
   }};
 }
@@ -683,21 +728,26 @@ function software(canvas){
   const expanded=new WeakMap();
   function cpuVertices(b){
     if(b.stride!==5)return b.data;
-    if(expanded.has(b.data))return expanded.get(b.data);
+    const key=b.binding||b.data;
+    if(expanded.has(key))return expanded.get(key);
     const out=new Float32Array(b.surface.length);
     for(let i=0,j=0;i<out.length;i+=8,j+=5){
       out[i]=b.data[j];out[i+1]=b.data[j+1];out[i+2]=b.data[j+2];
       for(let k=3;k<6;k++)out[i+k]=b.surface[i+k+1];
       out[i+6]=b.data[j+3];out[i+7]=b.data[j+4];
     }
-    expanded.set(b.data,out);
+    expanded.set(key,out);
     return out;
   }
   const pics=new Map();
   function picture(c){
     if(!c)return null;
     if(c.sample?.())pics.delete(c);
-    if(!pics.has(c))pics.set(c,{w:c.width,h:c.height,rgba:c.getContext('2d').getImageData(0,0,c.width,c.height).data});
+    if(!pics.has(c)){
+      const source=c.rasterize?.()||c,w=source.width,h=source.height;
+      pics.set(c,{w,h,rgba:source.getContext('2d').getImageData(0,0,w,h).data});
+      if(source!==c)source.width=0;
+    }
     return pics.get(c);
   }
   const near=.095;

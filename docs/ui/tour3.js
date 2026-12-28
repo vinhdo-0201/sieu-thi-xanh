@@ -1,24 +1,24 @@
-import {mobile} from './mesh3.js?v=20261229-skin5';
-import {createPushCart,cartBay} from './pushCart3.js?v=20261229-skin5';
-import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-skin5';
-import {productPhoto} from './assortment3.js?v=20261229-skin5';
-import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-skin5';
-import {presets} from './lighting3.js?v=20261229-skin5';
-import {sockets} from './characterSystem3.js?v=20261229-skin5';
-import {cast,walkingCast} from './cast3.js?v=20261229-skin5';
-import {kitFor} from './manutdKits3.js?v=20261229-skin5';
-import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-skin5';
-import {registerState,till} from './timing3.js?v=20261229-skin5';
-import {counterView,createCounter} from './counter3.js?v=20261229-skin5';
-import {createCrowd} from './crowd3.js?v=20261229-skin5';
-import {createDelivery} from './delivery3.js?v=20261229-skin5';
-import {articulate,cratePose} from './people3.js?v=20261229-skin5';
+import {mobile} from './mesh3.js?v=20261229-rust1';
+import {createPushCart,cartBay} from './pushCart3.js?v=20261229-rust1';
+import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-rust1';
+import {productPhoto} from './assortment3.js?v=20261229-rust1';
+import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-rust1';
+import {presets} from './lighting3.js?v=20261229-rust1';
+import {sockets} from './characterSystem3.js?v=20261229-rust1';
+import {cast,walkingCast,cartCast} from './cast3.js?v=20261229-rust1';
+import {kitFor} from './manutdKits3.js?v=20261229-rust1';
+import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-rust1';
+import {registerState,till} from './timing3.js?v=20261229-rust1';
+import {counterView,createCounter} from './counter3.js?v=20261229-rust1';
+import {createCrowd} from './crowd3.js?v=20261229-rust1';
+import {createDelivery} from './delivery3.js?v=20261229-rust1';
+import {articulate,cratePose} from './people3.js?v=20261229-rust1';
 import {PerspectiveCamera,Vector3} from './lib/three.core.min.js';
-import {shelfProducts} from './shelf3.js?v=20261229-skin5';
-import {marketSteps} from './market3.js?v=20261229-skin5';
-import {renderer} from './render3.js?v=20261229-skin5';
-import {booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-skin5';
-import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-skin5';
+import {shelfProducts} from './shelf3.js?v=20261229-rust1';
+import {marketSteps} from './market3.js?v=20261229-rust1';
+import {renderer} from './render3.js?v=20261229-rust1';
+import {startNavigation,booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-rust1';
+import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-rust1';
 import {ico} from './kit.js?v=20261212-2';
 
 const pi=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -71,7 +71,7 @@ export function tourView(standalone){
         ${booths.map(b=>`<rect x="-8" y="-4" width="16" height="${b.chilled?4:8}" rx="2" fill="${b.color}" opacity=".83"
           transform="translate(${48+3.01*(b.chilled?b.x*.96:b.x)} ${39+3.29*b.z}) rotate(${-b.angle*180/pi})"/>`).join('')}
         <path d="M42 8h12m-12 81h12" stroke="#36a26d" stroke-width="3.5"/>
-        <g class="locator-people" fill="#d47b39" stroke="white" stroke-width=".75">${'<circle r="2.4"/>'.repeat(visitors.length)}</g>
+        <g class="locator-people" fill="#d47b39" stroke="white" stroke-width=".75">${'<circle r="2.4"/>'.repeat(visitors.length)}${'<circle r="2.65" fill="#266677"/>'.repeat(cartCast.length)}</g>
         <path class="locator-me" fill="#0e5a48" stroke="white" stroke-width="1.2" d="M0 6 -5 -5 0 -3 5 -5Z"/>
       </svg>
       <span><b>Cửa trước</b><small></small></span>
@@ -117,6 +117,7 @@ export function tourView(standalone){
 }
 
 export function createTour({displayed,practice,products,close,interact,cartCount,popup,role}){
+  startNavigation();
   const area=document.querySelector('#tour'),surface=area.querySelector('#viewport');
   const cn=area.querySelector('canvas'),hint=area.querySelector('#interact'),notice=area.querySelector('.tour-status');
   const station=area.querySelector('#station');
@@ -186,6 +187,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       dots[i].style.display=c.visible?'':'none';
       if(c.visible)positionPin(dots[i],c);
     });
+    scene.aisles.walkers.forEach((w,i)=>positionPin(dots[crowd.customers.length+i],w));
   }
   function scan(){
     scanUntil=time+1.15;
@@ -217,7 +219,9 @@ export function createTour({displayed,practice,products,close,interact,cartCount
   let crowd=startVisitors();
   const counter=createCounter(surface,()=>crowd,atCounter);
   function restartCrowd(){
-    cart.release();syncCart();watch.set(null);crowd.dispose();crowd=startVisitors();delivery.clear();refreshTrip();refreshBadges();
+    delivery.clear();stop();cart.release();syncCart();watch.set(null);
+    task=null;protectedSkus=null;receiptUntil=0;nextPin=0;
+    crowd.dispose();crowd=startVisitors();refreshTrip();refreshBadges();
   }
   function refreshBadges(){
     for(const {el,b} of badges){
@@ -265,9 +269,15 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     refreshTrip();dirty=true;return true;
   }
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // Stop scheduling frames when the embedded market is off the page.
+  // Restart exactly once even if visibility and context events coincide.
+  function wake(){
+    if(!running||!scene||!onScreen||document.hidden||contextLost||request)return;
+    old=nextDraw=0;dirty=true;request=requestAnimationFrame(loop);
+  }
   const visibility=new IntersectionObserver(([entry])=>{
     onScreen=entry.isIntersecting;
-    if(!onScreen)stop();else dirty=true;
+    if(!onScreen)stop();else wake();
   });
   visibility.observe(surface);
   const qualityOptions=[
@@ -288,7 +298,10 @@ export function createTour({displayed,practice,products,close,interact,cartCount
   const events=new AbortController(),listen=(target,type,handler,opts={})=>target.addEventListener(type,handler,{...opts,signal:events.signal});
   const media=createMedia(surface,listen,()=>selectView('tv'),events.signal,mobile&&safeStart);
   function leaveView(){
-    angles.set(null);back.hidden=true;surface.classList.remove('view-mode','tv-view');dirty=true;
+    const wasTV=angles.current?.id==='tv';
+    angles.set(null);back.hidden=true;surface.classList.remove('view-mode','tv-view');
+    if(wasTV&&media.releaseHD())ren?.invalidate(scene.tv.pic);
+    dirty=true;
   }
   function allCustomers(){
     return [...crowd.customers,...scene.aisles.walkers];
@@ -632,7 +645,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     const n=cartCount();
     scene.player.contents.forEach((o,i)=>o.visible=!cart.active&&i<n);
     showRoute();
-    scene.showSale(payer,pic=>ren.invalidate(pic));
+    scene.showSale(payer,pic=>ren?.invalidate(pic));
     scene.changeCard.visible=false;
     const scan=payer?.stage==='pay'?registerState(payer):null;
     scene.scanner.visible=!!scan?.reading;
@@ -874,18 +887,19 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     hires=high;
   }
   function loop(stamp){
-    if(!running)return;
+    if(!running||contextLost)return;
+    request=0;
+    if(!onScreen||document.hidden){old=0;return}
     request=requestAnimationFrame(loop);
-    if(contextLost){old=stamp;return}
     // Keep elapsed time for the next simulation step on high-refresh phones.
     if(mobile&&stamp<nextDraw&&old)return;
     const dialog=document.querySelector('dialog[open]');
     const atCounter=!!dialog?.classList.contains('panel-cash')&&surface.clientWidth>960;
     const desk=serving()&&dialog?.classList.contains('panel-orders');
     const browsing=dialog?.matches('.panel-map,.panel-stall,.panel-detail,.panel-bag');
-    if(!onScreen||document.hidden||!scene||dialog){
+    if(!scene||dialog){
       if(keys.size||joyId!==null||drag||taps.size)stop();
-      if(!onScreen||document.hidden||!scene||(!atCounter&&!desk&&!browsing&&time>=inspectUntil+.47)){old=stamp;return}
+      if(!scene||(!atCounter&&!desk&&!browsing&&time>=inspectUntil+.47)){old=stamp;return}
     }
     // Software renderers can take several hundred ms per frame. Keep guided
     // trips in real time while bounding individual steps at the doors and racks.
@@ -957,6 +971,9 @@ export function createTour({displayed,practice,products,close,interact,cartCount
   });
   listen(area,'click',e=>{
     const el=e.target.closest('[data-tour],[data-visit],[data-quality],[data-view],[data-time]');
+    // The empty basket and empty checkout are already modal. Replace their
+    // contents in place instead of sending the action through the modal guard.
+    if(el?.dataset.tour==='map'&&el.closest('#tour-dialog[open]'))return map();
     if(el?.dataset.view){close();selectView(el.dataset.view);return}
     if(el?.dataset.time!==undefined){
       period=Number(el.dataset.time);night=period===2;
@@ -979,7 +996,8 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     else toggle(el.dataset.tour);
   });
   listen(window,'keydown',e=>{
-    if(!onScreen||document.querySelector('dialog[open]')||e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,textarea,select'))return;
+    if(!onScreen||contextLost||e.defaultPrevented||e.isComposing||e.ctrlKey||e.metaKey||e.altKey||
+       e.target?.isContentEditable||e.target?.matches?.('input,textarea,select')||document.querySelector('dialog[open]'))return;
     const key=e.key.toLowerCase();
     if(key==='escape'&&media.open){media.show(false);return}
     if(['pageup','pagedown','home'].includes(key)){
@@ -1000,9 +1018,10 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     }
   });
   listen(window,'keyup',e=>keys.delete(e.key.toLowerCase()));listen(window,'blur',stop);
-  listen(document,'visibilitychange',()=>{old=0;if(document.hidden)stop()});
+  listen(document,'visibilitychange',()=>{old=0;if(document.hidden)stop();else wake()});
   listen(cn,'pointerdown',e=>{
-    if(drag||e.button!==0||watch.current)return;cn.setPointerCapture(e.pointerId);
+    if(drag||e.button!==0||watch.current||contextLost)return;
+    try{cn.setPointerCapture(e.pointerId)}catch{return}
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,angle:angles.current?angles.drag.az:look.yaw,tilt:angles.current?angles.drag.tilt:look.tilt,moved:false};
   });
   listen(cn,'pointermove',e=>{
@@ -1027,7 +1046,8 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     if(!drag.moved&&scene)pick(e.clientX,e.clientY);
     drag=null;dirty=true;
   });
-  listen(cn,'lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null});
+  for(const event of ['pointercancel','lostpointercapture'])
+    listen(cn,event,e=>{if(drag?.id===e.pointerId){drag=null;dirty=true}});
   listen(cn,'wheel',e=>{
     if(angles.current&&!e.ctrlKey){
       e.preventDefault();angles.wheel(e.deltaY||e.deltaX);dirty=true;settle=time+.4;return;
@@ -1039,22 +1059,42 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     if(e.pointerId!==joyId)return;
     const r=joy.getBoundingClientRect(),dx=e.clientX-r.x-r.width/2,dy=e.clientY-r.y-r.height/2;
     const reach=Math.hypot(dx,dy),radius=r.width*.29;
+    if(!(radius>0))return releaseStick();
     const amount=Math.max(radius,reach);
     stickX=dx/amount;stickY=dy/amount;
     boost=reach>r.width*(boost?.37:.455);
     joy.classList.toggle('running',boost);
     joy.firstChild.style.transform='translate('+stickX*radius+'px,'+stickY*radius+'px)';
   }
-  listen(joy,'pointerdown',e=>{if(joyId!==null)return;joyId=e.pointerId;joy.setPointerCapture(e.pointerId);joyMove(e)});
+  listen(joy,'pointerdown',e=>{
+    if(joyId!==null||e.button!==0||contextLost)return;
+    try{joy.setPointerCapture(e.pointerId)}catch{return}
+    joyId=e.pointerId;joyMove(e);
+  });
   listen(joy,'pointermove',joyMove);
   for(const event of ['pointerup','pointercancel','lostpointercapture'])
     listen(joy,event,e=>{if(e.pointerId===joyId)releaseStick()});
   listen(area.querySelector('#tour-dialog'),'close',()=>{dirty=true;scanUntil=0});
-  listen(cn,'webglcontextlost',e=>{e.preventDefault();contextLost=true;if(running)message('Đang khôi phục đồ họa…',0)});
-  listen(cn,'webglcontextrestored',()=>{contextLost=false;old=0;if(running&&(scene||construction)){
-    ren?.dispose();ren=renderer(cn);if(scene)ren.attach?.(scene.roster);
-    dirty=true;notice.hidden=true;
-  }});
+  listen(cn,'webglcontextlost',e=>{
+    e.preventDefault();contextLost=true;
+    if(!running)return;
+    if(scene){cancelAnimationFrame(request);request=0}
+    // Release the old rig and its listeners while this context is lost.
+    // Its objects cannot be deleted from the restored WebGL context.
+    ren?.dispose();ren=null;
+    stop();message('Đang khôi phục đồ họa…',0);
+  });
+  listen(cn,'webglcontextrestored',()=>{
+    contextLost=false;old=nextDraw=0;
+    if(!running||(!scene&&!construction))return;
+    try{
+      ren=renderer(cn);if(scene)ren.attach?.(scene.roster);
+      dirty=true;notice.hidden=true;wake();
+    }catch(error){
+      cancelAnimationFrame(request);request=0;scene=construction=null;
+      console.error(error);failure();
+    }
+  });
   const observer=new ResizeObserver(()=>dirty=true);observer.observe(surface);
   function sync(){
     media.syncRole();
@@ -1072,6 +1112,8 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     area.querySelector('#tour-bag b').textContent=cartCount();dirty=true;
   }
   function failure(){
+    surface.querySelector('.tour-wait').hidden=false;
+    notice.hidden=true;
     surface.querySelector('.tour-wait').innerHTML='<strong>Chưa mở được không gian 3D.</strong><a href="?quality=low">Thử lại ở chế độ Mượt</a><button data-tour="map">Chọn quầy hàng</button>';
   }
   let construction;
@@ -1121,7 +1163,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     .then(()=>requestAnimationFrame(()=>requestAnimationFrame(launch)));
   function updateProducts(list){
     products=list;refreshBadges();
-    if(scene)scene.updatePrices(list,pic=>ren.invalidate(pic));
+    if(scene)scene.updatePrices(list,pic=>ren?.invalidate(pic));
     dirty=true;
   }
   return {sync,visit,scan,updateProducts,stop,message,load,restartCrowd,busy:()=>!!delivery.current,

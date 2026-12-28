@@ -1,9 +1,9 @@
-import {cast} from './cast3.js?v=20261229-skin5';
-import {kitFor} from './manutdKits3.js?v=20261229-skin5';
+import {cast} from './cast3.js?v=20261229-rust1';
+import {kitFor} from './manutdKits3.js?v=20261229-rust1';
 import {Vector3} from './lib/three.core.min.js';
-import {activity,registerState,scannedAmount,till} from './timing3.js?v=20261229-skin5';
-import {checkout,local,frontZ,backZ} from './plan3.js?v=20261229-skin5';
-import {ease,angleDelta} from './motion3.js?v=20261229-skin5';
+import {activity,registerState,scannedAmount,till} from './timing3.js?v=20261229-rust1';
+import {checkout,local,frontZ,backZ} from './plan3.js?v=20261229-rust1';
+import {ease,angleDelta} from './motion3.js?v=20261229-rust1';
 import {ico} from './kit.js?v=20261212-2';
 
 const rates=[.5,1,2,3];

@@ -146,7 +146,16 @@ cd thuc-pham-sach
 node local/server.mjs
 ```
 
-Mở [trang thử cục bộ](http://localhost:3000/cho-3d.html). Máy chủ này không yêu cầu cài thêm gói. Với GitHub Pages, chạy từ gốc kho mã.
+Mở [trang thử cục bộ](http://localhost:3000/cho-3d.html). Máy chủ này không yêu cầu cài thêm gói. Trình duyệt tải `public/ui/navigation3.wasm` để tìm đường và xử lý va chạm. Nếu tải lỗi hoặc WebAssembly bị chặn, siêu thị tự dùng JavaScript.
+
+Chỉ khi sửa `local/navigation.rs` mới cần biên dịch lại bằng Rust 1.85 trở lên. Chạy tại thư mục gốc trước khi dựng Pages.
+
+```bash
+rustup target add wasm32-unknown-unknown
+node local/build-navigation.mjs
+```
+
+Với GitHub Pages, dựng lại thư mục `docs` và chạy kiểm thử. Khi thay đổi Rust, đưa cả mã nguồn và hai bản `navigation3.wasm` trong `public/ui` và `docs/ui` vào cùng commit.
 
 ```bash
 node local/build-pages.mjs

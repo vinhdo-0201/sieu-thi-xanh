@@ -1,3 +1,4 @@
+import {loadNavigationModule} from './wasm3.js';
 import {cabinets} from './chilled3.js';
 // Shop coordinates in metres. Front faces local +Z.
 export const booths=[
@@ -63,8 +64,32 @@ const obstacles=staff=>staff?staffSpace:publicSpace;
 // The path planner and the manual controller share the same free space.
 const radius=.345;
 const circles=plants.map(([x,z])=>({x,z,r:.78}));
+// Load in parallel with the scene. Keep JS available for restricted browsers,
+// offline requests, old cached binaries and any runtime trap.
+let engine=null, loading;
+export function startNavigation(){
+  return loading??=loadNavigation();
+}
+async function loadNavigation(){
+  if(typeof WebAssembly==='undefined')return false;
+  try{
+    const api=await loadNavigationModule();
+    api.setup(bounds.left,bounds.right,bounds.top,bounds.bottom,radius);
+    for(const role of [0,1])for(const b of obstacles(role))
+      api.wall(role,b.x,b.z,b.w/2,b.depth,b.co,b.si);
+    for(const t of circles)api.disk(0,t.x,t.z,t.r);
+    if(!api.slide||!api.position_z||!api.route||!api.waypoint)throw Error('ABI');
+    engine=api;
+    return true;
+  }catch(error){disableNavigation(error);return false}
+}
+function disableNavigation(error){
+  engine=null;
+  console.warn('Chuyển sang tìm đường bằng JavaScript.',error.message);
+}
 const limit=(n,l,h)=>Math.max(l,Math.min(h,n));
 export function open(x,z,extra=0,staff=false){
+  if(!Number.isFinite(x+z+extra)||extra<0)return false;
   if(x<bounds.left+extra||x>bounds.right-extra||z<bounds.top+extra||z>bounds.bottom-extra)return false;
   for(const b of obstacles(staff)){
     const a=x-b.x,c=z-b.z;
@@ -79,6 +104,14 @@ export function open(x,z,extra=0,staff=false){
 
 // Use small steps, pushing only along the contact normal so tangential motion survives.
 export function slide(pos,dx,dz,staff=false,extra=0){
+  if(!Number.isFinite(pos.x+pos.z+dx+dz+extra)||extra<0)return;
+  if(engine){
+    try{
+      const x=engine.slide(pos.x,pos.z,dx,dz,Number(!!staff),extra),z=engine.position_z();
+      if(!Number.isFinite(x+z))throw Error('Vị trí không hợp lệ');
+      pos.x=x;pos.z=z;return;
+    }catch(error){disableNavigation(error)}
+  }
   const r=radius+extra;
   const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.042));
   for(let i=0;i<steps;i++){
@@ -184,6 +217,22 @@ function dequeue(heap){
   return best;
 }
 export function pathTo(a,b,staff=false,avoid=[],extra=0){
+  if(!a||!b||!Number.isFinite(a.x+a.z+b.x+b.z+extra)||extra<0)return [];
+  if(avoid.some(t=>!t||!Number.isFinite(t.x+t.z+t.r)||t.r<0))return [];
+  if(engine){
+    try{
+      for(const t of avoid)engine.disk(1,t.x,t.z,t.r);
+      const n=engine.route(a.x,a.z,b.x,b.z,Number(!!staff),extra);
+      if(n===0)return [];
+      if(n>0){
+        // Preserve destination identity (the register is a special waypoint).
+        const path=[];
+        for(let i=0;i<n-1;i++)path.push({x:engine.waypoint(i,0),z:engine.waypoint(i,1)});
+        path.push(b);
+        return path;
+      }
+    }catch(error){disableNavigation(error)}
+  }
   const clear=(p,q,pad=0)=>{
     if(avoid.length){
       const dx=q.x-p.x,dz=q.z-p.z,inv=1/(dx*dx+dz*dz||1);
@@ -191,7 +240,6 @@ export function pathTo(a,b,staff=false,avoid=[],extra=0){
     }
     return line(p,q,pad+extra,staff);
   };
-  if(!b)return [];
   if(!open(b.x,b.z,extra,staff))return [];
   if(clear(a,b))return [b];
   const s=.28,queue=[{x:a.x,z:a.z,i:0,j:0,key:0,g:0,rank:0,prev:null}],cost=new Map([[0,0]]);

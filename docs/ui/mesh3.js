@@ -1,6 +1,6 @@
 import {Group,Vector3,Matrix4,Matrix3,BoxGeometry,SphereGeometry,CylinderGeometry,TorusGeometry,PlaneGeometry,CapsuleGeometry} from './lib/three.core.min.js';
 import {RoundedBoxGeometry} from './lib/RoundedBoxGeometry.js';
-import {mobile} from './device3.js?v=20261229-skin5';
+import {mobile} from './device3.js?v=20261229-rust1';
 export {mobile};
 const models=new Map();
 const reuse=(key,fn)=>{if(!models.has(key))models.set(key,fn());return models.get(key)};
@@ -62,12 +62,13 @@ export function seeded(state=974341){
 // seam at both ends instead of collapsing it into the opposite side of a fruit.
 function simplifyProfiles(b){
   if(!b.profiles)return;
-  const data=[],surface=[],indices=[];
+  const data=[],surface=[],indices=[],stride=b.stride;
   for(const [start,w,h] of b.profiles){
     const row=w/2+1;
     for(let y=0;y<=h;y+=2)for(let x=0;x<=w;x+=2){
-      const a=data.length/8,i=8*(start+y*(w+1)+x);
-      for(let j=0;j<8;j++){data.push(b.data[i+j]);surface.push(b.surface[i+j])}
+      const a=data.length/stride,i=start+y*(w+1)+x;
+      for(let j=0;j<stride;j++)data.push(b.data[i*stride+j]);
+      for(let j=0;j<8;j++)surface.push(b.surface[i*8+j]);
       if(y&&x){
         if(y!==2)indices.push(a-row,a-1-row,a);
         if(y!==h)indices.push(a-1-row,a-1,a);
@@ -75,37 +76,40 @@ function simplifyProfiles(b){
     }
   }
   delete b.profiles;
-  b.fast={...b,surface:new Uint8ClampedArray(surface),data:new Float32Array(data),idx:new Uint32Array(indices)};
+  const vertices=data.length/stride;
+  b.fast={...b,vertices,surface:new Uint8ClampedArray(surface),data:new Float32Array(data),idx:indicesFor(vertices,indices)};
 }
 // Collapse vertices that project to a few pixels on small or distant objects.
 // Never merge textured UVs. The original buffers stay available for close views.
 function simplify(b){
   if(b.profiles)return simplifyProfiles(b);
   if(b.pic || b.idx.length<900)return;
-  const src=b.data,ids=new Uint32Array(src.length/8);
+  const src=b.data,stride=b.stride,ids=new Uint32Array(b.vertices);
   const n=b.radius<.8?70:b.radius>6?9:24;
   const grid=new Map(),out=[],idx=[],surface=[];
-  for(let i=0;i<src.length;i+=8){
+  for(let i=0,v=0;i<src.length;i+=stride,v++){
     const key=(Math.round(src[i]*n)*8192+Math.round(src[i+1]*n))*8192+Math.round(src[i+2]*n);
     let id=grid.get(key);
     if(id===undefined){
-      id=out.length/8;grid.set(key,id);
-      for(let k=0;k<8;k++)surface.push(b.surface[i+k]);
-      out.push(src[i],src[i+1],src[i+2],src[i+3],src[i+4],src[i+5],0,1);
+      id=out.length/stride;grid.set(key,id);
+      for(let k=0;k<8;k++)surface.push(b.surface[8*v+k]);
+      for(let k=0;k<stride-2;k++)out.push(src[i+k]);
+      out.push(0,1);
     }else{
-      const j=id*8,m=1/++out[j+7];
-      for(let k=0;k<7;k++)if(k!==3)surface[j+k]+=(b.surface[i+k]-surface[j+k])*m;
-      for(let k=0;k<6;k++)out[j+k]+=(src[i+k]-out[j+k])*m;
+      const j=id*stride,m=1/++out[j+stride-1];
+      for(let k=0;k<7;k++)if(k!==3)surface[8*id+k]+=(b.surface[8*v+k]-surface[8*id+k])*m;
+      for(let k=0;k<stride-2;k++)out[j+k]+=(src[i+k]-out[j+k])*m;
     }
-    ids[i/8]=id;
+    ids[v]=id;
   }
   for(let i=0;i<b.idx.length;i+=3){
     const a=ids[b.idx[i]],c=ids[b.idx[i+1]],d=ids[b.idx[i+2]];
     if(a!==c&&a!==d&&c!==d)idx.push(a,c,d);
   }
   if(idx.length && idx.length<b.idx.length*.82){
-    for(let j=7;j<out.length;j+=8)out[j]=0;
-    b.fast={...b,surface:new Uint8ClampedArray(surface),data:new Float32Array(out),idx:new Uint32Array(idx)};
+    for(let j=stride-1;j<out.length;j+=stride)out[j]=0;
+    const vertices=out.length/stride;
+    b.fast={...b,vertices,surface:new Uint8ClampedArray(surface),data:new Float32Array(out),idx:indicesFor(vertices,idx)};
   }
 }
 
@@ -123,12 +127,41 @@ function material(o,gate,node){
   if(o.tint==='#eabb6e'||o.tint==='#dda759')return finish.metal;
   return o.pic?finish.wood:finish.paint;
 }
-// Bake the light on the mesh normals, weld each static subscene into one draw per texture.
-// Moving limbs retain their own transform. No scene graph traversal per frame for scenery.
-export function bake(root,gpuOnly=false){
-  // CPU rasterization needs baked RGB. On mobile WebGL only position and
-  // UVs need float precision. Albedo and normals already live in surface.
-  const compact=mobile&&gpuOnly;
+function indicesFor(vertices,indices){
+  // 65535 is the primitive restart index for UNSIGNED_SHORT in WebGL 2.
+  return vertices<65536?new Uint16Array(indices):new Uint32Array(indices);
+}
+
+// Reuse immutable geometry within one scene. The short fingerprint is only
+// a bucket lookup. Every element is checked before accepting a shared buffer.
+export function bufferPool(){
+  const buckets=new Map();
+  function reuse(a){
+    let key=a.length;
+    const step=Math.max(1,a.length>>4);
+    for(let i=0;i<a.length;i+=step)key=Math.imul(key^Math.trunc(a[i]*8191),16777619);
+    let group=buckets.get(key);
+    if(!group)buckets.set(key,group=[]);
+    match:for(const b of group){
+      if(a.length!==b.length||a.constructor!==b.constructor)continue;
+      for(let i=0;i<a.length;i++)if(!Object.is(a[i],b[i]))continue match;
+      return b;
+    }
+    group.push(a);
+    return a;
+  }
+  return b=>{
+    b.data=reuse(b.data);b.surface=reuse(b.surface);b.idx=reuse(b.idx);
+    // The vertex array includes all three bindings. Equal positions can
+    // still have different colours. Copies carried in a basket keep this key.
+    b.binding={};
+  };
+}
+// Bake each static subscene into one draw per texture. Moving limbs keep
+// their own transforms, so the renderer need not traverse the whole scene.
+export function bake(root,gpuOnly=false,share=null){
+  // Only the software path needs pre-lit RGB. Keep XYZ and UV as float32.
+  const compact=gpuOnly;
   root.updateMatrixWorld(true);
   const packets=[],clamp=v=>Math.min(255,v);
   function visit(node,gate,dark,avatar=false){
@@ -159,7 +192,7 @@ export function bake(root,gpuOnly=false){
       b.stride=compact?5:8;
       b.data=new Float32Array(b.vertices*b.stride);
       b.surface=new Uint8ClampedArray(b.vertices*8);
-      b.idx=mobile&&b.vertices<65536?new Uint16Array(b.indices):new Uint32Array(b.indices);
+      b.idx=indicesFor(b.vertices,b.indices);
       let off=0,index=0;
       const stamp=node.packLabel;
       for(const o of b.parts){
@@ -209,6 +242,7 @@ export function bake(root,gpuOnly=false){
       b.parts=null;
       b.center=b.min.clone().lerp(b.max,.5);b.radius=b.max.distanceTo(b.center);
       if(!mobile)simplify(b);
+      if(share){share(b);if(b.fast)share(b.fast)}
       packets.push(b);
     }
 

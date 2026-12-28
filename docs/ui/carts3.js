@@ -1,9 +1,9 @@
-import {cartCast,lookFor} from './cast3.js?v=20261229-skin5';
-import {pathTo,open} from './plan3.js?v=20261229-skin5';
-import {group,box,ball,tube,plane,half,image,hoop,tau} from './mesh3.js?v=20261229-skin5';
-import {person,articulate,pushHandle} from './people3.js?v=20261229-skin5';
-import {ground} from './life3.js?v=20261229-skin5';
-import {angleDelta,strideMetres} from './motion3.js?v=20261229-skin5';
+import {cartCast,lookFor} from './cast3.js?v=20261229-rust1';
+import {pathTo,open} from './plan3.js?v=20261229-rust1';
+import {group,box,ball,tube,plane,half,image,hoop,tau} from './mesh3.js?v=20261229-rust1';
+import {person,articulate,pushHandle} from './people3.js?v=20261229-rust1';
+import {ground} from './life3.js?v=20261229-rust1';
+import {angleDelta,strideMetres} from './motion3.js?v=20261229-rust1';
 const chrome='#a9babb',dark='#23393e',pine='#155948',gold='#ffd180',cream='#fffbdf';
 function panel(g,x,y,z,w,h,text){
   const pic=image(640,120,c=>{
@@ -180,11 +180,14 @@ export function createAisles(world){
       w.path=path;w.merge=end;return;
     }
   }
+  const probes=[.62,1.6,2.6],people=[];
   function advance(w,dt,people){
     const cruise=w.side===1?.889:.786;
     w.cooldown=Math.max(0,(w.cooldown||0)-dt);
+    const sin=Math.sin(w.pos.yaw),cos=Math.cos(w.pos.yaw);
     if(!w.path&&!w.cooldown&&w.speed>0&&people.some(p=>{
-      for(const d of [.62,1.6,2.6])if(gap(p,point(w.pos,d))<1.5+(p.extraSpace||0))return true;
+      const x=p.x-w.pos.x,z=p.z-w.pos.z,r=1.5+(p.extraSpace||0);
+      for(const d of probes)if((x-d*sin)**2+(z-d*cos)**2<r*r)return true;
       return false;
     })){
       bypass(w,people);w.cooldown=.46;
@@ -224,7 +227,11 @@ export function createAisles(world){
   function step(dt,player,customers){
     if(dt<=0)return;
     for(const w of walkers){
-      const people=[player,...customers].filter(p=>p&&p.visible!==false&&Math.abs(p.x-w.pos.x)<9&&Math.abs(p.z-w.pos.z)<10);
+      people.length=0;
+      for(let i=-1;i<customers.length;i++){
+        const p=i<0?player:customers[i];
+        if(p&&p.visible!==false&&Math.abs(p.x-w.pos.x)<9&&Math.abs(p.z-w.pos.z)<10)people.push(p);
+      }
       for(const other of walkers)if(other!==w&&other.side===w.side&&gap(w.pos,other.pos)<8)
         people.push({...middle(other.pos),extraSpace:.62});
       advance(w,dt,people);
