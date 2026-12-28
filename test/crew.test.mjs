@@ -51,11 +51,14 @@ test('Thử 20 bộ trang phục trên khung thật, giữ bản gốc, đủ kh
     if(a.pushing)pushHandle(a);
     const rig=makeRig(a,copy,animations);
     assert.ok(rig.uniform&&a.jersey&&a.headGear.accessory);
+    const head=copy.getObjectByName('Body');
+    for(const part of ['position','normal','color'])assert.ok(head.geometry.attributes[part].array.every(Number.isFinite));
+    assert.notEqual(head.geometry,scene.getObjectByName('Body').geometry);
+    if(p.reference)assert.notEqual(head.material,scene.getObjectByName('Body').material);
     assert.equal(copy.getObjectByName('HairCards').visible,!p.reference);
     assert.ok(scene.getObjectByName('HairCards').visible);
     if(p.reference)for(const name of ['Watch','Glasses'])
       assert.ok(!copy.getObjectByName(name)?.visible);
-    assert.notEqual(copy.getObjectByName('Body').geometry,scene.getObjectByName('Body').geometry);
     const shirt=copy.getObjectByName('Outfit');
     assert.notEqual(shirt.geometry,scene.getObjectByName('Outfit').geometry);
     const {position,skinIndex,skinWeight,uv}=shirt.geometry.attributes;

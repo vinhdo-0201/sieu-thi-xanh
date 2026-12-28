@@ -1,12 +1,12 @@
 // Articulated adults. The local frame of each limb starts at its joint, in metres.
-import {streetGear} from './accessories3.js?v=20261229-cast20';
-import {sculptFace} from './squad3.js?v=20261229-cast20';
-import {jerseyCanvas,projectKit,outfitFor} from './jersey3.js?v=20261229-cast20';
-import {posture,supportBasket,shopPose,cashierPose} from './shopping3.js?v=20261229-cast20';
-import {behaviour,placeFeet,followLoad,smooth,ground} from './life3.js?v=20261229-cast20';
+import {streetGear} from './accessories3.js?v=20261229-face20';
+import {sculptFace} from './squad3.js?v=20261229-face20';
+import {jerseyCanvas,projectKit,outfitFor} from './jersey3.js?v=20261229-face20';
+import {posture,supportBasket,shopPose,cashierPose} from './shopping3.js?v=20261229-face20';
+import {behaviour,placeFeet,followLoad,smooth,ground} from './life3.js?v=20261229-face20';
 import {Quaternion,BufferGeometry,Float32BufferAttribute,Vector3,CatmullRomCurve3,TubeGeometry} from './lib/three.core.min.js';
 import {parts} from './lib/portrait.js';
-import {mobile,group,shape,box,ball,tube,hoop,shade,tau,half} from './mesh3.js?v=20261229-cast20';
+import {mobile,group,shape,box,ball,tube,hoop,shade,tau,half} from './mesh3.js?v=20261229-face20';
 const PI=Math.PI,cream='#fff2d6',seam='#eacb94',brass='#dda759',ink='#2b2221';
 const models=new Map();
 function geometry(p,index,colors){
@@ -237,8 +237,13 @@ function portrait(h,woman,hairColor,style,employee,tone,street){
     const glint=ball(ey,-.002,.0022,r*1.019,.001,.00087,.00045,'#fffbe7',8);glint.unlit=true;
     ey.lid=lid;ey.lower=lower;ey.noShadow=true;
     eyelid(lid,x,r,true,'#cd8d70');eyelid(lower,x,r,false,'#e3a789');
-    const brows=info.brow.map(([x,y,z])=>[s*x,y,z]);
-    stroke(h,brows,woman?.00124:.0018,shade(hairColor,16),15);
+    const brows=info.brow.map(([x,y,z])=>{
+      if(!street?.reference)return [s*x,y,z];
+      const t=(x-.013)/.04;
+      const lift=street.inner*(1-t)+street.outer*t;
+      return [s*x,.015+.58*(y-.015)+lift+.0007*s,z+street.brow+.0006];
+    });
+    stroke(h,brows,woman?.00124:street?.captain?.0028:.0018,shade(hairColor,16),15);
     for(let i=0;i<(mobile?1:4);i++){
       const hairs=brows.slice(i%2,11-i).map(([x,y,z],j)=>[x+i*s*.00037,y+.00066*i+.0004*Math.sin(j*.58),z+.00034*i]);
       stroke(h,hairs,.00081,shade(hairColor,8+i*5),10,4);
@@ -338,7 +343,7 @@ export function person(parent,x,z,angle,opt){
   const head=group(core,0,.702,.029,0,true);
   head.scale.setScalar(woman?.945:.96);
   const eyes=portrait(head,woman,locks,style,employee,tone,street);
-  const w=woman?.94:1.08;
+  const w=street?street.width*(woman?.94:1):woman?.94:1.08;
   const torso=cut(core,[[.514,.042,.045],[.502,.118,.067],[.476,shoulders+.015,.081],[.447,shoulders+.011,.099],[.394,.182*w,.114,.006],[.349,.181*w,.128,.012],[.288,.166*w,.118,.007],[.226,.157*w,.106],[.172,.152*w,.107],[.145,.161*w,.111],[.122,.148*w,.104],[.095,.169*w,.118],[.067,.151*w,.11]],shirt,.029,24);
   if(fabric){
     torso.geo=projectKit(torso.geo,fabric,true);
@@ -355,9 +360,11 @@ export function person(parent,x,z,angle,opt){
   }
   if(!fabric&&!employee&&!player)for(let j=0;j<6;j++)ball(core,0,.421-j*.05,[.117,.14,.139,.127,.115,.114][j],.0048,.0048,.003,cream,8);
   cut(pivot,[[.103,.157,.113],[.056,.178,.13],[-.017,.185,.137,-.008],[-.067,.18,.122,-.012],[-.097,.113,.084,-.012],[-.102,.005,.01]],pants,.012);
-  if(style!=='long')cut(pivot,[[.104,.163,.119],[.074,.177,.133]],'#6a3724',.009);
-  else cut(pivot,[[.11,.17,.136],[.069,.189,.146]],'#864c33',.002,36);
-  box(pivot,0,.086,.129,.049,.025,.014,brass,.004);
+  if(!kit){
+    if(style!=='long')cut(pivot,[[.104,.163,.119],[.074,.177,.133]],street?'#201c20':'#6a3724',.009);
+    else cut(pivot,[[.11,.17,.136],[.069,.189,.146]],'#864c33',.002,36);
+    box(pivot,0,.086,.129,.049,.025,.014,brass,.004);
+  }
   const knit=player&&!employee,skirt=!fabric&&style==='long'?linen(pivot):null;
   if(knit){
     const thread='#77634f';
@@ -426,7 +433,7 @@ export function person(parent,x,z,angle,opt){
       const long=street.longSleeve;
       cut(arm,[[.049,.009,.009],[.04,.046,.053],[.021,.064,.075],[-.047,.07,.08],
         [-.127,.065,.075],[-.155,.066,.072],[-.162,.056,.057]],fabric,.022);
-      if(kit&&!long||street.accent==='chevron'||street.accent==='western')
+      if((kit&&!long)||street.accent==='chevron'||street.accent==='western')
         cut(arm,[[-.126,.069,.078],[-.153,.068,.076]],fabric===shirt&&kit?kit.trim:street.gold);
       if(street.captain)ball(arm,s*.067,-.082,0,.007,.037,.031,'#dddfdf',12);
       if(street.accent==='chevron')cut(arm,[[-.054,.072,.082],[-.13,.068,.08]],street.gold);
@@ -512,7 +519,7 @@ export function person(parent,x,z,angle,opt){
     for(const s of [-1,1])ball(badge,s*.013,0,0,.012,.024,.005,'#ffc96b',9,0,0,-s*.66);
   }
   const actor={body,pivot,core,head,legs,arms,eyes,kit,street,jersey:torso.pic,style,shirt,pants,tone,locks,glasses:!!opt.glasses,employee,player,board,skirt,woman,walking:opt.walking};
-  if(street)streetGear(actor,cut,stroke);
+  if(street)streetGear(actor,cut,stroke,surface);
   return actor;
 }
 

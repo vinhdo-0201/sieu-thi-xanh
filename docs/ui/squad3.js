@@ -1,7 +1,7 @@
 // Bind-space tailoring for the shop's adult skeleton, in metres. All panels,
 // skin, boots and trim share a single draw and the existing matrix palette.
 import {BufferGeometry,Color,Float32BufferAttribute,Uint16BufferAttribute} from './lib/three.core.min.js';
-import {mobile} from './device3.js?v=20261229-cast20';
+import {mobile} from './device3.js?v=20261229-face20';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const tau=Math.PI*2;
 const white='#ffffff',sole='#24222a';
@@ -49,7 +49,7 @@ export function fieldGeometry(skeleton,p,k){
   }
   loft(0,[[1.426,.052,.054],[1.414,.07,.066],[1.397,.082,.069]],p.reference?k.red:k.trim,'Spine');
   loft(0,[[1.42,.062,.061],[1.415,.071,.068]],p.reference?k.red:k.ink,'Spine');
-  loft(0,[[.968,.159,.106],[.938,.183,.135],[.889,.19,.137,-.006],[.838,.184,.126,-.008],[.808,.136,.088],[.801,.002,.003]],k.pants,'Hips',{fold:.009});
+  loft(0,[[.968,.159,.106],[.938,.183,.135],[.889,.19,.137,-.006],[.838,.184,.138,-.005],[.799,.155,.109,.002],[.777,.058,.063,.022],[.771,.002,.003]],k.pants,'Hips',{fold:.009});
   for(const s of [-1,1]){
     const side=s<0?'Right':'Left',arm=side+'Arm',fore=side+'ForeArm';
     const shoulderX=s*(p.woman?.175:.199),thigh=side+'UpLeg',shin=side+'Leg',foot=side+'Foot';
@@ -149,30 +149,112 @@ export function fieldGeometry(skeleton,p,k){
   return geo;
 }
 
-// The portrait mesh uses head-local coordinates. The rig uses metres from
-// the floor. Change the same landmarks on both, leaving the eyeballs fixed.
+// Local coordinates are metres from the head joint. Shape the cheekbones,
+// mouth and bridge independently of the jaw. Leave enough space around the
+// eyeballs for the original lids, lashes and blink morph to keep working.
+const bell=(x,w)=>Math.exp(-((x/w)**2));
 export function sculptFace(g,p,local=false){
-  const a=g.attributes.position;
+  const {position:a,color:c}=g.attributes;
   for(let i=0;i<a.count;i++){
-    const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
+    const x=a.getX(i),y=a.getY(i),z=a.getZ(i),u=Math.abs(x);
     const h=local?y:y-1.58,f=local?z:z-.029;
     if(h<-.159||h>.15)continue;
     const jaw=clamp((-.012-h)/.058)*clamp((h+.159)/.054);
     const chin=jaw*clamp((f-.016)/.078);
-    const cheek=clamp(1-Math.abs(h+.035)/.042)*clamp((Math.abs(x)-.022)/.03);
-    const nose=clamp(1-Math.abs(h+.043)/.032)*clamp((.032-Math.abs(x))/.016)*clamp((f-.068)/.031);
-    const brow=clamp(1-Math.abs(h-.022)/.017)*clamp((f-.066)/.033);
-    const width=1+(p.jaw-1)*jaw+((p.cheek||1)-1)*cheek+((p.nose||1)-1)*nose;
-    a.setXYZ(i,x*width,y-(p.chin??(p.id%4-1)*.002)*chin,
-      z+(p.jaw-1)*.045*chin+((p.nose||1)-1)*.031*nose+(p.brow||0)*brow);
+    const cheek=bell(h+.034,.033)*clamp((u-.022)/.03);
+    const nose=bell(h+.043,.02)*clamp((.033-u)/.018)*clamp((f-.068)/.031);
+    const brow=bell(h-.022,.016)*clamp((f-.066)/.033);
+    let w=1+(p.jaw-1)*jaw+((p.cheek||1)-1)*cheek+((p.nose||1)-1)*nose;
+    let dy=-(p.chin??(p.id%4-1)*.002)*chin;
+    let dz=(p.jaw-1)*.045*chin+((p.nose||1)-1)*.031*nose+(p.brow||0)*brow;
+    if(p.reference){
+      const forward=clamp((f-.034)/.05);
+      const lips=forward*bell(h+.078,.021)*bell(u,.045);
+      const corner=forward*bell(h+.079,.021)*bell(u-.026,.017);
+      const ridge=bell(u,.014)*bell(h+.023,.03)*forward;
+      const mandible=bell(h+.092,.024)*clamp((u-.024)/.025);
+      const crown=clamp((h-.024)/.105);
+      const lower=forward*bell(h+.115,.023);
+      w+=p.lips*lips+p.angle*mandible+(p.temple-1)*bell(h-.05,.046);
+      dy+=corner*p.smile+lips*p.lipLift+ridge*p.tip+lower*p.base;
+      dz+=p.bridge*ridge+.003*lower+p.malar*cheek*forward-.0025*corner;
+      // Round the scalp along the skull and soften the cheek furrow.
+      if(p.style==='bald'){
+        dy+=.007*crown*bell(u,.041)-.006*crown;
+        w+=.042*crown;
+      }
+      // Shape the eye sockets and cheek transitions in the same coordinate
+      // frame on the phone mesh and the GLB. Keep a shallow fold at each lip.
+      const socket=bell(u-.032,.022)*bell(h-.005,.012)*forward;
+      const fold=bell(u-.021+(.052+h)*.47,.006)*bell(h+.066,.021)*forward;
+      const eyelid=bell(h-.009,.0035)*bell(u-.033,.019)*forward;
+      const beard=bell(h+.102,.028)*forward;
+      const cupid=bell(h+.078,.009)*bell(u,.033)*forward;
+      const height=p.style==='spikes'?.95:p.style==='bald'?.965:p.style==='part'?.943:1;
+      dy+=h*(height-1)*clamp(-h/.04);
+      dz+=.0017*bell(u-.041,.017)*cheek*forward-.0015*fold;
+      if(local){
+        // The phone head has a shorter crown and narrower temples.
+        w+=.055*clamp((h+.012)/.052);
+        dy+=.008*clamp((h-.04)/.065);
+        dz+=.0025*bell(h+.027,.033)*bell(u,.015)*forward;
+      }
+      if(c){
+        const crease=bell(u-.032,.012)*bell(h+.065,.022)*forward;
+        const warm=bell(u-.043,.023)*bell(h+.034,.017)*forward;
+        const lift=crease*(p.style==='mullet'?.16:.095);
+        let r=c.getX(i)+lift+.04*warm,gr=c.getY(i)+lift-.014*warm,b=c.getZ(i)+lift-.023*warm;
+        const depth=p.captain?.19:p.style==='cap'?.13:.085;
+        const shadow=1-depth*socket-.092*eyelid-.082*fold;
+        const stubble=p.captain||p.style==='cap'?.082:.025;
+        const tint=shadow-stubble*beard;
+        r*=tint;gr*=tint-.038*cupid;b*=tint-.022*cupid;
+        if(local){
+          // Bring out eyelid edges and the corners of the mouth on low LOD.
+          const blush=.024*warm+.06*cupid;
+          gr*=1-blush;b*=1-.8*blush;r*=1+.013*warm;
+        }
+        if(p.style!=='bald'&&p.style!=='cap'&&u<.083){
+          const line=.078-.063*clamp((u-.048)/.03)-.097*clamp((.064-f)/.109);
+          const fade=clamp((h-line+.016)/.033)*clamp((h+.085)/.034);
+          const dye=p.style==='spikes'?.79:.923;
+          r*=1-dye*fade;gr*=1-dye*fade;b*=1-dye*.94*fade;
+        }
+        c.setXYZ(i,clamp(r),clamp(gr),clamp(b));
+      }
+    }
+    a.setXYZ(i,x*w,y+dy,z+dz);
   }
   g.computeVertexNormals();g.computeBoundingSphere();
   return g;
+}
+function expression(root,p,owned){
+  const face=root.getObjectByName('Body');
+  const m=face.material.clone();face.material=m;owned.push(m);
+  m.color.set(p.tone);m.roughness=.91;
+  const eyes=root.getObjectByName('Eyes');
+  if(eyes){
+    const eye=eyes.material.clone();eyes.material=eye;owned.push(eye);
+    eye.color.set('#ffdeb7');eye.roughness=.39;
+  }
+  const brows=root.children.find(o=>o.name.startsWith('Eyebrow'));
+  if(!brows)return;
+  const g=brows.geometry.clone(),a=g.attributes.position;
+  brows.geometry=g;owned.push(g);
+  for(let i=0;i<a.count;i++){
+    const x=a.getX(i),v=Math.abs(x),u=clamp((v-.013)/.045);
+    const raise=p.inner*(1-u)+p.outer*u+.002*bell(v-.04,.014);
+    const old=a.getY(i)-1.58;
+    a.setY(i,1.58+old+raise);
+    a.setZ(i,a.getZ(i)+p.brow+.0023-.002*u);
+  }
+  g.computeVertexNormals();g.computeBoundingSphere();
 }
 
 // Preserve the scanned head, blinking eyelids and articulated fingers. Replace
 // the portions inside the new kit and never modify the shared source GLB.
 export function fitProfile(root,p,owned){
+  if(p.reference)expression(root,p,owned);
   if(p.reference)for(const name of ['Watch','Glasses']){
     const stock=root.getObjectByName(name);
     if(stock)stock.visible=false;
@@ -187,10 +269,11 @@ export function fitProfile(root,p,owned){
       const src=g.index.array,visible=[];
       for(let i=0;i<src.length;i+=3){
         const y=(a.getY(src[i])+a.getY(src[i+1])+a.getY(src[i+2]))/3;
-        if(y>1.36||y<.785)visible.push(src[i],src[i+1],src[i+2]);
+        const atNeck=Math.abs(a.getX(src[i])+a.getX(src[i+1])+a.getX(src[i+2]))<.237;
+        if(y>1.4||(atNeck&&y>1.36)||y<.785)visible.push(src[i],src[i+1],src[i+2]);
       }
       g.setIndex(visible);
-      sculptFace(g,p);continue;
+      sculptFace(g,p);
     }else{
       const m=part.material.clone();
       part.material=m;owned.push(m);
@@ -203,7 +286,7 @@ export function fitProfile(root,p,owned){
         a.setXYZ(i,x+.005*(p.id%3-1)*sweep,
           y+top*lift*(.4+.6*sweep)+.002*top*Math.sin(x*290+z*58),z-.012*sweep);
       }
+      g.computeVertexNormals();g.computeBoundingSphere();
     }
-    g.computeVertexNormals();g.computeBoundingSphere();
   }
 }

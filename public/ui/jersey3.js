@@ -109,6 +109,18 @@ function referencePrint(c,k,back){
       stroke(c,dark?'#18233540':i%3?'#753822aa':'#ee7d2fbc',10+i%23,
         [[x-29,y],[x-41,y+42],[x-5,y+79],[x-71,y+163]]);
     }
+    if(!back){
+      // The dark animal print and amber eye below the orange shoulder.
+      for(let i=0;i<17;i++){
+        const x=i*14-177;
+        stroke(c,'#43597655',14,[[x,202+Math.cos(i)*35],[x+76,362],[x+17,502+i*3]]);
+      }
+      c.fillStyle='#172026';c.beginPath();c.moveTo(80,454);c.quadraticCurveTo(122,421,155,425);
+      c.quadraticCurveTo(117,493,80,454);c.fill();
+      for(const [x,y,r,color] of [[117,449,16,'#c4b34f'],[118,449,9,'#0a1520'],[123,443,3,'#ffffff']]){
+        c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,tau);c.fill();
+      }
+    }
   }else if(accent==='aviator'&&!back){
     for(const s of [-1,1]){
       c.beginPath();c.arc(38*s,226,67,.2,6.05);c.strokeStyle=navy;c.lineWidth=7;c.stroke();
