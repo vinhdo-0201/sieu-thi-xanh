@@ -1,6 +1,6 @@
 import {Group,Vector3,Matrix4,Matrix3,BoxGeometry,SphereGeometry,CylinderGeometry,TorusGeometry,PlaneGeometry,CapsuleGeometry} from './lib/three.core.min.js';
 import {RoundedBoxGeometry} from './lib/RoundedBoxGeometry.js';
-import {mobile} from './device3.js?v=20261229-face20';
+import {mobile} from './device3.js?v=20261229-fit20';
 export {mobile};
 const models=new Map();
 const reuse=(key,fn)=>{if(!models.has(key))models.set(key,fn());return models.get(key)};

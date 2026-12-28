@@ -1,7 +1,7 @@
 // Bind-space tailoring for the shop's adult skeleton, in metres. All panels,
 // skin, boots and trim share a single draw and the existing matrix palette.
 import {BufferGeometry,Color,Float32BufferAttribute,Uint16BufferAttribute} from './lib/three.core.min.js';
-import {mobile} from './device3.js?v=20261229-face20';
+import {mobile} from './device3.js?v=20261229-fit20';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const tau=Math.PI*2;
 const white='#ffffff',sole='#24222a';

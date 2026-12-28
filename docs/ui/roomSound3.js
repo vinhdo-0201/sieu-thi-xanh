@@ -1,4 +1,4 @@
-import {frontZ,backZ} from './plan3.js?v=20261229-face20';
+import {frontZ,backZ} from './plan3.js?v=20261229-fit20';
 
 // Measure at the shopper's feet, never at the orbit camera or the guest being watched.
 export function speakerGain(listener,speaker){

@@ -272,11 +272,11 @@ function portrait(h,woman,hairColor,style,employee,tone,street){
   }
   return eyes;
 }
-function trainers(foot,accent,side){
+function trainers(foot,accent,side,upper='#fffaf0'){
   // The toe cap and rubber outsole hinge together at the metatarsals.
   const toe=group(foot,0,-.083,.127,0,true);
   toe.noShadow=true;
-  const upper='#fffaf0',sole='#eee9da';
+  const sole='#eee9da';
   cut(foot,[[.046,.039,.047],[.018,.047,.06,.003],[-.013,.052,.089,.029],[-.044,.054,.106,.04],[-.066,.053,.107,.04]],upper,.004,24);
   cut(foot,[[-.05,.054,.105,.039],[-.058,.055,.11,.041],[-.079,.054,.109,.04],[-.083,.051,.105,.039],[-.083,.001,.001]],sole,0,24);
   cut(toe,[[.056,.013,.021,-.022],[.044,.044,.051,-.005],[.03,.052,.064,.002],[.019,.049,.065,.003]],upper,.002,24);
@@ -331,18 +331,30 @@ function apron(core,mobile){
   cut(core,[[.302,.165,.143],[.245,.159,.131],[.175,.164,.127],[.121,.177,.145],[.078,.196,.148],[-.023,.208,.16],[-.101,.211,.165],[-.201,.22,.179]],green);
 }
 export function person(parent,x,z,angle,opt){
-  const {style,shirt,pants,employee=false,player=false,woman=true,tone='#fffdfa',size=1,locks='#31201c'}=opt;
+  const {style,shirt,pants,employee=false,player=false,woman=true,tone:baseTone='#fffdfa',size=1,locks='#31201c'}=opt;
   const body=group(parent,x,0,z,angle,true);body.gate=true;body.character=true;
   body.scale.setScalar(size);
   const pivot=group(body,0,.888,0,0,true),core=group(pivot,0,0,0,0,true);
   pivot.avatar=true;
   const {kit,street}=opt,fabric=kit||(street&&outfitFor(street));
   const shoulders=woman?.175:.199,skin=street?.skin||'#e7af8c';
+  // The lightweight scan already contains skin colour. Blend its tint
+  // towards the neck, compensating for the colour baked into its vertices.
+  const tone=street?.reference?'#'+[216,157,128].map((channel,i)=>{
+    const at=1+i*2;
+    const target=parseInt(skin.slice(at,at+2),16)*255/channel;
+    const base=parseInt(baseTone.slice(at,at+2),16);
+    return Math.min(255,Math.round(.52*base+.48*target)).toString(16).padStart(2,'0');
+  }).join(''):baseTone;
   const neck=group(core,0,.485,0);
   cut(neck,[[.168,.041,.042],[.131,.048,.049],[.099,.046,.047,.003],[.062,.05,.048,.003],[.026,.06,.055],[-.02,.075,.056]],skin,0,28);
   const head=group(core,0,.702,.029,0,true);
   head.scale.setScalar(woman?.945:.96);
-  const eyes=portrait(head,woman,locks,style,employee,tone,street);
+  // Match the smaller scan to the same hairline and earrings as the GLB.
+  // Keep eyes and lids in the scan frame, leaving the rig guides untouched.
+  const skull=street?.reference?group(head):head;
+  if(skull!==head)skull.scale.set(1.044,1.056,1.086);
+  const eyes=portrait(skull,woman,locks,style,employee,tone,street);
   const w=street?street.width*(woman?.94:1):woman?.94:1.08;
   const torso=cut(core,[[.514,.042,.045],[.502,.118,.067],[.476,shoulders+.015,.081],[.447,shoulders+.011,.099],[.394,.182*w,.114,.006],[.349,.181*w,.128,.012],[.288,.166*w,.118,.007],[.226,.157*w,.106],[.172,.152*w,.107],[.145,.161*w,.111],[.122,.148*w,.104],[.095,.169*w,.118],[.067,.151*w,.11]],shirt,.029,24);
   if(fabric){
@@ -415,7 +427,8 @@ export function person(parent,x,z,angle,opt){
       cut(knee,[[-.331,.062,.063],[-.363,.061,.064]],shade(pants,18));
     }
     const foot=group(knee,0,-.396,0,.07*s,true);
-    const toe=trainers(foot,street?.captain||kit?.style==='retro'?'#ba2328':player?'#287554':'#805031',s);
+    const toe=street?.captain?trainers(foot,'#fdf0e3',s,'#c01b27'):
+      trainers(foot,kit?.style==='retro'?'#ba2328':player?'#287554':'#805031',s);
     if(!kit&&(knit||opt.walking&&!woman)){
       for(const o of [hip,knee])for(const v of o.children)if(v.geo)v.finish='denim';
       const pocket=[[.042,.011,-.123],[-.042,.011,-.123],[-.04,-.047,-.125],[0,-.067,-.132],[.04,-.047,-.125],[.042,.011,-.123]];
