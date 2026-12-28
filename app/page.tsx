@@ -8,7 +8,7 @@ export default function Storefront() {
       <div id="food-shop">
 <main className="food-wrap catalog"><h1>Thực phẩm sạch</h1><p>Chọn thịt tươi, thịt hộp, hải sản, rau củ và trái cây cho bữa cơm nhà. Xem giá theo từng khay, túi hoặc hộp trước khi đặt hàng.</p><a className="harvest-btn" href="/thuc-pham">Xem danh mục và giá bán</a></main>
       </div>
-      <script type="module" src="/ui/shop.js?v=20261226-aisle12"></script>
+      <script type="module" src="/ui/shop.js?v=20261229-tv2"></script>
     </>
   );
 }

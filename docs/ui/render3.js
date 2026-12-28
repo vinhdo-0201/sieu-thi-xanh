@@ -1,8 +1,8 @@
 // One batched mesh format for WebGL and the CPU path. Each vertex has xyz, sRGB and uv.
-import {mobile} from './mesh3.js?v=20261226-aisle12';
-import {characterSystem} from './characterSystem3.js?v=20261226-aisle12';
-import {presets,interiorGLSL} from './lighting3.js?v=20261226-aisle12';
-import {floorRelief} from './storeEnvironment3.js?v=20261226-aisle12';
+import {mobile} from './mesh3.js?v=20261229-tv2';
+import {characterSystem} from './characterSystem3.js?v=20261229-tv2';
+import {presets,interiorGLSL} from './lighting3.js?v=20261229-tv2';
+import {floorRelief} from './storeEnvironment3.js?v=20261229-tv2';
 import {Matrix4, Vector3, Frustum, OrthographicCamera} from './lib/three.core.min.js';
 const mvp=new Matrix4(),clip=new Matrix4(),frustum=new Frustum(),center=new Vector3();
 function prepare(cam,draws,lightweight=false,balanced=false) {

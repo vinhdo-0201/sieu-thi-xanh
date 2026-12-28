@@ -112,7 +112,7 @@ async function setupTour() {
     return;
   }
   try {
-    const { mountDemo } = await import('./demo3.js?v=20261226-aisle12');
+    const { mountDemo } = await import('./demo3.js?v=20261229-tv2');
     if (!slot.isConnected) return;
     tour = mountDemo(slot);
     if (location.hash === '#market-3d') slot.scrollIntoView({ block: 'start' });

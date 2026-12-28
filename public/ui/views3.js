@@ -1,6 +1,6 @@
 import {Vector3} from './lib/three.core.min.js';
 import {booths,frontZ,backZ,local} from './plan3.js';
-import {television} from './media3.js';
+import {tvFacing} from './media3.js';
 import {ease} from './motion3.js';
 
 const atBooth=(id,label,radius,tilt,offset)=>{
@@ -15,7 +15,7 @@ export const views=[
   atBooth('veg','Khu rau củ',4.83,.17,-.31),
   atBooth('fish','Tủ mát',4.72,.164,.37),
   atBooth('pay','Quầy thu ngân',4.22,.15,-.32),
-  {id:'tv',label:'Xem TV',x:television.x,y:television.y,z:television.z,yaw:television.yaw,tilt:-.06,radius:3.76,span:.49},
+  {id:'tv',label:'Xem TV',tilt:-.06,radius:3.76,span:.49},
   {id:'mu',label:'Theo dõi khách áo MU'}
 ];
 export const times=['Ban ngày','Chiều vàng','Buổi tối'];
@@ -31,14 +31,14 @@ export function playerView({first,tilt,yaw,zoom,cart,aspect,framing,facade,x,z})
   const up=smooth(-tilt/1.32);
   const lobby=smooth(1-Math.hypot(x,z-6.2)/4.6)*smooth(Math.cos(yaw));
   const side=cart?-.45*(1-facade):0;
-  const portrait=smooth((1.7-aspect)/1.05);
-  const orbit=yaw+side+(-.71-side)*portrait*lobby;
+  // Centre the aisle on both wide and portrait screens as the shopper arrives.
+  const orbit=yaw+side*(1-lobby);
   const distance=zoom*(narrow?1.09:1)*(1-framing)+(narrow?1.88:2.04)*framing;
   const follow=distance*(1-up)+.43*up;
   const offset=(narrow?.045:0)+(cart?.105:0);
   const pitch=tilt+((offset*(1-lobby)-.116*lobby)*(1-framing)-.133*framing)*normal;
   const target=(cart?1.19:1.635)-.347*framing;
-  const aim=target+(2.1-target)*lobby*(1-up);
+  const aim=target+(1.92-target)*lobby*(1-up);
   const slope=Math.tan(Math.max(0,pitch));
   const r=slope>0?Math.min(follow,(5.35-aim)/slope):follow;
   const height=aim+slope*r;
@@ -48,9 +48,10 @@ export function playerView({first,tilt,yaw,zoom,cart,aspect,framing,facade,x,z})
 export function createViews(){
   let target=null,az=0,tilt=0,zoom=1,last=0;
   const focus=new Vector3(),locked={az:0,tilt:0,zoom:1};
-  function set(id){
+  function set(id,observerZ=frontZ){
     target=views.find(v=>v.id===id&&v.id!=='mu')||null;
     if(!target)return;
+    if(id==='tv')target={...target,...tvFacing(observerZ)};
     focus.set(target.x,target.y,target.z);
     az=locked.az=target.yaw;tilt=locked.tilt=target.tilt;zoom=locked.zoom=1;
     last=0;
@@ -59,7 +60,9 @@ export function createViews(){
     const u=last?ease(19,clamp(t-last,0,.1)):1;last=t;
     az+=(locked.az-az)*u;tilt+=(locked.tilt-tilt)*u;zoom+=(locked.zoom-zoom)*u;
     const exterior=target.z>frontZ,tv=target.id==='tv';
-    const portrait=Math.max(1,Math.min(1.84,1.22/cam.aspect));
+    // Fit the full panel, including both edges on narrow phones.
+    const portrait=tv?clamp((target.w/2+.23)/(Math.tan(cam.fov*Math.PI/360)*cam.aspect*target.radius),1,2.44)
+      :clamp(1.22/cam.aspect,1,1.84);
     const r=clamp(target.radius*zoom*portrait,tv?2.7:exterior?target.id==='gate'?4.5:6.8:2.38,exterior?17.2:9.25);
     const p=cam.position;
     p.set(focus.x+Math.sin(az)*r,clamp(focus.y+Math.tan(tilt)*r,.85,exterior?11.4:5.39),

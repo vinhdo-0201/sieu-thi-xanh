@@ -4,7 +4,7 @@ import {readFile,mkdir,mkdtemp,rm,writeFile,symlink} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {library,publishMedia,mediaRange} from '../local/media.mjs';
-import {fitVideo,playlist,mediaView,createMedia,tvDistance,television} from '../public/ui/media3.js';
+import {fitVideo,playlist,mediaView,createMedia,tvDistance,television,mountTV,tvObstructs} from '../public/ui/media3.js';
 import {PerspectiveCamera,Vector3} from '../public/ui/lib/three.core.min.js';
 import {createViews,views} from '../public/ui/views3.js';
 import {createAisles,lane} from '../public/ui/carts3.js';
@@ -14,7 +14,7 @@ import {manutdKits} from '../public/ui/manutdKits3.js';
 import {dressSupporter,jerseyCanvas} from '../public/ui/jersey3.js';
 import {GLTFLoader} from '../public/ui/lib/GLTFLoader.js';
 import {roles,shopperRoles,disposeModels} from '../public/ui/assetLoader3.js';
-import {group,mobile} from '../public/ui/mesh3.js';
+import {group,mobile,bake} from '../public/ui/mesh3.js';
 
 function mockCanvas(t){
   const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}}),createRadialGradient:()=>({addColorStop(){}})},
@@ -57,7 +57,7 @@ test('Hai kênh độc lập, lặp tệp và danh sách, tua qua mốc giờ, b
   const prev=globalThis.fetch,els=[];
   t.after(()=>{globalThis.fetch=prev;delete globalThis.Option;delete globalThis.document});
   const elem=()=>({paused:true,duration:7325,currentTime:0,setAttribute(){},removeAttribute(k){delete this[k]},
-    replaceChildren(){},add(){},load(){this.error=null;this.currentTime=0},pause(){this.paused=true},
+    replaceChildren(...options){this.options=options},add(){},load(){this.error=null;this.currentTime=0},pause(){this.paused=true},
     play(){this.paused=false;this.playing();return Promise.resolve()}});
   const sections=['tv','music'].map(channel=>{
     const children={};
@@ -65,7 +65,7 @@ test('Hai kênh độc lập, lặp tệp và danh sách, tua qua mốc giờ, b
   });
   globalThis.document={createElement:()=>{const e=elem();els.push(e);return e}};
   globalThis.Option=class{constructor(n){this.text=n}};
-  globalThis.fetch=async()=>({ok:true,json:async()=>({tv:['a.mp4','b.webm'],music:['a.mp3','b.mp3']})});
+  globalThis.fetch=async()=>({ok:true,json:async()=>({tv:['01.mp4','02.mp4'],music:['a.mp3','b.mp3']})});
   const manager={hidden:true},drawer={querySelectorAll:()=>sections,querySelector:k=>k==='.av-staff'?manager:elem()};
   const media=createMedia({querySelector:()=>drawer},(el,type,fn)=>el[['error','play','pause'].includes(type)?type+'Event':type]=fn,()=>{},new AbortController().signal);
   if(mobile){
@@ -80,6 +80,8 @@ test('Hai kênh độc lập, lặp tệp và danh sách, tua qua mốc giờ, b
   }
   await new Promise(resolve=>setImmediate(resolve));
   const [tv,music]=els;
+  assert.deepEqual(sections[0].querySelector('select').options.map(o=>o.text),['01','02']);
+  assert.deepEqual(sections[1].querySelector('select').options.map(o=>o.text),['a.mp3','b.mp3']);
   const click=(i,av)=>sections[i].click({target:{closest:()=>({dataset:{av}})}});
   assert.ok(tv.loop&&tv.muted&&!tv.paused&&music.paused);
   click(1,'play');assert.ok(music.loop&&!music.paused);
@@ -98,7 +100,49 @@ test('Hai kênh độc lập, lặp tệp và danh sách, tua qua mốc giờ, b
   music.error={code:4};music.errorEvent();assert.notEqual(music.src,original[1]);
   media.dispose();assert.ok(els.every(e=>e.paused&&!e.src));
 });
-test('Góc nhìn dọc và ngang, tia chọn TV chỉ chạm phía trước',()=>{
+test('Hai TV quay về cửa và quầy thu ngân, chữ cùng chiều và dùng chung một khung hình',t=>{
+  mockCanvas(t);
+  const world=group(),tv=mountTV(world),screens=[];
+  world.updateMatrixWorld(true);
+  tv.node.traverse(o=>{if(o.pic)screens.push(o)});
+  assert.equal(screens.length,2);
+  const cam=new PerspectiveCamera(),v=createViews();
+  const {x,y,z,w,h}=television;
+  assert.equal(x,0);assert.ok(y-h/2>3&&y+h/2<6);
+  for(const [index,side] of [1,-1].entries()){
+    const screen=screens[index];
+    assert.equal(screen.pic,tv.pic);
+    const center=screen.getWorldPosition(new Vector3());
+    const normal=screen.getWorldDirection(new Vector3());
+    assert.ok(normal.distanceTo(new Vector3(0,0,side))<1e-8);
+    assert.ok((center.z-z)*side>0);
+    const eye=new Vector3(0,y,side>0?14.91:-4.92),ray=normal.clone().negate();
+    assert.ok(Math.abs(tvDistance(eye,ray)-eye.distanceTo(center))<1e-8);
+    assert.equal(tvDistance(eye,normal),Infinity);
+    assert.equal(tvDistance(eye.clone().setX(w/2+.01),ray),Infinity);
+    assert.equal(tvDistance(eye.clone().setY(y+h/2+.01),ray),Infinity);
+    assert.equal(tvDistance(eye,new Vector3(1,0,0)),Infinity);
+    const player={x:0,z:z-4*side};
+    assert.ok(tvObstructs({x:0,y:4.3,z:z+side},player));
+    assert.ok(!tvObstructs({x:0,y:2.9,z:z+side},player));
+    assert.ok(!tvObstructs({x:0,y:4.3,z:z+side},{x:0,z:z+3*side}));
+    for(const aspect of [.42,390/844,.85,1.1,16/9,1658/762]){
+      cam.aspect=aspect;cam.fov=aspect<1.1?70:55;cam.updateProjectionMatrix();
+      v.set('tv',eye.z);v.frame(cam,1);cam.updateMatrixWorld();
+      assert.ok((cam.position.z-center.z)*side>0);
+      const point=center.clone().project(cam);
+      assert.ok(Math.hypot(point.x,point.y)<1e-8&&Math.abs(point.z)<1);
+      for(const a of [-1,1])for(const b of [-1,1]){
+        const projected=screen.localToWorld(new Vector3(a/2,b/2,0)).project(cam);
+        assert.ok(projected.x*a>0&&projected.x*a<1&&projected.y*b>0&&projected.y*b<1);
+      }
+    }
+  }
+  const streams=bake(world).filter(packet=>packet.pic===tv.pic);
+  assert.equal(streams.length,1);
+  assert.equal(streams[0].vertices,8);
+});
+test('Góc nhìn dọc và ngang, tia chọn TV chỉ chạm mặt đang nhìn thấy',()=>{
   const v=createViews(),cam=new PerspectiveCamera();
   for(const ratio of [390/690,16/9])for(const view of views.filter(x=>x.radius)){
     cam.aspect=ratio;cam.fov=ratio<1?70:55;cam.updateProjectionMatrix();
@@ -107,7 +151,7 @@ test('Góc nhìn dọc và ngang, tia chọn TV chỉ chạm phía trước',()=
       const dir=cam.getWorldDirection(new Vector3());
       assert.ok(Number.isFinite(tvDistance(cam.position,dir)));
       assert.equal(tvDistance(cam.position,dir.clone().negate()),Infinity);
-      const {x,y,z,w,h,yaw}=television;
+      const {x,y,z,w,h,yaw}=v.current;
       for(const a of [-1,1])for(const b of [-1,1]){
         const p=new Vector3(x+a*w/2*Math.cos(yaw),y+b*h/2,z-a*w/2*Math.sin(yaw)).project(cam);
         assert.ok(Math.abs(p.x)<1&&Math.abs(p.y)<1);

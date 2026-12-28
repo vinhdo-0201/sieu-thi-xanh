@@ -3,21 +3,25 @@ import assert from 'node:assert/strict';
 import {File} from 'node:buffer';
 import {PerspectiveCamera,Vector3} from '../public/ui/lib/three.core.min.js';
 import {limitTilt,playerView} from '../public/ui/views3.js';
-import {television,tvDistance} from '../public/ui/media3.js';
+import {tvFacing,tvDistance} from '../public/ui/media3.js';
 import {createDeviceMedia} from '../public/ui/deviceMedia3.js';
 import {createWatch,simulationTime} from '../public/ui/watch3.js';
 import {lobby} from '../public/ui/plan3.js';
 
 const base={...lobby,yaw:0,tilt:.257,aspect:1.8,zoom:4.81,framing:0,facade:0};
-test('Từ cửa vào nhìn được bốn góc TV ở bên phải khi có hoặc không có xe',()=>{
-  const {x,y,z,yaw,w,h}=television;
-  for(const aspect of [.48,.6,.82,1,1.15,1.4,1.7,2])for(const cart of [false,true]){
+test('Từ cửa vào nhìn được bốn góc TV giữa lối đi khi có hoặc không có xe',()=>{
+  const {x,y,z,yaw,w,h}=tvFacing(lobby.z);
+  assert.equal(x,0);assert.equal(yaw,0);
+  for(const aspect of [.44,.48,.6,.82,1,1.15,1.4,1.7,2,1658/762])for(const cart of [false,true]){
     const {pitch,orbit,r,height,fov}=playerView({...base,aspect,cart});
     const cam=new PerspectiveCamera(fov,aspect,.095,90);
     cam.position.set(lobby.x+Math.sin(orbit)*r,height,lobby.z+Math.cos(orbit)*r);
     cam.rotation.set(-pitch,orbit,0,'YXZ');cam.updateMatrixWorld();
     const dir=new Vector3(x,y,z).sub(cam.position).normalize();
     assert.ok(Number.isFinite(tvDistance(cam.position,dir)));
+    const bezel=new Vector3(x,y-h/2-.074,z).project(cam);
+    const checkoutSign=new Vector3(0,3.363,-3.78).project(cam);
+    assert.ok(bezel.y>checkoutSign.y,'Giữ biển Thanh toán phía dưới TV');
     for(const a of [-1,1])for(const b of [-1,1]){
       const v=new Vector3(x+a*w/2*Math.cos(yaw),y+b*h/2,z-a*w/2*Math.sin(yaw)).project(cam);
       assert.ok(Math.abs(v.x)<1&&Math.abs(v.y)<1&&Math.abs(v.z)<1);

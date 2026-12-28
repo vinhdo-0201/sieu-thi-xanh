@@ -1,5 +1,4 @@
 import {mobile,group,box,plane,image} from './mesh3.js';
-import {Vector3} from './lib/three.core.min.js';
 import {speakerGain,soundLevel} from './roomSound3.js';
 import {playlist,readFolder,onPages,withCompat} from './githubMedia3.js';
 import {mediaName} from './videoFormats3.js';
@@ -26,8 +25,13 @@ export async function cloudList(origin,signal){
   finally{clearTimeout(timer);signal.removeEventListener('abort',stop)}
 }
 
-// Suspend the screen over the front-right island, clear of its sign and the ceiling.
-export const television={x:5.82,y:4.59,z:2.02,yaw:-.16,w:4.64,h:2.61};
+// The two outward-facing screens share a ceiling mount and one audio source.
+// +Z points toward the entrance and -Z toward the checkout.
+export const television={x:0,y:4.56,z:2.02,yaw:0,w:4.64,h:2.61};
+const panels=[1,-1].map(side=>({
+  ...television,side,z:television.z+side*.17,yaw:side===1?0:Math.PI
+}));
+export const tvFacing=z=>panels[z>=television.z?0:1];
 const base=new URL('../media/',import.meta.url);
 export function fitVideo(w,h,vw,vh){
   const scale=Math.min(w/vw,h/vh);
@@ -44,30 +48,45 @@ function standby(c,w,h,message){
   c.font='32px Inter,sans-serif';c.fillText(message||'Tươi ngon mỗi ngày',w/2,348,w-80);c.restore();
 }
 export function mountTV(world){
-  const {x,y,z,yaw,w,h}=television;
-  const tv=group(world,x,y,z,yaw,true);
+  const {x,y,z,w,h}=television;
+  const tv=group(world,x,y,z,0,true);
   tv.noShadow=true;
+  box(tv,0,5.95-y,0,3.18,.092,.13,'#263733').finish='metal';
   for(const s of [-1,1]){
-    box(tv,s*1.28,1.32,-.14,.094,.96,.11,'#263733').finish='metal';
-    box(tv,s*1.28,1.76,-.14,.31,.075,.31,'#34433e');
+    box(tv,s*1.36,1.34,0,.105,.24,.098,'#34433e').finish='metal';
+    box(tv,s*1.36,0,0,.094,2.58,.086,'#263733').finish='metal';
   }
-  box(tv,0,0,-.085,w+.147,h+.147,.17,'#10181c',.044);
-  box(tv,0,-h/2-.033,.001,w+.042,.024,.014,'#25343a');
-  box(tv,w/2-.084,-h/2-.036,.011,.045,.009,.009,'#9dfa76').unlit=true;
+  // Reuse the very same canvas so both screens bake into one video draw.
   const pic=image(mobile?640:1920,mobile?360:1080,standby,true);
   pic.displayOnly=pic.stream=true;
-  plane(tv,0,0,.006,w,h,pic).finish='screen';
+  for(const face of panels){
+    const panel=group(tv,0,0,face.z-z,face.yaw);
+    box(panel,0,0,-.071,w+.147,h+.147,.13,'#10181c',.036);
+    box(panel,0,-h/2-.033,-.005,w+.042,.024,.014,'#25343a');
+    box(panel,w/2-.084,-h/2-.036,.005,.045,.009,.009,'#9dfa76').unlit=true;
+    plane(panel,0,0,0,w,h,pic).finish='screen';
+  }
   return {node:tv,pic};
 }
 
-// Intersect only the front of the physical panel, before stall hit testing.
-const normal=new Vector3(Math.sin(television.yaw),0,Math.cos(television.yaw));
+// Only the outward surface on the viewer's side accepts a tap.
 export function tvDistance(eye,ray){
-  const {x,y,z,w,h}=television;
-  const d=normal.dot(ray);if(d>=-.0001)return Infinity;
-  const t=((x-eye.x)*normal.x+(z-eye.z)*normal.z)/d;
+  const {x,y,z,w,h,side}=tvFacing(eye.z);
+  if(ray.z*side>=-.0001)return Infinity;
+  const t=(z-eye.z)/ray.z;
   if(t<0||Math.abs(eye.y+ray.y*t-y)>h/2)return Infinity;
-  return Math.abs((eye.x+ray.x*t-x)*normal.z-(eye.z+ray.z*t-z)*normal.x)<w/2?t:Infinity;
+  return Math.abs(eye.x+ray.x*t-x)<w/2?t:Infinity;
+}
+// Cut away the mount only when a raised follow camera would look through it.
+export function tvObstructs(eye,player){
+  const {x,y,z,w,h,side}=tvFacing(eye.z);
+  const bottom=y-h/2-.08;
+  if(eye.y<bottom)return false;
+  const depth=(eye.z-z)*side;
+  const reach=(eye.z-player.z)*side;
+  if(depth>.12&&reach<=depth)return false;
+  const t=depth<=.12?0:depth/reach;
+  return eye.y+(1.65-eye.y)*t>=bottom&&Math.abs(eye.x+(player.x-eye.x)*t-x)<w/2+.1;
 }
 function row(kind,title){
   return `<section data-channel="${kind}">
@@ -208,7 +227,7 @@ function channel(section,listen,refresh){
     const current=list[i],resume=!userPaused&&(isTV||unlocked||!el.paused);
     list=entries;errors=0;
     for(const url of converted.keys())if(!list.some(e=>e.url===url))forget(url);
-    select.replaceChildren(...list.map(e=>new Option(e.name)));
+    select.replaceChildren(...list.map(e=>new Option(isTV?e.name.replace(/^(\d+)\.mp4$/i,'$1'):e.name)));
     if(!list.length){
       release();select.add(new Option(isTV?'Chưa có video':'Chưa có nhạc MP3'));
       note.textContent='';controls();refresh();return;

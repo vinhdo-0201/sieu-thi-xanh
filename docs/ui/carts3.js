@@ -1,8 +1,8 @@
-import {pathTo,open} from './plan3.js?v=20261226-aisle12';
-import {group,box,ball,tube,plane,half,image,hoop,tau} from './mesh3.js?v=20261226-aisle12';
-import {person,articulate,pushHandle} from './people3.js?v=20261226-aisle12';
-import {ground} from './life3.js?v=20261226-aisle12';
-import {angleDelta,strideMetres} from './motion3.js?v=20261226-aisle12';
+import {pathTo,open} from './plan3.js?v=20261229-tv2';
+import {group,box,ball,tube,plane,half,image,hoop,tau} from './mesh3.js?v=20261229-tv2';
+import {person,articulate,pushHandle} from './people3.js?v=20261229-tv2';
+import {ground} from './life3.js?v=20261229-tv2';
+import {angleDelta,strideMetres} from './motion3.js?v=20261229-tv2';
 const chrome='#a9babb',dark='#23393e',pine='#155948',gold='#ffd180',cream='#fffbdf';
 function panel(g,x,y,z,w,h,text){
   const pic=image(640,120,c=>{

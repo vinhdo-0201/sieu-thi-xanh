@@ -3,8 +3,8 @@
     "01.mp4",
     "02.mp4",
     "03.mp4",
-    "MU Đần (1).mp4",
-    "MU.mp4"
+    "04.mp4",
+    "05.mp4"
   ],
   "music": [
     "01.mp3",
@@ -17,7 +17,7 @@
     "music": []
   },
   "compat": {
-    "MU Đần (1).mp4": "c881aad9047a6af749cf499738b64fae84f5be9e",
-    "MU.mp4": "c881aad9047a6af749cf499738b64fae84f5be9e"
+    "04.mp4": "c881aad9047a6af749cf499738b64fae84f5be9e",
+    "05.mp4": "c881aad9047a6af749cf499738b64fae84f5be9e"
   }
 }

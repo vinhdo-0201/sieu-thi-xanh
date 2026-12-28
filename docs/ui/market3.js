@@ -1,20 +1,20 @@
-import {shelfLevels,capacity,chilledSlot} from './chilled3.js?v=20261226-aisle12';
-import {extraItem} from './assortment3.js?v=20261226-aisle12';
+import {shelfLevels,capacity,chilledSlot} from './chilled3.js?v=20261229-tv2';
+import {extraItem} from './assortment3.js?v=20261229-tv2';
 import {Vector3} from './lib/three.core.min.js';
-import {createAisles,buyerTrolley} from './carts3.js?v=20261226-aisle12';
-import {mountTV} from './media3.js?v=20261226-aisle12';
-import {kitFor} from './manutdKits3.js?v=20261226-aisle12';
-import {addAccessories} from './jersey3.js?v=20261226-aisle12';
-import {scaleAtTill,cabinetDetails,garnish,chilledPack,divider,foliage,counterShadows} from './storeEnvironment3.js?v=20261226-aisle12';
-import {outfitCart,catalogue} from './shopping3.js?v=20261226-aisle12';
-import {buildExterior} from './arrival3.js?v=20261226-aisle12';
-import {mats} from './life3.js?v=20261226-aisle12';
-import {stockBin,shelfProducts,rackOrigin} from './shelf3.js?v=20261226-aisle12';
-import {orchard} from './produce3.js?v=20261226-aisle12';
-import {fitRegister} from './register3.js?v=20261226-aisle12';
-import {person} from './people3.js?v=20261226-aisle12';
-import {mobile,box,ball,tube,plane,group,half,tau,hoop,image,shade,seeded,bake} from './mesh3.js?v=20261226-aisle12';
-import {booths,plants,visitors,register,frontZ,backZ} from './plan3.js?v=20261226-aisle12';
+import {createAisles,buyerTrolley} from './carts3.js?v=20261229-tv2';
+import {mountTV} from './media3.js?v=20261229-tv2';
+import {kitFor} from './manutdKits3.js?v=20261229-tv2';
+import {addAccessories} from './jersey3.js?v=20261229-tv2';
+import {scaleAtTill,cabinetDetails,garnish,chilledPack,divider,foliage,counterShadows} from './storeEnvironment3.js?v=20261229-tv2';
+import {outfitCart,catalogue} from './shopping3.js?v=20261229-tv2';
+import {buildExterior} from './arrival3.js?v=20261229-tv2';
+import {mats} from './life3.js?v=20261229-tv2';
+import {stockBin,shelfProducts,rackOrigin} from './shelf3.js?v=20261229-tv2';
+import {orchard} from './produce3.js?v=20261229-tv2';
+import {fitRegister} from './register3.js?v=20261229-tv2';
+import {person} from './people3.js?v=20261229-tv2';
+import {mobile,box,ball,tube,plane,group,half,tau,hoop,image,shade,seeded,bake} from './mesh3.js?v=20261229-tv2';
+import {booths,plants,visitors,register,frontZ,backZ} from './plan3.js?v=20261229-tv2';
 const pi=Math.PI,white='#fff5d9',wood='#ad6639',oak='#ca884d',honey='#e8ad68',trim='#75422b',pine='#175641',gold='#eabb6e';
 const lamp=[1,.96,.76],skyline=[.28,.385,.58],signLight=[.86,.86,.95];
 let rand=seeded(),harvest;
@@ -319,7 +319,7 @@ function room(root,photos){
   }
   for(const z of [-5.5,-.7,6.8,11.3]){
     for(const x of [-7.15,-2.55,2.55,7.15]){
-      const px=z===6.8&&x===2.55?5.05:x;
+      const px=(z===6.8||z===-.7)&&Math.abs(x)===2.55?Math.sign(x)*3.12:x;
       const pendant=group(root,px,0,z,0,true);pendants.push(pendant);
       const height=4.42+wiggle(.4);
       tube(pendant,0,(6.16+height)/2,0,.024,.024,6.16-height,trim,6);
@@ -332,7 +332,13 @@ function room(root,photos){
   }
   for(const z of [-5.07,.25,10.2]){
     const row=group(root,0,0,z,0,true);strings.push(row);
+    // Leave a clear sightline to the checkout-facing screen.
+    if(z===.25){
+      const end=4.25+.0063*25;
+      for(const s of [-1,1])tube(row,s*3.6,(end+6.31)/2,0,.015,.015,6.31-end,trim,6);
+    }
     for(let i=-14;i<14;i++){
+      if(z===.25&&i>=-5&&i<5)continue;
       const start=4.25+.0063*i*i,end=4.25+.0063*(i+1)**2;
       box(row,(i+.5)*.72,(start+end)/2,0,.75,.026,.021,'#524732',0,0,0,Math.atan((end-start)/.72));
       tube(row,i*.72,start-.075,0,.042,.04,.155,trim,6);

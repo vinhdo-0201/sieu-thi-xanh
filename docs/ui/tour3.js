@@ -1,22 +1,22 @@
-import {mobile} from './mesh3.js?v=20261226-aisle12';
-import {createPushCart,cartBay} from './pushCart3.js?v=20261226-aisle12';
-import {createMedia,mediaView,tvDistance} from './media3.js?v=20261226-aisle12';
-import {productPhoto} from './assortment3.js?v=20261226-aisle12';
-import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261226-aisle12';
-import {presets} from './lighting3.js?v=20261226-aisle12';
-import {sockets} from './characterSystem3.js?v=20261226-aisle12';
-import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261226-aisle12';
-import {registerState,till} from './timing3.js?v=20261226-aisle12';
-import {counterView,createCounter} from './counter3.js?v=20261226-aisle12';
-import {createCrowd} from './crowd3.js?v=20261226-aisle12';
-import {createDelivery} from './delivery3.js?v=20261226-aisle12';
-import {articulate,cratePose} from './people3.js?v=20261226-aisle12';
+import {mobile} from './mesh3.js?v=20261229-tv2';
+import {createPushCart,cartBay} from './pushCart3.js?v=20261229-tv2';
+import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-tv2';
+import {productPhoto} from './assortment3.js?v=20261229-tv2';
+import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-tv2';
+import {presets} from './lighting3.js?v=20261229-tv2';
+import {sockets} from './characterSystem3.js?v=20261229-tv2';
+import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-tv2';
+import {registerState,till} from './timing3.js?v=20261229-tv2';
+import {counterView,createCounter} from './counter3.js?v=20261229-tv2';
+import {createCrowd} from './crowd3.js?v=20261229-tv2';
+import {createDelivery} from './delivery3.js?v=20261229-tv2';
+import {articulate,cratePose} from './people3.js?v=20261229-tv2';
 import {PerspectiveCamera,Vector3} from './lib/three.core.min.js';
-import {shelfProducts} from './shelf3.js?v=20261226-aisle12';
-import {marketSteps} from './market3.js?v=20261226-aisle12';
-import {renderer} from './render3.js?v=20261226-aisle12';
-import {booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261226-aisle12';
-import {angleDelta,createWalker,ease} from './motion3.js?v=20261226-aisle12';
+import {shelfProducts} from './shelf3.js?v=20261229-tv2';
+import {marketSteps} from './market3.js?v=20261229-tv2';
+import {renderer} from './render3.js?v=20261229-tv2';
+import {booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-tv2';
+import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-tv2';
 import {ico} from './kit.js?v=20261212-2';
 
 const pi=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -288,7 +288,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
   function leaveView(){
     angles.set(null);back.hidden=true;surface.classList.remove('view-mode','tv-view');dirty=true;
   }
-  function selectView(id){
+  function selectView(id,observerZ=player.z){
     if(!scene)return message('Đang mở cửa hàng…');
     if(delivery.current)return message('Hãy hoàn tất chuyến nhập hàng trước khi đổi góc.');
     stop();setOverview(false);watch.set(null);leaveView();
@@ -298,7 +298,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       watch.set(chosen,true);return;
     }
     if(id==='tv')media.enable();
-    angles.set(id);
+    angles.set(id,observerZ);
     if(!angles.current)return;
     back.hidden=false;surface.classList.add('view-mode');
     surface.classList.toggle('tv-view',id==='tv');
@@ -335,7 +335,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       <p><b>Thu ngân</b>Chạm quầy thanh toán hoặc chọn Vào quầy để đứng sau máy tính tiền. Mở Kiểm đồ để xem giỏ của khách đầu hàng. Chạm Quét món cho từng món rồi chọn Thu tiền, hoặc nhấn E theo từng bước. Rời quầy để trở lại thanh toán tự động. Xử lý đơn dành cho đơn thử của người chơi.</p>
       <p><b>Di chuyển</b>Dùng WASD hoặc phím mũi tên, giữ Shift để chạy. Chạm sàn để tự đi hoặc đẩy cần điều khiển. Di chuyển thủ công để đổi đường đi.</p>
       <p><b>Góc nhìn</b>Kéo ngang để xoay, kéo lên để ngẩng, kéo xuống để cúi. Dùng J và L để xoay, Page Up và Page Down để nhìn lên xuống, Home để nhìn thẳng lại. Giữ Shift và lăn chuột để thu phóng. Nhấn C đổi góc nhìn, E mở quầy.</p>
-      <p><b>TV và nhạc</b>TV treo trên quầy Trái cây bên phải. Chọn Xem TV hoặc nhấn T để xem gần, nhấn T lần nữa để về nhân vật. Âm thanh chỉ bật khi nhân vật đã vào trong. Càng gần TV, nhạc càng to. Quản trị viên quản lý tệp bên ngoài siêu thị.</p>
+      <p><b>TV và nhạc</b>Hai TV treo giữa lối đi, một hướng ra cửa chính, một hướng về quầy thanh toán. Chạm vào màn hình hoặc nhấn T để xem TV ở phía bạn đang đứng. Nhấn T lần nữa để trở về nhân vật. Âm thanh chỉ bật khi nhân vật đã vào trong. Càng gần TV, nhạc càng to. Quản trị viên quản lý tệp bên ngoài siêu thị.</p>
       <p><b>Phím tắt</b>V xem toàn cảnh, M mở bản đồ, R về cửa trước, F phóng to, Esc dừng tự đi hoặc đóng cửa sổ.</p>
       <button class="shop-primary" data-demo="close">Tiếp tục đi chợ</button></div>`);
   }
@@ -683,7 +683,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     if(watch.current){if(camera.view?.enabled)camera.clearViewOffset();watch.frame(camera,time)}
     camera.updateMatrixWorld();
     const eye=camera.position;
-    scene.tv.node.visible=!aerial;
+    scene.tv.node.visible=!aerial&&(!!angles.current||!!watch.current||!tvObstructs(eye,player));
     if(aerial){
       const position=(el,x,y,z)=>{
         const point=focus.set(x,y,z).project(camera);
@@ -825,7 +825,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
   function pick(cx,cy){
     if(delivery.current){delivery.guide();return}
     const hit=hitTest(cx,cy),p=camera.position;
-    if(hit===scene.tv){selectView('tv');return}
+    if(hit===scene.tv){selectView('tv',p.z);return}
     if(hit)return visit(hit);
     if(angles.current)return;
     if(ray.y<-.04){

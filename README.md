@@ -31,7 +31,7 @@ Nếu iPhone bị văng ngay khi mở cảnh 3D, hãy [đặt lại về Mượt
 
 Ở vai **Người mua**, chọn **Lấy xe đẩy** hoặc nhấn **G** để nhân vật đến bãi bên cạnh bảo vệ. Bạn cũng có thể bấm trực tiếp vào dãy xe. Chọn **Trả xe** hoặc nhấn **G** lần nữa để đưa xe về bãi. Nhấn **Esc** để dừng tự đi. Đổi vai hoặc về lối vào sẽ trả xe. Các món đã chọn vẫn còn trong giỏ thử.
 
-**Xem TV** hoặc phím **T** mở TV phía trên quầy Trái cây. Kéo hoặc vuốt lên để nhìn trần, kéo xuống để cúi, nhấn **Home** để về góc dọc mặc định. Chọn **0,5×**, **1×**, **2×** hoặc **3×** ở mép trên để đổi tốc độ mô phỏng. TV và nhạc luôn chạy ở tốc độ thường.
+Hai TV treo giữa lối đi, một hướng ra cửa chính, một hướng về quầy thanh toán. Cả hai cùng phát một video. Chạm vào màn hình, chọn **Xem TV** hoặc nhấn **T** để xem gần từ phía đang đứng. Kéo hoặc vuốt lên để nhìn trần, kéo xuống để cúi, nhấn **Home** để về góc dọc mặc định. Chọn **0,5×**, **1×**, **2×** hoặc **3×** ở mép trên để đổi tốc độ mô phỏng. TV và nhạc luôn chạy ở tốc độ thường.
 
 Chọn **Nhân viên → Thêm nhạc & video → Phát chung qua GitHub**. Nhấn [Đăng nhạc](https://github.com/vinhdo-0201/thuc-pham-sach/upload/main/docs/media/music) hoặc [Đăng video](https://github.com/vinhdo-0201/thuc-pham-sach/upload/main/docs/media/tv), lưu vào nhánh `main` bằng tài khoản có quyền ghi rồi bấm **Làm mới** sau khi GitHub Pages cập nhật. Các tệp này công khai. Phần **Chỉ trên máy này** cho phép thử tệp riêng trong trình duyệt.
 
