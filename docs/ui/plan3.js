@@ -1,4 +1,4 @@
-import {cabinets} from './chilled3.js?v=20261229-tv2';
+import {cabinets} from './chilled3.js?v=20261229-cast20';
 // Shop coordinates in metres. Front faces local +Z.
 export const booths=[
  ['veg','Rau củ','Rau củ',-5.82,1.05,0,'#287450','carrot'],
@@ -34,7 +34,8 @@ export const visitors=[
   [3.27,9.51,.24,'tin'],[5.68,4.99,.32,'meal'],
   [-5.46,-1.43,-2.8,'meat'],
   [-9.53,4.17,-1.5,'soda'],[9.52,3.38,1.5,'fizz'],
-  [9.46,9.99,1.5,'nut'],[-9.46,9.94,-1.5,'milk']
+  [9.46,9.99,1.5,'nut'],[-9.46,9.94,-1.5,'milk'],
+  [-6.1,9.86,3.05,'grain'],[5.47,9.72,.13,'tin'],[-2.36,11.8,-1.52,'bean']
 ];
 export function local(b,x,z){
   return [(x-b.x)*b.co-(z-b.z)*b.si,(x-b.x)*b.si+(z-b.z)*b.co];

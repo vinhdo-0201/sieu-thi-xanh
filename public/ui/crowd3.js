@@ -116,7 +116,7 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
       // Speed up automatic scanning under load. Keep manual approvals
       // and the payment / bag handoff on their original clocks.
       if(!attended()&&queue.length>=3&&c.clock<paymentStart(c.items.length))
-        dt+=Math.min(dt*.65,paymentStart(c.items.length)-c.clock);
+        dt+=Math.min(dt*(queue.length>=5?1.5:1),paymentStart(c.items.length)-c.clock);
       const prompt=pending();
       if(prompt){
         // Stop at the reader (or before the card tap), without rewinding a

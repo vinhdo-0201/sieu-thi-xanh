@@ -1,8 +1,9 @@
-import {kitFor} from './manutdKits3.js?v=20261229-tv2';
+import {cast} from './cast3.js?v=20261229-cast20';
+import {kitFor} from './manutdKits3.js?v=20261229-cast20';
 import {Vector3} from './lib/three.core.min.js';
-import {activity,registerState,scannedAmount,till} from './timing3.js?v=20261229-tv2';
-import {checkout,local,frontZ,backZ} from './plan3.js?v=20261229-tv2';
-import {ease,angleDelta} from './motion3.js?v=20261229-tv2';
+import {activity,registerState,scannedAmount,till} from './timing3.js?v=20261229-cast20';
+import {checkout,local,frontZ,backZ} from './plan3.js?v=20261229-cast20';
+import {ease,angleDelta} from './motion3.js?v=20261229-cast20';
 import {ico} from './kit.js?v=20261212-2';
 
 const rates=[.5,1,2,3];
@@ -20,32 +21,41 @@ export function watchView(){
     <button class="follow-customer" data-tour="watch" title="Theo dõi khách (K)">${ico('eye',18)} Theo dõi khách</button>
     <div class="watch-controls" hidden>
       <div class="watch-summary"><small></small><b></b><span></span></div>
-      <button data-tour="reverse" hidden title="Xem mặt trước hoặc mặt sau áo">Mặt trước</button>
+      <button data-tour="zoom-guest" hidden title="Xem toàn thân hoặc cận cảnh">Toàn thân</button>
+      <button data-tour="reverse" hidden title="Đổi góc trước hoặc sau">Mặt sau</button>
       <button data-tour="next" aria-label="Khách tiếp theo" title="Khách tiếp theo">${ico('users',19)}</button>
       <button data-tour="return" aria-label="Trở về nhân vật" title="Trở về nhân vật (Esc)">${ico('close',19)}</button>
     </div>`;
 }
-export function subject(customers,after,fans=false){
-  const visible=customers.filter(c=>c.visible&&(!fans||kitFor(c.id)));
+export function subject(customers,after){
+  const visible=customers.filter(c=>c.visible);
   if(!visible.length)return null;
   if(after)return visible.find(c=>c.id>after.id)||visible[0];
   return ['browse','align','pay','shop','queue','enter'].map(s=>visible.find(c=>c.stage===s)).find(Boolean)||visible[0];
 }
 const write=(node,value)=>{if(node.textContent!==value)node.textContent=value};
-function describe(c,block){
+function describe(c,block,portrait){
   const [caption,title,sub]=block.children;
   const pay=c.stage==='pay'?registerState(c):null;
   const rack=['browse','align','shop'].includes(c.stage);
   const item=rack?c.item:pay&&pay.paid<0?c.items[pay.index]:null;
   const basket=c.items.map(p=>p.name).join(' · ');
-  const k=kitFor(c.id);
-  write(caption,(k?'MU · '+k.name+' '+k.number:'Khách '+(c.id+1))+'   /   '+(pay?'Thu ngân':rack?c.shelf.name:c.z>frontZ?'Cửa trước':'Siêu thị'));
-  write(title,activity(c)+(item?' · '+item.name:''));
+  const k=kitFor(c.id),p=cast[c.id],name=p?.name||'Khách '+(c.id+1);
+  const action=c.stage==='push'?'Đẩy xe mua sắm':activity(c)+(item?' · '+item.name:'');
+  const place=pay?'Thu ngân':rack?c.shelf.name:c.z>frontZ?'Cửa trước':'Siêu thị';
+  write(caption,portrait?(k?'Áo số '+k.number+' · ':'')+place:name);
+  write(title,portrait?name:action);
+  if(c.stage==='push'){write(sub,portrait?action:place);return}
   const space=c.items.length?'Giỏ · '+c.items.length+' món':'Giỏ trống';
   const amount=pay?scannedAmount(c):c.items.reduce((n,p)=>n+p.price,0);
   const sale=pay&&pay.paid<till.tap?'Đã quét '+c.scanned+' / '+c.items.length:'Đã trả';
   const done=['depart','outside','exit'].includes(c.stage);
-  write(sub,pay||done&&amount?sale+' · '+amount.toLocaleString('vi-VN')+' đ':space+(basket?'  /  '+basket:''));
+  if(pay||done&&amount){
+    if(portrait)write(caption,action);
+    write(sub,sale+' · '+amount.toLocaleString('vi-VN')+' đ');
+  }else{
+    write(sub,portrait?action:space+(basket?'  /  '+basket:''));
+  }
 }
 export function createWatch(surface){
   const bar=surface.querySelector('.watch-controls'),summary=bar.firstElementChild;
@@ -57,9 +67,12 @@ export function createWatch(surface){
     speed.value=String(rate);
   }
   const flip=bar.querySelector('[data-tour=reverse]');
-  let fans=false,front=false;
-  function set(c,onlyFans=false){
-    fans=!!c&&onlyFans;front=false;flip.hidden=!fans;flip.textContent='Mặt trước';
+  const zoom=bar.querySelector('[data-tour=zoom-guest]');
+  let portrait=false,front=true,full=false,orbit=0;
+  function set(c,closeUp=false){
+    portrait=!!c&&closeUp;front=true;full=false;
+    flip.hidden=zoom.hidden=!portrait;
+    flip.textContent='Mặt sau';zoom.textContent='Toàn thân';
     if(c&&!chosen)beforeWatch=rate;
     if(!c&&chosen)setRate(beforeWatch);
     chosen=c;last=-1;
@@ -74,12 +87,14 @@ export function createWatch(surface){
     heading=cut?yaw:heading+angleDelta(heading,yaw)*ease(shelf?10:3.6,dt);
     const si=Math.sin(heading),co=Math.cos(heading);
     const place=(v,x,y,z)=>v.set(c.x+x*co+z*si,y,c.z+z*co-x*si);
-    if(fans){
-      // Look along the shirt normal. A modest offset leaves the basket visible.
-      const facing=c.face+(front?0:Math.PI)+(front?.19:-.19);
-      const reach=(front?1.26:1.51)*scale;
-      cameraGoal.set(c.x+Math.sin(facing)*reach,1.42,c.z+Math.cos(facing)*reach);
-      target.set(c.x,1.17, c.z);
+    if(portrait){
+      // Orbit around the customer, never through them at a sudden U-turn.
+      const size=cast[c.id]?.size||1;
+      const yaw=c.face+(front?0:Math.PI)+(front?(c.stage==='push'?.46:.13):-.13);
+      orbit=cut?yaw:orbit+angleDelta(orbit,yaw)*ease(9,dt);
+      const distance=(full?2.77:1.24)*size*Math.max(1,Math.min(1.36,.59/cam.aspect));
+      cameraGoal.set(c.x+Math.sin(orbit)*distance,(full?1.22:1.53)*size,c.z+Math.cos(orbit)*distance);
+      target.set(c.x,(full?.70:1.294)*size,c.z);
     }else if(pay){
       cameraGoal.set(-1.83*scale,2.044,checkout.z+1.229+.12*scale);
       target.set(0,1.164,checkout.z+.552);
@@ -91,10 +106,10 @@ export function createWatch(surface){
       place(cameraGoal,-1.37*scale,2.16,2.522*scale);
       place(target,0,1.018,-.223);
     }
-    const u=cut?1:ease(pay||shelf?8.4:5.3,dt);
+    const u=cut||portrait?1:ease(pay||shelf?8.4:5.3,dt);
     pos.lerp(cameraGoal,u);center.lerp(target,u);
     cam.position.copy(pos);cam.lookAt(center);last=t;
-    describe(c,summary);
+    describe(c,summary,portrait);
   }
   function cutaway(scene,player){
     const c=chosen,dx=pos.x-c.x,dz=pos.z-c.z,len=Math.hypot(dx,dz)||1;
@@ -102,7 +117,7 @@ export function createWatch(surface){
     scene.outside.rear.node.visible=(pos.z-backZ)*(c.z-backZ)>=0;
     for(const b of scene.stands){
       b.node.visible=true;
-      if(!fans&&((c.stage==='browse'||c.stage==='align')&&b.id===c.shelf.id||b.id==='pay'&&c.stage==='pay'))continue;
+      if(!portrait&&((c.stage==='browse'||c.stage==='align')&&b.id===c.shelf.id||b.id==='pay'&&c.stage==='pay'))continue;
       for(let s=.23;s<len+.05;s+=.168){
         const [x,z]=local(b,c.x+dx*s/len,c.z+dz*s/len);
         if(Math.abs(x)<b.w/2+.121&&Math.abs(z)<1.12){b.node.visible=false;break}
@@ -112,9 +127,12 @@ export function createWatch(surface){
       const x=p.x-c.x,z=p.z-c.z,d=(x*dx+z*dz)/len;
       return d>.23&&d<len+.4&&Math.abs(x*dz-z*dx)/len<.46;
     };
-    for(const a of scene.people)if(blocks(a.body.position))a.body.visible=false;
+    for(const group of [scene.people,scene.aisles?.people||[]])
+      for(const a of group)if(a.street?.id!==c.id&&blocks(a.body.position))a.body.visible=false;
     if(blocks(player))scene.player.body.visible=scene.seller.body.visible=scene.shadow.visible=false;
   }
-  return {get fans(){return fans},reverse(){front=!front;flip.textContent=front?'Mặt sau':'Mặt trước';last=-1},
+  return {get portrait(){return portrait},
+    zoom(){full=!full;zoom.textContent=full?'Cận cảnh':'Toàn thân';last=-1},
+    reverse(){front=!front;flip.textContent=front?'Mặt sau':'Mặt trước';last=-1},
     get current(){return chosen},get rate(){return rate},setRate,set,frame,cutaway};
 }

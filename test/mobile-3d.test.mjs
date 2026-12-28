@@ -19,7 +19,7 @@ test('Điện thoại dựng từng phần, đủ người, áo và chỉ mục 
   }
   assert.ok(frames>=5);
   const {people,aisles,tv,draws}=step.value;
-  assert.equal(people.filter(p=>!p.employee).length,13);
+  assert.equal(people.filter(p=>!p.employee).length,16);
   assert.equal(aisles.people.length,4);
   assert.equal(new Set(people.filter(p=>p.kit).map(p=>p.kit.style)).size,10);
   assert.deepEqual([tv.pic.width,tv.pic.height],[640,360]);

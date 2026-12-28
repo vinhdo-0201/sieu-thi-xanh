@@ -1,22 +1,24 @@
-import {mobile} from './mesh3.js?v=20261229-tv2';
-import {createPushCart,cartBay} from './pushCart3.js?v=20261229-tv2';
-import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-tv2';
-import {productPhoto} from './assortment3.js?v=20261229-tv2';
-import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-tv2';
-import {presets} from './lighting3.js?v=20261229-tv2';
-import {sockets} from './characterSystem3.js?v=20261229-tv2';
-import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-tv2';
-import {registerState,till} from './timing3.js?v=20261229-tv2';
-import {counterView,createCounter} from './counter3.js?v=20261229-tv2';
-import {createCrowd} from './crowd3.js?v=20261229-tv2';
-import {createDelivery} from './delivery3.js?v=20261229-tv2';
-import {articulate,cratePose} from './people3.js?v=20261229-tv2';
+import {mobile} from './mesh3.js?v=20261229-cast20';
+import {createPushCart,cartBay} from './pushCart3.js?v=20261229-cast20';
+import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-cast20';
+import {productPhoto} from './assortment3.js?v=20261229-cast20';
+import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-cast20';
+import {presets} from './lighting3.js?v=20261229-cast20';
+import {sockets} from './characterSystem3.js?v=20261229-cast20';
+import {cast,walkingCast} from './cast3.js?v=20261229-cast20';
+import {kitFor} from './manutdKits3.js?v=20261229-cast20';
+import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-cast20';
+import {registerState,till} from './timing3.js?v=20261229-cast20';
+import {counterView,createCounter} from './counter3.js?v=20261229-cast20';
+import {createCrowd} from './crowd3.js?v=20261229-cast20';
+import {createDelivery} from './delivery3.js?v=20261229-cast20';
+import {articulate,cratePose} from './people3.js?v=20261229-cast20';
 import {PerspectiveCamera,Vector3} from './lib/three.core.min.js';
-import {shelfProducts} from './shelf3.js?v=20261229-tv2';
-import {marketSteps} from './market3.js?v=20261229-tv2';
-import {renderer} from './render3.js?v=20261229-tv2';
-import {booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-tv2';
-import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-tv2';
+import {shelfProducts} from './shelf3.js?v=20261229-cast20';
+import {marketSteps} from './market3.js?v=20261229-cast20';
+import {renderer} from './render3.js?v=20261229-cast20';
+import {booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-cast20';
+import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-cast20';
 import {ico} from './kit.js?v=20261212-2';
 
 const pi=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -175,7 +177,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     const at=player.z>frontZ?'Cửa trước':player.z<backZ?'Xe giao hàng':serving()?'Thu ngân':
       near?.category?near.name:'Trong siêu thị';
     const count=scene.aisles.walkers.length+crowd.customers.filter(c=>c.visible&&c.z<frontZ).length;
-    const sub=times[period]+' · '+count+' khách';
+    const sub=times[period]+' · '+count+'/'+cast.length+' khách';
     const big=locator.querySelector('b'),small=locator.querySelector('small');
     if(big.textContent!==at)big.textContent=at;
     if(small.textContent!==sub)small.textContent=sub;
@@ -288,15 +290,31 @@ export function createTour({displayed,practice,products,close,interact,cartCount
   function leaveView(){
     angles.set(null);back.hidden=true;surface.classList.remove('view-mode','tv-view');dirty=true;
   }
+  function allCustomers(){
+    return [...crowd.customers,...scene.aisles.walkers];
+  }
+  function castPicker(){
+    const guests=allCustomers();
+    return popup('cast','Chọn khách 3D',`<div class="cast-grid">${cast.map(p=>{
+      const active=guests.find(c=>c.id===p.id)?.visible;
+      const k=kitFor(p.id);
+      const info=!active?'Đang ra ngoài':k?'Áo số '+k.number:p.id<walkingCast.length?'Giỏ xách':'Xe đẩy';
+      return `<button data-view="guest-${p.id}" aria-pressed="${p.id===watch.current?.id}" ${active?'':'disabled'}>
+        <i style="background:${k?.red||p.shirt};box-shadow:inset 0 -7px ${k?.trim||p.gold}"></i>
+        <span><b>${p.name}</b><small>${info}</small></span></button>`;
+    }).join('')}</div>`);
+  }
   function selectView(id,observerZ=player.z){
     if(!scene)return message('Đang mở cửa hàng…');
     if(delivery.current)return message('Hãy hoàn tất chuyến nhập hàng trước khi đổi góc.');
-    stop();setOverview(false);watch.set(null);leaveView();
-    if(id==='mu'){
-      const chosen=subject(crowd.customers,null,true);
-      if(!chosen)return message('Đang chờ khách áo MU quay lại.');
-      watch.set(chosen,true);return;
+    if(id==='cast')return castPicker();
+    if(id.startsWith('guest-')){
+      const index=Number(id.slice(6));
+      const chosen=allCustomers().find(c=>c.id===index&&c.visible);
+      if(!chosen)return message('Khách đã ra ngoài và sẽ quay lại sau ít giây.');
+      stop();setOverview(false);leaveView();watch.set(chosen,true);return;
     }
+    stop();setOverview(false);watch.set(null);leaveView();
     if(id==='tv')media.enable();
     angles.set(id,observerZ);
     if(!angles.current)return;
@@ -357,22 +375,23 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     if(action==='views'){
       if(media.open)media.show(false);
       return popup('views','Góc nhìn nhanh',`<div class="view-list">${views.map(v=>
-        `<button data-view="${v.id}" aria-pressed="${v.id===angles.current?.id||(v.id==='mu'&&watch.fans)}">${v.label}</button>`).join('')}</div>`);
+        `<button data-view="${v.id}" aria-pressed="${v.id===angles.current?.id||(v.id==='cast'&&watch.portrait)}">${v.label}</button>`).join('')}</div>`);
     }
     if(action==='night'){
       return popup('time','Thời điểm trong ngày',`<div class="view-list">${times.map((label,i)=>
         `<button data-time="${i}" aria-pressed="${period===i}">${label}</button>`).join('')}</div>`);
     }
-    if(action==='reverse'&&watch.fans){watch.reverse();dirty=true;return}
+    if(action==='zoom-guest'&&watch.portrait){watch.zoom();dirty=true;return}
+    if(action==='reverse'&&watch.portrait){watch.reverse();dirty=true;return}
     if(angles.current&&!['quality','expand','help'].includes(action))leaveView();
     if(action==='player')return;
     if(action==='watch'||action==='next'){
       if(delivery.current||!scene)return;
       const old=watch.current;
       if(old&&action==='watch'){watch.set(null);dirty=true;return}
-      const selected=subject(crowd.customers,old,watch.fans);
+      const selected=subject(watch.portrait?allCustomers():crowd.customers,old);
       if(!selected)return message('Đang chờ khách mới từ cửa trước.');
-      stop();setOverview(false);watch.set(selected,watch.fans);dirty=true;return;
+      stop();setOverview(false);watch.set(selected,watch.portrait);dirty=true;return;
     }
     if(watch.current){
       if(!['expand','night','quality','help'].includes(action)){
@@ -899,7 +918,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       crowd.step(part,player,shown?.size?(locked?new Set([...locked,...shown]):shown):locked);
       scene.outside.update(part,player,crowd.customers,staff());
     }
-    if(watch.current&&!watch.current.visible)watch.set(subject(crowd.customers,watch.current,watch.fans),watch.fans);
+    if(watch.current&&!watch.current.visible)watch.set(subject(watch.portrait?allCustomers():crowd.customers,watch.current),watch.portrait);
     counter.refresh();
     const working=Number(serving());
     reach+=(working-reach)*ease(9.5,dt);

@@ -1,11 +1,11 @@
 // Separate shopping lists, baskets and a FIFO queue. Sales use the tab's practice store.
-import {kitFor} from './manutdKits3.js?v=20261229-tv2';
-import {booths,checkout,visitors,slide,open,frontZ,bounds} from './plan3.js?v=20261229-tv2';
-import {steer,queuePoint,clearance,route,playerSpace} from './navigation3.js?v=20261229-tv2';
-import {createWalker,angleDelta} from './motion3.js?v=20261229-tv2';
-import {pickupSpot} from './shelf3.js?v=20261229-tv2';
-import {take,till,paymentStart,registerState} from './timing3.js?v=20261229-tv2';
-import {seeded} from './mesh3.js?v=20261229-tv2';
+import {kitFor} from './manutdKits3.js?v=20261229-cast20';
+import {booths,checkout,visitors,slide,open,frontZ,bounds} from './plan3.js?v=20261229-cast20';
+import {steer,queuePoint,clearance,route,playerSpace} from './navigation3.js?v=20261229-cast20';
+import {createWalker,angleDelta} from './motion3.js?v=20261229-cast20';
+import {pickupSpot} from './shelf3.js?v=20261229-cast20';
+import {take,till,paymentStart,registerState} from './timing3.js?v=20261229-cast20';
+import {seeded} from './mesh3.js?v=20261229-cast20';
 const pi=Math.PI, distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const shelves=booths.filter(b=>b.category);
 const entrance={x:-.79,z:13.13},outward={x:.8,z:13.18};
@@ -116,7 +116,7 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
       // Speed up automatic scanning under load. Keep manual approvals
       // and the payment / bag handoff on their original clocks.
       if(!attended()&&queue.length>=3&&c.clock<paymentStart(c.items.length))
-        dt+=Math.min(dt*.65,paymentStart(c.items.length)-c.clock);
+        dt+=Math.min(dt*(queue.length>=5?1.5:1),paymentStart(c.items.length)-c.clock);
       const prompt=pending();
       if(prompt){
         // Stop at the reader (or before the card tap), without rewinding a

@@ -1,3 +1,4 @@
+import {walkingCast,lookFor} from './cast3.js';
 import {shelfLevels,capacity,chilledSlot} from './chilled3.js';
 import {extraItem} from './assortment3.js';
 import {Vector3} from './lib/three.core.min.js';
@@ -692,25 +693,10 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
     stands.push({...b,node});
     if(mobile&&stands.length%3===0){commitSection();yield 'Đang xếp hàng · '+stands.length+'/'+booths.length}
   }
-  const visitorsStyle=[
-    {style:'long',shirt:'#b35368',pants:'#f3d8b5',size:1,basket:true},
-    {style:'short',shirt:'#6393b3',tone:'#f1e2d1',pants:'#394358',woman:false,locks:'#261d19',size:1.068},
-    {style:'bun',shirt:'#df9937',tone:'#fcefe4',pants:'#91604b',size:.967,locks:'#51301d'},
-    {style:'short',glasses:true,shirt:'#986045',tone:'#ddc8bc',locks:'#554639',pants:'#3c514c',woman:false,size:1.04},
-    {style:'ponytail',glasses:true,shirt:'#338678',tone:'#f7e4d9',pants:'#35445a',size:1.017,locks:'#39221e'},
-    {style:'short',shirt:'#855880',tone:'#ffede4',pants:'#303b4b',woman:false,size:1.009},
-    {style:'bun',glasses:true,shirt:'#5978af',tone:'#f5d6c2',pants:'#3e3946',size:.94,locks:'#201919'},
-    {style:'short',shirt:'#287058',tone:'#e9c6b0',pants:'#414247',woman:false,size:1.056},
-    {style:'long',shirt:'#c76b46',pants:'#f6ceb7',size:.982,locks:'#4a2517'},
-    {style:'short',woman:false,shirt:'#137b54',pants:'#193830',size:1.084,tone:'#f3cbad',locks:'#1c1922'},
-    {style:'bun',shirt:'#f5ead3',pants:'#263552',size:.955,tone:'#ffebe1',locks:'#6c3528'},
-    {style:'short',woman:false,shirt:'#8e1223',pants:'#20242d',size:1.02,tone:'#e8c1a8',locks:'#3e241b'},
-    {style:'ponytail',shirt:'#246a94',pants:'#ece6d2',size:1.045,tone:'#ffdfce',locks:'#251121'}
-  ];
   const people=[];
   for(const [i,[x,z,yaw]] of visitors.entries()){
-    const kit=kitFor(i),style=visitorsStyle[i];
-    const shopper=person(world,x,z,yaw,{...style,kit,shirt:kit?.red||style.shirt,pants:kit?.pants||style.pants,basket:true,walking:true});
+    const profile=walkingCast[i];
+    const shopper=person(world,x,z,yaw,{...lookFor(profile,kitFor(i)),basket:true});
     outfitCart(shopper,i);addAccessories(shopper);people.push(shopper);
     if(mobile&&people.length%3===0){commitSection();yield 'Đang đón khách · '+people.length+'/'+visitors.length}
   }

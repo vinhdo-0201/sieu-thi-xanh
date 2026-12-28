@@ -1,5 +1,7 @@
+import {cast} from './cast3.js';
+import {fieldGeometry,fitProfile} from './squad3.js';
 import {CanvasTexture,MeshStandardMaterial,SRGBColorSpace,RepeatWrapping,
-  LinearMipmapLinearFilter,Float32BufferAttribute,Color} from './lib/three.core.min.js';
+  LinearMipmapLinearFilter} from './lib/three.core.min.js';
 import {mobile,image,group,box,tube,hoop,half} from './mesh3.js';
 
 const gold='#ffcc54',navy='#191e2b',cream='#fff6de';
@@ -29,11 +31,7 @@ function crest(c,x,y){
 function motif(c,k,back){
   c.save();
   c.globalAlpha=back?.52:1;
-  if(k.style==='night'){
-    for(let i=-5;i<=5;i++)for(const s of [-1,1])
-      stroke(c,'#e0b86560',3,[[i*78,0],[i*78+s*300,660]]);
-    c.fillStyle='#e3b457';c.fillRect(-256,513,512,9);
-  }else if(k.style==='treble'){
+  if(k.style==='treble'){
     for(const s of [-1,1]){
       stroke(c,'#20202d',44,[[s*214,26],[s*114,92],[s*188,239]]);
       stroke(c,cream,9,[[s*203,57],[s*139,98],[s*192,215]]);
@@ -60,15 +58,190 @@ function motif(c,k,back){
   }
   c.restore();
 }
+// A separate streetwear palette keeps the club shirts exclusive to players.
+export function outfitFor(p){
+  return {id:p.id,style:'street',casual:true,name:p.name,role:p.role,accent:p.accent,reference:p.reference,inkStyle:p.ink,
+    red:p.shirt,pants:p.pants,trim:p.gold,ink:'#fff1ca'};
+}
+// Place each seam in garment coordinates. The prints follow the bending
+// chest and the sleeve, including the cuffs, rather than the camera.
+function referencePrint(c,k,back){
+  const {accent,trim}=k;
+  if(accent==='chevron'){
+    c.fillStyle=trim;c.beginPath();c.moveTo(-260,149);c.lineTo(0,240);c.lineTo(260,149);
+    c.lineTo(260,272);c.lineTo(0,350);c.lineTo(-260,272);c.fill();
+    c.fillStyle='#172942';c.fillRect(-256,533,512,90);
+    if(!back){
+      c.save();c.beginPath();c.moveTo(-73,34);c.lineTo(72,34);c.lineTo(39,591);c.lineTo(-47,591);c.clip();
+      c.fillStyle=cream;c.fillRect(-77,0,156,616);
+      for(const [y,h,color] of [[178,112,'#a4212d'],[305,49,'#2f1c30'],[371,68,'#b23c2d']]){
+        c.fillStyle=color;c.fillRect(-77,y,156,h);
+      }
+      c.restore();
+      for(const s of [-1,1])stroke(c,'#707883',6,[[s*77,30],[s*48,600]]);
+    }
+  }else if(accent==='zip'){
+    if(!back){
+      stroke(c,'#bc2924',28,[[2,22],[2,620]]);
+      stroke(c,trim,14,[[0,22],[0,620]]);
+      stroke(c,'#ffc951',8,[[1,82],[1,143]]);
+      for(const s of [-1,1])stroke(c,'#ab241e',6,[[s*178,384],[s*98,482]]);
+    }
+    c.fillStyle='#cc2922';c.fillRect(-256,550,512,42);
+  }else if(accent==='western'){
+    for(const s of [-1,1]){
+      stroke(c,trim,4,[[s*28,133],[s*110,202],[s*221,143]]);
+      if(!back){
+        stroke(c,'#756453',4,[[s*49,241],[s*173,241],[s*173,335],[s*112,364],[s*49,335],[s*49,241]]);
+        stroke(c,'#ab9a86',7,[[s*51,249],[s*114,278],[s*172,249]]);
+        c.fillStyle=trim;c.beginPath();c.arc(s*113,266,7,0,tau);c.fill();
+        stroke(c,trim,4,[[s*53,40],[s*85,131],[s*63,160],[s*14,89]]);
+      }
+    }
+    if(!back){
+      for(const s of [-1,1])stroke(c,trim,4,[[s*42,43],[s*15,174],[s*15,640]]);
+      for(let y=165;y<600;y+=62){c.fillStyle=trim;c.beginPath();c.arc(0,y,6,0,tau);c.fill()}
+    }
+  }else if(accent==='ember'){
+    for(let i=0;i<85;i++){
+      const x=(back?-1:1)*(149+107*Math.sin(i*1.09)-i*1.16),y=22+i*4.9;
+      const dark=i>30;
+      stroke(c,dark?'#18233540':i%3?'#753822aa':'#ee7d2fbc',10+i%23,
+        [[x-29,y],[x-41,y+42],[x-5,y+79],[x-71,y+163]]);
+    }
+  }else if(accent==='aviator'&&!back){
+    for(const s of [-1,1]){
+      c.beginPath();c.arc(38*s,226,67,.2,6.05);c.strokeStyle=navy;c.lineWidth=7;c.stroke();
+      stroke(c,navy,4,[[s*131,202],[0,127],[-s*131,202]]);
+      stroke(c,navy,5,[[s*131,242],[0,327],[-s*131,242]]);
+    }
+  }
+  // The eagle look uses a solid black tee with a separate 3D pendant.
+}
+function streetPrint(c,k){
+  c.fillStyle=k.red;c.fillRect(0,0,1024,1024);
+  for(const back of [false,true]){
+    c.save();c.translate(back?768:256,0);
+    c.beginPath();c.rect(-256,0,512,668);c.clip();
+    if(k.reference){referencePrint(c,k,back);c.restore();continue}
+    for(let i=-9;i<=9;i++){
+      stroke(c,'#ffffff10',2,[[i*48-80,0],[i*48+180,668]]);
+      stroke(c,'#100d1b1a',5,[[i*48+80,0],[i*48-180,668]]);
+    }
+    for(const s of [-1,1]){
+      stroke(c,k.trim,18,[[s*77,24],[s*164,113],[s*231,160]]);
+      stroke(c,k.ink,4,[[s*77,42],[s*164,128],[s*231,176]]);
+      stroke(c,k.trim,6,[[s*208,174],[s*168,388],[s*175,594]]);
+    }
+    if(back){
+      c.save();c.translate(0,304);
+      const rays=8+k.id%5;
+      for(let j=0;j<rays;j++){
+        c.rotate(tau/rays);c.fillStyle=k.trim;
+        c.beginPath();c.moveTo(-11,-75);c.lineTo(0,-157);c.lineTo(11,-75);c.closePath();c.fill();
+      }
+      for(const r of [62,77,124]){
+        c.strokeStyle=k.ink;c.lineWidth=3;c.beginPath();c.arc(0,0,r,0,tau);c.stroke();
+      }
+      stroke(c,k.trim,19,[[20,-51],[-23,3],[19,2],[-19,49]]);
+      c.restore();
+      c.textAlign='center';c.fillStyle=k.ink;c.font='900 36'+face;c.fillText(k.name.toUpperCase(),0,504,264);
+    }else{
+      stroke(c,navy,101,[[0,60],[0,618]]);
+      stroke(c,k.trim,8,[[-77,28],[-48,179],[0,244],[46,179],[77,28]]);
+      stroke(c,k.trim,4,[[0,245],[0,620]]);
+      for(let y=277;y<600;y+=60){c.fillStyle=k.ink;c.beginPath();c.arc(0,y,6,0,tau);c.fill()}
+      c.textAlign='center';c.font='900 52'+face;c.fillStyle=k.trim;
+      c.fillText(String(k.id+1).padStart(2,'0'),102,241,79);
+      for(const s of [-1,1])stroke(c,k.trim,7,[[s*73,482],[s*143,434]]);
+    }
+    c.fillStyle=k.trim;c.fillRect(-256,556,512,10);
+    c.restore();
+  }
+}
+const tau=Math.PI*2;
+function details(c,k){
+  // Fixed atlas regions for the shorts, armband, wraparound ink and swatch.
+  c.fillStyle=whiteInk;c.fillRect(0,750,1024,274);
+  if(!k.casual){
+    c.fillStyle=k.pants;c.fillRect(0,750,244,244);
+    c.textAlign='center';c.fillStyle=k.captain||k.style==='treble'?navy:k.ink;
+    c.font='900 130'+face;c.fillText(String(k.number),127,913,160);
+    if(k.captain){
+      c.fillStyle='#f3f3ec';c.fillRect(262,759,194,199);
+      c.fillStyle='#223458';c.beginPath();c.arc(359,858,66,0,tau);c.fill();
+      c.fillStyle='#f3f3ec';c.font='bold 66'+face;c.fillText('07',358,880,98);
+    }
+  }
+  c.save();c.beginPath();c.rect(484,765,355,220);c.clip();
+  if(k.inkStyle){
+    const colour=k.inkStyle==='colour';
+    c.fillStyle=colour?'#c4b497':'#bba797';c.fillRect(477,758,370,235);
+    for(let j=0;j<3;j++)for(let i=0;i<11;i++){
+      const x=467+i*39+(j%2)*16,y=810+j*71;
+      for(const r of [36,29,24,16]){
+        c.strokeStyle=r===29?(colour?'#427772':'#5a5048'):'#353841';c.lineWidth=r===29?9:3;
+        c.beginPath();c.arc(x,y+17*Math.sin(i),r,3.4,6.6);c.stroke();
+      }
+    }
+    for(const [x,y] of [[554,808],[722,904],[820,776],[479,978]]){
+      c.save();c.translate(x,y);
+      for(let i=0;i<8;i++){
+        c.rotate(tau/8);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(25,-23,0,-44);
+        c.quadraticCurveTo(-21,-26,0,0);c.fillStyle=colour?(i%2?'#d4573a':'#b04332'):'#4f4644';
+        c.fill();c.strokeStyle='#473839';c.lineWidth=3;c.stroke();
+      }
+      c.fillStyle=colour?'#edb658':'#a88261';c.beginPath();c.arc(0,0,9,0,tau);c.fill();c.restore();
+    }
+    c.restore();return;
+  }
+  for(let n=0;n<6;n++){
+    const x=480+n*72;
+    for(let i=0;i<3;i++){
+      c.beginPath();c.arc(x+i*3,859+Math.sin(n*1.4+k.id)*19,47+i*7,.2,5.9);
+      c.strokeStyle='#434752';c.lineWidth=i===1?7:3;c.stroke();
+    }
+    stroke(c,'#252b39',7,[[x-56,790],[x,824],[x+38,919],[x+100,946]]);
+  }
+  for(const y of [775,785,961,972])stroke(c,'#39434a',6,[[484,y],[840,y]]);
+  c.restore();
+}
+const whiteInk='#ffffff';
+
+function numberSeven(c,k,back){
+  const fold=c.createLinearGradient(-242,0,242,0);
+  for(const [f,t] of [[0,'#790918'],[.22,'#b20e1e'],[.49,'#d81926'],[.8,'#c31321'],[1,'#870b17']])fold.addColorStop(f,t);
+  c.fillStyle=fold;c.fillRect(-256,0,512,663);
+  for(let i=-235;i<241;i+=13)stroke(c,'#ffb0a717',2,[[i,30],[i+4,622]]);
+  c.strokeStyle=k.ink;c.fillStyle=k.ink;c.textAlign='center';
+  if(back){
+    c.fillRect(-12,40,24,57);c.fillRect(-12,444,24,156);
+    for(const [i,l] of Array.from(k.name).entries()){
+      c.save();c.translate((i-3)*38,141+4.5*(i-3)**2);c.rotate(.134*(i-3));
+      c.font='900 44'+face;c.fillText(l,0,0,36);c.restore();
+    }
+    c.font='900 281'+face;c.fillText('7',0,409,179);
+    c.fillStyle=k.trim;c.beginPath();c.arc(-19,397,6,0,tau);c.fill();
+  }else{
+    crest(c,96,190);
+    c.fillStyle=k.ink;c.beginPath();c.moveTo(-126,177);c.quadraticCurveTo(-148,226,-60,177);
+    c.quadraticCurveTo(-152,209,-126,177);c.fill();
+    c.lineWidth=5;c.strokeRect(-125,260,250,96);
+    c.font='91px Georgia,serif';c.fillText('AIG',0,340,222);
+  }
+}
+
 export function jerseyCanvas(k,size=1024){
   return image(size,size,c=>{
     c.scale(size/1024,size/1024);
+    if(k.casual){streetPrint(c,k);details(c,k);return}
     const retro=k.style==='retro',away=k.style==='away'||k.style==='ice';
     const trim=k.trim,ink=k.ink;
     c.fillStyle=k.red;c.fillRect(0,0,1024,1024);
     for(const back of [false,true]){
       c.save();c.translate(back?768:256,0);
       c.beginPath();c.rect(-256,0,512,664);c.clip();
+      if(k.captain){numberSeven(c,k,back);c.restore();continue}
       for(let i=-260;i<260;i+=retro?14:51){
         c.fillStyle=retro?'#ffb5763b':'#360b260d';c.fillRect(i,0,retro?2:24,666);
         if(away)stroke(c,'#d2a45d42',1,[[i,0],[i+36,600]]);
@@ -126,6 +299,7 @@ export function jerseyCanvas(k,size=1024){
       c.fillStyle=color;c.fillRect(0,y,1024,h);
     }
     c.fillStyle=k.red;c.fillRect(0,740,1024,18);
+    details(c,k);
     c.fillStyle='#ffffee19';
     if(!mobile)for(let y=0;y<1024;y+=5)for(let x=(y%2)*2;x<1024;x+=5)c.fillRect(x,y,1,2);
   });
@@ -194,29 +368,20 @@ function knit(aniso){
 // SkeletonUtils shares the source mesh and materials. Replace only the
 // instance's garment and shoes. The loader remains owner of all source maps.
 export function dressSupporter(root,actor,anisotropy){
-  const k=actor.kit,shirt=root.getObjectByName('Outfit');
+  const k=actor.kit||(actor.street&&outfitFor(actor.street)),shirt=root.getObjectByName('Outfit');
   if(!k||!shirt?.isSkinnedMesh||!root.getObjectByName('Hips')?.userData.marketRig)return null;
   const tex=map(actor.jersey,anisotropy);
   tex.colorSpace=SRGBColorSpace;
   const weave=knit(anisotropy);
-  const geo=projectKit(shirt.geometry,k);
-  const fabric=new MeshStandardMaterial({name:'MU '+k.style,map:tex,bumpMap:weave,
+  const profile=actor.street||cast[k.id];
+  const geo=fieldGeometry(shirt.skeleton,profile,k);
+  const fabric=new MeshStandardMaterial({name:profile.name,vertexColors:true,map:tex,bumpMap:weave,
     bumpScale:.00125,roughnessMap:weave,roughness:.94,side:shirt.material.side});
   shirt.geometry=geo;shirt.material=fabric;
   const owned=[tex,weave,geo,fabric];
+  fitProfile(root,profile,owned);
   const shoe=root.getObjectByName('Shoes');
-  if(shoe?.isSkinnedMesh){
-    const g=shoe.geometry.clone(),p=g.attributes.position,colors=new Float32Array(p.count*3);
-    const stripe=k.accessory==='trainers'?'#ca2028':k.style==='away'?'#bf8445':'#2a3442';
-    for(let i=0;i<p.count;i++){
-      const y=p.getY(i),z=p.getZ(i);
-      const color=y<.029||y>.087||z>.105?cream:Math.abs(y-.054+z*.17)<.012?navy:stripe;
-      new Color(color).toArray(colors,i*3);
-    }
-    g.setAttribute('color',new Float32BufferAttribute(colors,3));
-    const upper=new MeshStandardMaterial({vertexColors:true,roughness:.65,side:shoe.material.side});
-    shoe.geometry=g;shoe.material=upper;owned.push(g,upper);
-  }
+  if(shoe)shoe.visible=false;
   return {quality(value){
     const big=value==='ultra';
     if(big===(tex.image.width===2048))return;

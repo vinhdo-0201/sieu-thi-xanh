@@ -1,11 +1,10 @@
+import {walkingCast} from './cast3.js?v=20261229-cast20';
 // One embedded glTF 2.0 per role. No remote buffers, external images or decoders.
-import {models} from './models3.js?v=20261229-tv2';
+import {models} from './models3.js?v=20261229-cast20';
 import {SRGBColorSpace,LinearMipmapLinearFilter} from './lib/three.core.min.js';
 
 // This order matches the independent shoppers in plan3.js, including revisits.
-export const shopperRoles=['female','male','mai','an','linh','minh','vy','khoa','thu',
-  // Reuse decoded models with separately fitted kits, skeletons and baskets.
-  'minh','mai','khoa','vy'];
+export const shopperRoles=walkingCast.map(p=>p.role);
 export const roles=Object.freeze({
   ...Object.fromEntries(shopperRoles.map(id=>[id,'customer-'+id+'.glb'])),cashier:'cashier.glb'
 });

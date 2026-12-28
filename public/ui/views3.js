@@ -16,7 +16,7 @@ export const views=[
   atBooth('fish','Tủ mát',4.72,.164,.37),
   atBooth('pay','Quầy thu ngân',4.22,.15,-.32),
   {id:'tv',label:'Xem TV',tilt:-.06,radius:3.76,span:.49},
-  {id:'mu',label:'Theo dõi khách áo MU'}
+  {id:'cast',label:'20 khách 3D'}
 ];
 export const times=['Ban ngày','Chiều vàng','Buổi tối'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
@@ -49,7 +49,7 @@ export function createViews(){
   let target=null,az=0,tilt=0,zoom=1,last=0;
   const focus=new Vector3(),locked={az:0,tilt:0,zoom:1};
   function set(id,observerZ=frontZ){
-    target=views.find(v=>v.id===id&&v.id!=='mu')||null;
+    target=views.find(v=>v.id===id&&v.radius)||null;
     if(!target)return;
     if(id==='tv')target={...target,...tvFacing(observerZ)};
     focus.set(target.x,target.y,target.z);

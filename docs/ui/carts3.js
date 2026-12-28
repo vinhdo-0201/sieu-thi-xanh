@@ -1,8 +1,9 @@
-import {pathTo,open} from './plan3.js?v=20261229-tv2';
-import {group,box,ball,tube,plane,half,image,hoop,tau} from './mesh3.js?v=20261229-tv2';
-import {person,articulate,pushHandle} from './people3.js?v=20261229-tv2';
-import {ground} from './life3.js?v=20261229-tv2';
-import {angleDelta,strideMetres} from './motion3.js?v=20261229-tv2';
+import {cartCast,lookFor} from './cast3.js?v=20261229-cast20';
+import {pathTo,open} from './plan3.js?v=20261229-cast20';
+import {group,box,ball,tube,plane,half,image,hoop,tau} from './mesh3.js?v=20261229-cast20';
+import {person,articulate,pushHandle} from './people3.js?v=20261229-cast20';
+import {ground} from './life3.js?v=20261229-cast20';
+import {angleDelta,strideMetres} from './motion3.js?v=20261229-cast20';
 const chrome='#a9babb',dark='#23393e',pine='#155948',gold='#ffd180',cream='#fffbdf';
 function panel(g,x,y,z,w,h,text){
   const pic=image(640,120,c=>{
@@ -155,13 +156,14 @@ const point=(p,d)=>({x:p.x+Math.sin(p.yaw)*d,z:p.z+Math.cos(p.yaw)*d});
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
 export function createAisles(world){
   const staff=entranceStaff(world);
-  const walkers=['mai','minh','vy','khoa'].map((role,i)=>{
+  const walkers=cartCast.map((profile,i)=>{
     const side=i<2?-1:1,distance=(i%2)*lap/2+(i<2?10:6);
-    const actor=person(world,0,0,0,{style:['bun','short','long','short'][i],woman:!(i%2),walking:true,
-      shirt:['#699680','#366089','#e2af6e','#9482b7'][i],pants:'#263340'});
-    actor.role=role;actor.pushing=true;
+    const actor=person(world,0,0,0,lookFor(profile));
+    actor.role=profile.role;actor.pushing=true;
     trolley(actor.body,i+1);
-    return {actor,side,distance,phase:0,speed:0,pos:lane(side,distance)};
+    return {actor,side,distance,phase:0,speed:0,pos:lane(side,distance),
+      id:profile.id,stage:'push',items:[],visible:true,
+      get x(){return this.pos.x},get z(){return this.pos.z},get face(){return this.pos.yaw}};
   });
   // Track the centre of the cart so a detour can turn without swinging
   // its front wheels through someone. Each driver rejoins their own lap.
@@ -231,7 +233,7 @@ export function createAisles(world){
   function pose(t){
     staff.pose(t);
     walkers.forEach(({actor:a,pos,phase,anim=0},i)=>{
-      a.body.position.set(pos.x,0,pos.z);a.body.rotation.y=pos.yaw;
+      a.body.visible=true;a.body.position.set(pos.x,0,pos.z);a.body.rotation.y=pos.yaw;
       articulate(a,t,phase,anim,i+2,0,0,false,0,{target:point(pos,3)});
       pushHandle(a);
       a.subject={anim,phase,stage:'push'};

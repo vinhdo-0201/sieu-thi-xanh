@@ -1,16 +1,14 @@
 # Siêu thị 3D · Hướng dẫn và kết quả kiểm thử
 
-Bản ngày 25/12/2026 trên `main` tiếp nối `280668e`. [Mở siêu thị 3D](https://vinhdo-0201.github.io/thuc-pham-sach/cho-3d/) rồi chọn **Vào siêu thị**. TV nằm trên quầy **02 · Trái cây**, phía trên bên phải khi nhìn từ lối vào. Bấm **Xem TV** hoặc phím **T** để xem gần. Nhấn **T**, **Esc** hoặc **Về nhân vật** để quay lại.
+[Mở siêu thị 3D](https://vinhdo-0201.github.io/thuc-pham-sach/cho-3d/) rồi chọn **Vào siêu thị**. Hai TV treo giữa lối đi, hướng ra cửa chính và về quầy thanh toán. Nhấn **T** để xem màn hình gần nhất và **Esc** để trở về.
 
-![Góc nhìn sau khi đi qua cửa. TV phía trên quầy Trái cây và bộ chọn tốc độ ở mép trên](xem-tv-3d.jpg)
-
-Ảnh chụp trong Chrome với chế độ dựng CPU, video đang phát trên màn hình trong cảnh 3D. [Ảnh thử ở bản trước](kiem-thu-3d.jpg) có bốn kiểu áo MU.
+Chọn **Góc nhìn → 20 khách 3D** để xem từng người. Bảy mẫu được dựng theo tư liệu, gồm Ronaldo, Phú Lê, Khá Bảnh và bốn mẫu đặt tên theo trang phục. Mười ba khách còn lại là nhân vật hư cấu. Khách vừa ra ngoài sẽ quay lại sau vài giây.
 
 ## Điều khiển và tốc độ
 
 - Kéo chuột hoặc vuốt **lên** để nhìn trần, **xuống** để cúi, **ngang** để xoay. Trên bàn phím dùng **Page Up**, **Page Down**, **J**, **L**. Nhấn **Home** để đưa góc dọc về mặc định. **C** chuyển giữa góc thứ nhất và thứ ba.
 - Chọn **Tốc độ** ở mép trên của khung 3D. Trên điện thoại, nút hiển thị hệ số. **0,5×** phát chậm, **1×** bình thường, **2×** và **3×** phát nhanh. Hệ số áp dụng cho chuyển động và hoạt động trong siêu thị. TV và MP3 dùng đồng hồ riêng của trình duyệt ở 1×. Khi thoát theo dõi khách, tốc độ trở về mức trước khi theo dõi.
-- Trong **Góc nhìn** có **Bảo vệ và xe đẩy**, **Dãy xe mua sắm** và **Theo dõi khách áo MU**. Nhấn **K** để theo một khách bất kỳ.
+- Trong **Góc nhìn** có **Bảo vệ và xe đẩy**, **Dãy xe mua sắm** và **20 khách 3D**. Nhấn **K** để theo một khách bất kỳ.
 
 ## Lấy xe và đi mua sắm
 
@@ -24,7 +22,7 @@ Bản ngày 25/12/2026 trên `main` tiếp nối `280668e`. [Mở siêu thị 3D
 | Trạng thái | Kết quả |
 | --- | --- |
 | [ĐÃ PHÂN TÍCH] | Đã đọc lịch sử gần nhất, mã nguồn, tệp khóa, quy trình Pages và định dạng mô hình. Ứng dụng chính dùng Vinext 1.0.0-beta.5, Vite 8.0.13, React 19.2.6, Next 16.3.4, Workers/D1. Máy chủ Node cục bộ dùng SQLite. Trình 3D dùng Three.js r180 nội bộ, WebGL2 cho cảnh, Three cho nhân vật GLB, có đường dựng CPU. |
-| [ĐÃ CHỈNH SỬA] | Mở rộng lòng nhà từ 20,24 lên 30,24 m giữa hai tường bên, sâu 23,25 m. Diện tích trong mô hình tăng từ khoảng 471 lên 703 m². Có 9 khách mua hàng, 4 khách đẩy xe bổ sung, thu ngân, bảo vệ và nhân vật điều khiển. 8 quầy thực phẩm có 72 mã hàng thử. |
+| [ĐÃ CHỈNH SỬA] | Mở rộng lòng nhà từ 20,24 lên 30,24 m giữa hai tường bên, sâu 23,25 m. Diện tích trong mô hình tăng từ khoảng 471 lên 703 m². Có 16 khách mua hàng, 4 khách đẩy xe bổ sung, thu ngân, bảo vệ và nhân vật điều khiển. 8 quầy thực phẩm có 72 mã hàng thử. |
 | [ĐÃ BIÊN DỊCH] | Node 24.24.0 dựng thành công GitHub Pages và ứng dụng Vinext. Kiểm tra TypeScript bằng `tsc --noEmit` đạt. |
 | [ĐÃ KIỂM THỬ] | Đạt 111/111 bài Node. Đã kiểm tra cú pháp JavaScript, 346 tham chiếu mô-đun và worker tương đối ở nguồn và bản tĩnh cùng các liên kết nội bộ trên ba trang. Kho chưa khai báo lệnh lint riêng. |
 | [ĐÃ KIỂM THỬ] | Trong Chrome chạy không giao diện, đã lấy xe, vào cửa, thêm hai món, thanh toán, trả xe, đổi vai, kéo chuột nhìn trần, đổi camera, theo dõi áo MU và xem TV. WebGL2 qua SwiftShader tải 10 tệp GLB và vẽ tiếp sau khi khôi phục ngữ cảnh. |
@@ -66,7 +64,7 @@ Các mô-đun 3D dưới đây ở `public/ui/`. Bản tương ứng ở `docs/u
 | `assortment3.js`, `store3.js`, `demo3.js` | 33 mã → thêm 39 mã thử, hình minh họa nội bộ, đồng bộ chi tiết hàng và giỏ. |
 | `arrival3.js`, `street3.js` | Cửa kính và xe tĩnh → mái sọc, mặt đường, nhà phố, cây xanh, biển và xe máy. |
 | `carts3.js`, `people3.js`, `characterSystem3.js` | Giỏ xách → thêm bảo vệ ngồi, sáu xe chờ, bốn khách đẩy xe với hai tay bám thanh ngang, tái sử dụng GLB. |
-| `manutdKits3.js`, `jersey3.js` | Màu áo có sẵn → bốn kiểu áo, huy hiệu tự vẽ, chữ số, giày và phụ kiện. |
+| `manutdKits3.js`, `jersey3.js` | Màu áo có sẵn → mười kiểu áo, huy hiệu tự vẽ, chữ số, giày và phụ kiện. |
 | `crowd3.js`, `timing3.js`, `watch3.js` | Theo dõi tuần tự → thêm hành vi đầu lượt, lọc khách MU và đảo góc quan sát. |
 | `mesh3.js`, `lighting3.js`, `render3.js` | Hai trạng thái sáng → ba thời điểm, vật liệu phố, bóng, cập nhật khung hình TV và đường dựng CPU. |
 | `views3.js`, `tour3.js`, `tour3.css` | Camera cũ → góc nhanh, chọn bằng tia, điều khiển phát, dừng khi mất WebGL và tạo lại trình dựng sau khôi phục. |
@@ -77,18 +75,19 @@ Các mô-đun 3D dưới đây ở `public/ui/`. Bản tương ứng ở `docs/u
 
 Các thay đổi tiếp theo sau `280668e` gồm `pushCart3.js` cho thao tác lấy, đẩy và trả xe, `carts3.js` và `market3.js` để vẽ hàng từ giỏ. `plan3.js`, `motion3.js`, `navigation3.js` và `crowd3.js` tính khoảng trống khi có xe. `characterSystem3.js` dùng rig GLB cho người mua. `tour3.js` và `tour3.css` bổ sung nút, phím tắt và góc nhìn. `jersey3.js` hạ tên áo dưới phần tóc dài. `local/sync-media.mjs` và `package.json` tự đồng bộ danh sách trước khi chạy Vinext. `test/push-cart.test.mjs` kiểm tra đường đi, va chạm, dữ liệu và chuyển vai.
 
-Trong bản hoàn thiện, `media3.js` và `market3.js` chuyển TV từ sau quầy sang phía trên quầy Trái cây, dời dây đèn và đèn thả chắn tầm nhìn. `views3.js` tách độ cao camera khỏi góc ngẩng. `tour3.js` và `tour3.css` nhận thao tác vuốt dọc, phím T và bộ chọn tốc độ. `watch3.js` chỉ nhân bước thời gian mô phỏng. `deviceMedia3.js` quản lý tệp cục bộ bằng IndexedDB và giải phóng địa chỉ tạm. `local/build-pages.mjs` cho phép trình phát 3D đọc tệp cục bộ. `test/camera-media.test.mjs`, `test/upgrade-3d.test.mjs` và `test/shopping.test.mjs` kiểm tra các thay đổi này.
+Trong bản hoàn thiện, `media3.js` và `market3.js` treo hai TV giữa lối đi, dời dây đèn và đèn thả chắn tầm nhìn. `views3.js` tách độ cao camera khỏi góc ngẩng. `tour3.js` và `tour3.css` nhận thao tác vuốt dọc, phím T và bộ chọn tốc độ. `watch3.js` chỉ nhân bước thời gian mô phỏng. `deviceMedia3.js` quản lý tệp cục bộ bằng IndexedDB và giải phóng địa chỉ tạm. `local/build-pages.mjs` cho phép trình phát 3D đọc tệp cục bộ. `test/camera-media.test.mjs`, `test/upgrade-3d.test.mjs` và `test/shopping.test.mjs` kiểm tra các thay đổi này.
 
 ## 4. Đổi tên áo, video và nhạc
 
-Sửa [manutdKits3.js](public/ui/manutdKits3.js). Thay `name` và `number`, giữ nguyên `id` và `role`. Đây là chữ trên áo của khách mô phỏng. Góc **Theo dõi khách áo MU** cho đổi người và xem cả hai mặt.
+Sửa [manutdKits3.js](public/ui/manutdKits3.js). Thay `name` và `number`, giữ nguyên `id` và `role`. Đây là chữ trên áo của khách mô phỏng. Trong **20 khách 3D**, chọn một người rồi bấm **Mặt sau** hoặc **Toàn thân**. [Danh sách khách](public/ui/cast3.js) quy định dáng người, kiểu tóc và phụ kiện.
 
 | Áo | Hành vi đầu lượt |
 | --- | --- |
-| CANTONA 7 | Áo đỏ, xách giỏ tới rau củ |
-| BECKHAM 7 | Áo đỏ retro, giày đỏ trắng, ghé quầy lạnh hải sản |
-| ROONEY 10 | Áo kem, chai nước bên giỏ, lấy một món rồi tới thu ngân |
-| SCHOLES 18 | Áo đỏ viền vàng, đeo túi chéo, đi dọc mặt tiền |
+| YẾN 8 | Áo đỏ, xách giỏ tới rau củ |
+| KHÔI 23 | Áo đỏ retro, giày đỏ trắng, ghé quầy lạnh hải sản |
+| VY 10 | Áo kem, chai nước bên giỏ, lấy một món rồi tới thu ngân |
+| RONALDO 7 | Áo đỏ dài tay, quần trắng, tất đen và giày đỏ |
+| BẢO 18 | Áo đỏ viền vàng, đeo túi chéo, đi dọc mặt tiền |
 
 ### Thử tệp riêng trong trình duyệt
 
@@ -135,7 +134,7 @@ Giữ 33 sản phẩm gốc, ảnh và mô hình hiện hữu, quyền người 
 
 ## 7. Hạn chế cần kiểm tiếp
 
-Bốn khách xe đẩy đi theo hai đường vòng, có hàng minh họa trong xe. Chín khách cũ thực hiện quy trình chọn hàng và thanh toán. Xe đẩy không tự trừ tồn. Tủ có kính và tay nắm, khách ghé nhìn và với lấy hàng ở kệ lạnh hở. Chưa có hoạt ảnh kéo cánh kính. Ảnh của 39 mặt hàng mới là minh họa. Kiểm thử khớp và đường đi không chứng minh mọi tư thế đều hết xuyên hình. Nên thử phát liên tục bằng tệp thực tế và kiểm tra giới hạn lưu trữ trên các máy dùng để trình diễn.
+Bốn khách xe đẩy đi theo hai đường vòng, có hàng minh họa trong xe. Mười sáu khách xách giỏ thực hiện quy trình chọn hàng và thanh toán. Xe đẩy không tự trừ tồn. Tủ có kính và tay nắm, khách ghé nhìn và với lấy hàng ở kệ lạnh hở. Chưa có hoạt ảnh kéo cánh kính. Ảnh của 39 mặt hàng mới là minh họa. Kiểm thử khớp và đường đi không chứng minh mọi tư thế đều hết xuyên hình. Nên thử phát liên tục bằng tệp thực tế và kiểm tra giới hạn lưu trữ trên các máy dùng để trình diễn.
 
 ## 8. Chạy, dựng và hoàn tác
 

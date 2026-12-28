@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {GLTFLoader} from '../public/ui/lib/GLTFLoader.js';
+import {clone} from '../public/ui/lib/SkeletonUtils.js';
+import {Vector3,PerspectiveCamera} from '../public/ui/lib/three.core.min.js';
+import {roles,disposeModels} from '../public/ui/assetLoader3.js';
+import {makeRig} from '../public/ui/characterSystem3.js';
+import {person,articulate,pushHandle} from '../public/ui/people3.js';
+import {cast,cartCast,walkingCast,lookFor,captain} from '../public/ui/cast3.js';
+import {kitFor} from '../public/ui/manutdKits3.js';
+import {subject,createWatch} from '../public/ui/watch3.js';
+import {views} from '../public/ui/views3.js';
+import {visitors} from '../public/ui/plan3.js';
+
+test('Đủ 20 khách, 7 mẫu từ tư liệu, 1 áo Ronaldo số 7 và 4 xe đẩy',()=>{
+  assert.equal(cast.length,20);
+  assert.deepEqual(views.filter(v=>!v.radius).map(v=>v.id),['cast']);
+  assert.equal(walkingCast.length,visitors.length);
+  assert.equal(cartCast.length,4);
+  assert.equal(new Set(cast.map(p=>p.name)).size,20);
+  assert.equal(cast.filter(p=>p.reference).length,7);
+  assert.equal(cast.filter(p=>kitFor(p.id)?.number===7).length,1);
+  assert.equal(captain.name,'Cristiano Ronaldo');
+  assert.equal(kitFor(captain.id).name,'RONALDO');
+  for(const [i,p] of cast.entries()){
+    assert.equal(p.id,i);
+    assert.equal(!!kitFor(i),p.athletic);
+    assert.ok(roles[p.role]);
+  }
+});
+
+test('Thử 20 bộ trang phục trên khung thật, giữ bản gốc, đủ khớp sau khi bước và đẩy xe',async t=>{
+  const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]??(()=>{})});
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
+  const assets=new Map();
+  t.after(()=>{
+    disposeModels(Array.from(assets.values(),asset=>asset.scene));
+    delete globalThis.document;delete globalThis.self;delete globalThis.createImageBitmap;
+  });
+  for(const p of cast){
+    if(!assets.has(p.role)){
+      const bytes=await readFile(new URL('../public/ui/models/'+roles[p.role],import.meta.url));
+      assets.set(p.role,await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),''));
+    }
+    const {scene,animations}=assets.get(p.role),copy=clone(scene);
+    const a=person(null,0,0,0,lookFor(p,kitFor(p.id)));
+    a.pushing=cartCast.includes(p);
+    articulate(a,.4,.5,.73,1);
+    if(a.pushing)pushHandle(a);
+    const rig=makeRig(a,copy,animations);
+    assert.ok(rig.uniform&&a.jersey&&a.headGear.accessory);
+    assert.equal(copy.getObjectByName('HairCards').visible,!p.reference);
+    assert.ok(scene.getObjectByName('HairCards').visible);
+    if(p.reference)for(const name of ['Watch','Glasses'])
+      assert.ok(!copy.getObjectByName(name)?.visible);
+    assert.notEqual(copy.getObjectByName('Body').geometry,scene.getObjectByName('Body').geometry);
+    const shirt=copy.getObjectByName('Outfit');
+    assert.notEqual(shirt.geometry,scene.getObjectByName('Outfit').geometry);
+    const {position,skinIndex,skinWeight,uv}=shirt.geometry.attributes;
+    assert.equal(position.count,skinWeight.count);
+    assert.ok(skinIndex.array.every(i=>i<shirt.skeleton.bones.length));
+    assert.ok(uv.array.every(f=>f>=0&&f<=1));
+    for(let i=0;i<position.count;i++)assert.ok(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)-1)<1e-6);
+    rig.update(.4,{stage:a.pushing?'push':'shop',anim:.73,phase:.5,items:[]});
+    rig.frame.updateMatrixWorld(true);
+    const v=new Vector3();
+    for(let i=0;i<position.count;i+=9){
+      shirt.getVertexPosition(i,v);
+      assert.ok(v.toArray().every(Number.isFinite),p.name);
+    }
+    rig.dispose();
+  }
+});
+
+test('Máy quay chọn cả 20 khách, đổi hướng và giữ đầu cùng chân trong khung toàn thân',()=>{
+  const bar={firstElementChild:{children:[{},{},{}]},querySelector:()=>({})};
+  const view=createWatch({classList:{toggle(){}},querySelector:()=>bar});
+  const guests=cast.map(p=>({id:p.id,face:p.id,x:.3,z:1.2,stage:cartCast.includes(p)?'push':'enter',visible:true,items:[]}));
+  for(const [i,c] of guests.entries()){
+    assert.equal(subject(guests,c),guests[(i+1)%guests.length]);
+    for(const aspect of [.48,1,2.16]){
+      const cam=new PerspectiveCamera(aspect<1.1?59:50,aspect,.085,80);
+      view.set(c,true);
+      for(const full of [false,true]){
+        if(full)view.zoom();
+        for(const turn of [0,1]){
+          view.frame(cam,turn+.31);cam.updateMatrixWorld(true);
+          assert.equal(bar.firstElementChild.children[1].textContent,cast[i].name);
+          for(const h of full?[0,1.77]:[1.12,1.77]){
+            const v=new Vector3(c.x,h*cast[i].size,c.z).project(cam);
+            assert.ok(Math.max(...v.toArray().map(Math.abs))<1);
+          }
+          view.reverse();
+        }
+      }
+    }
+  }
+});

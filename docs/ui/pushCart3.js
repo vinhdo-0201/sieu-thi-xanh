@@ -1,5 +1,5 @@
-import {open,checkout} from './plan3.js?v=20261229-tv2';
-import {playerSpace} from './navigation3.js?v=20261229-tv2';
+import {open,checkout} from './plan3.js?v=20261229-cast20';
+import {playerSpace} from './navigation3.js?v=20261229-cast20';
 
 // The walker steers the midpoint between the buyer and the front axle.
 // The expanded disk also encloses the corners during a turn in place.
@@ -42,7 +42,9 @@ export function createPushCart(walker){
     const points=stops(b);
     const clear=points.filter(q=>others.every(c=>gap(c,q)>buffer+(c.extraSpace||0)+.03));
     if(detour||others.some(c=>c.stage==='queue')){
-      const avoid=others.filter(c=>gap(c,p)<5||c.stage==='queue'||c.stage==='pay').map(c=>({
+      // A crossing customer will have moved by the time a distant detour
+      // reaches them. Reserve long routes only for the stationary queue.
+      const avoid=others.filter(c=>gap(c,p)<2.7||c.stage==='queue'||c.stage==='pay').map(c=>({
         x:c.x,z:c.z,r:Math.min(buffer+.05+(c.extraSpace||0),gap(c,p)-.001)
       })).filter(c=>c.r>0);
       // A single parked shopper may force a long loop to the exact centre.
@@ -54,7 +56,13 @@ export function createPushCart(walker){
         if(walker.remaining<shortest){shortest=walker.remaining;best=q}
         if(shortest<gap(p,points[0])+2.5)break;
       }
-      if(best)return last===best||walker.go(best,avoid);
+      if(best){
+        if(detour&&shortest>gap(p,best)+8&&blocked<1.2){
+          const standing=avoid.filter(obstacle=>gap(obstacle,p)>2.7);
+          if(walker.go(best,standing))return true;
+        }
+        return last===best||walker.go(best,avoid);
+      }
     }
     return walker.go(clear[0]||points[0]);
   }

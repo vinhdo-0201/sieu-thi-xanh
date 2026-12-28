@@ -469,7 +469,6 @@ body.tour-expanded{overflow:hidden}
 #tour .panel-views,#tour .panel-time{width:min(430px,94vw)}
 .view-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:15px;gap:9px}
 .view-list button{border:1px solid var(--rule);font-size:.92rem;font-weight:640;padding:15px 9px;border-radius:13px}
-.view-list button[data-view=mu]{grid-column:1/-1;color:#9f1d28;background:#fff3eb;border-color:#f5cfc3}
 .view-list button:is(:hover,[aria-pressed=true]){background:#e1f3dd;color:var(--pine);border-color:var(--pine)}
 .panel-time .view-list{grid-template-columns:1fr}
 .panel-time .view-list button:before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;background:#71b4d3;margin-right:10px}
@@ -674,4 +673,23 @@ body.tour-expanded{overflow:hidden}
 }
 @media(max-height:480px) and (orientation:landscape){
   #sky-labels button{font-size:10px;padding:4px 5px;min-height:23px;width:auto}
+}
+
+#tour-dialog.panel-cast{width:min(516px,94vw)}
+.cast-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:13px;overflow:auto}
+.cast-grid button{display:flex;align-items:center;gap:11px;text-align:left;padding:10px;border:1px solid var(--rule);border-radius:12px}
+.cast-grid button:disabled{opacity:.55;cursor:default}
+.cast-grid button:is(:hover,:focus-visible,[aria-pressed=true]):enabled{background:#eef7e9;border-color:var(--pine)}
+.cast-grid i{width:16px;height:28px;flex:none;border-radius:5px;outline:1px solid #163d301a}
+.cast-grid b,.cast-grid small{display:block}
+.cast-grid b{font-size:.86rem;line-height:1.2}
+.cast-grid small{margin-top:3px;font-size:.73rem;color:#53685a}
+#tour .watch-controls [data-tour=zoom-guest]{font-size:.74rem;padding:0 8px}
+.view-list button[data-view=cast]{grid-column:1/-1;background:var(--pine);color:white}
+@media(max-width:560px){
+  .cast-grid{padding:8px;gap:5px}
+  .cast-grid button{padding:8px 6px;gap:7px}
+  .cast-grid i{width:10px;height:24px}
+  .cast-grid b{font-size:.79rem}
+  #tour .watch-controls [data-tour=zoom-guest]{max-width:46px;font-size:.66rem;line-height:1.18;white-space:normal}
 }
