@@ -5,8 +5,11 @@ import {SRGBColorSpace,LinearMipmapLinearFilter} from './lib/three.core.min.js';
 
 // This order matches the independent shoppers in plan3.js, including revisits.
 export const shopperRoles=walkingCast.map(p=>p.role);
+// Keep the build manifest stable. Only roles used by the current actors
+// are requested at runtime, including the player and trolley drivers.
+const modelRoles=['female','male','mai','an','linh','minh','vy','khoa','thu'];
 export const roles=Object.freeze({
-  ...Object.fromEntries(shopperRoles.map(id=>[id,'customer-'+id+'.glb'])),cashier:'cashier.glb'
+  ...Object.fromEntries(modelRoles.map(id=>[id,'customer-'+id+'.glb'])),cashier:'cashier.glb'
 });
 export const limit=12*1024*1024;
 export function inspectGLB(data){

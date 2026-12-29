@@ -81,11 +81,11 @@ function simplifyProfiles(b){
 }
 // Collapse vertices that project to a few pixels on small or distant objects.
 // Never merge textured UVs. The original buffers stay available for close views.
-function simplify(b){
+function simplify(b,density){
   if(b.profiles)return simplifyProfiles(b);
   if(b.pic || b.idx.length<900)return;
   const src=b.data,stride=b.stride,ids=new Uint32Array(b.vertices);
-  const n=b.radius<.8?70:b.radius>6?9:24;
+  const n=density??(b.radius<.8?70:b.radius>6?9:24);
   const grid=new Map(),out=[],idx=[],surface=[];
   for(let i=0,v=0;i<src.length;i+=stride,v++){
     const key=(Math.round(src[i]*n)*8192+Math.round(src[i+1]*n))*8192+Math.round(src[i+2]*n);
@@ -242,6 +242,9 @@ export function bake(root,gpuOnly=false,share=null){
       b.parts=null;
       b.center=b.min.clone().lerp(b.max,.5);b.radius=b.max.distanceTo(b.center);
       if(!mobile)simplify(b);
+      // The face and the two hands account for most mobile character
+      // triangles. Retain the high resolution mesh and all textured parts.
+      else if(b.avatar&&b.radius<.25&&b.idx.length>7500)simplify(b,120);
       if(share){share(b);if(b.fast)share(b.fast)}
       packets.push(b);
     }

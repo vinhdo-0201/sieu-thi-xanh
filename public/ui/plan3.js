@@ -29,14 +29,9 @@ export const destinations=[...booths,entry,exit,dock];
 export const plants=[-1,1].flatMap(side=>[[5.82*side,-7.36],...[-4.45,1.05,6.95,12.45].map(z=>[side*8.83,z])]);
 // Entry pose and preferred first shelf for each independent shopper.
 export const visitors=[
-  [-4.48,3.98,2.91,'veg'],[5.11,-1.42,2.85,'fish'],
-  [2.07,-1.9,-2.33,'meat'],[-5.25,17.55,1.58,'grain'],
+  [-4.48,3.98,2.91,'veg'],[-5.25,17.55,1.58,'grain'],
   [4.51,3.94,-2.91,'fruit'],[-3.19,9.77,-.23,'bean'],
-  [3.27,9.51,.24,'tin'],[5.68,4.99,.32,'meal'],
-  [-5.46,-1.43,-2.8,'meat'],
-  [-9.53,4.17,-1.5,'soda'],[9.52,3.38,1.5,'fizz'],
-  [9.46,9.99,1.5,'nut'],[-9.46,9.94,-1.5,'milk'],
-  [-6.1,9.86,3.05,'grain'],[5.47,9.72,.13,'tin'],[-2.36,11.8,-1.52,'bean']
+  [-6.1,9.86,3.05,'grain'],[5.47,9.72,.13,'tin'],[-9.53,4.17,-1.5,'soda']
 ];
 export function local(b,x,z){
   return [(x-b.x)*b.co-(z-b.z)*b.si,(x-b.x)*b.si+(z-b.z)*b.co];

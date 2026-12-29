@@ -1,24 +1,24 @@
-import {mobile} from './mesh3.js?v=20261229-rust1';
-import {createPushCart,cartBay} from './pushCart3.js?v=20261229-rust1';
-import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-rust1';
-import {productPhoto} from './assortment3.js?v=20261229-rust1';
-import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-rust1';
-import {presets} from './lighting3.js?v=20261229-rust1';
-import {sockets} from './characterSystem3.js?v=20261229-rust1';
-import {cast,walkingCast,cartCast} from './cast3.js?v=20261229-rust1';
-import {kitFor} from './manutdKits3.js?v=20261229-rust1';
-import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-rust1';
-import {registerState,till} from './timing3.js?v=20261229-rust1';
-import {counterView,createCounter} from './counter3.js?v=20261229-rust1';
-import {createCrowd} from './crowd3.js?v=20261229-rust1';
-import {createDelivery} from './delivery3.js?v=20261229-rust1';
-import {articulate,cratePose} from './people3.js?v=20261229-rust1';
+import {mobile} from './mesh3.js?v=20261229-cast10';
+import {createPushCart,cartBay} from './pushCart3.js?v=20261229-cast10';
+import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-cast10';
+import {productPhoto} from './assortment3.js?v=20261229-cast10';
+import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-cast10';
+import {presets} from './lighting3.js?v=20261229-cast10';
+import {sockets} from './characterSystem3.js?v=20261229-cast10';
+import {cast,walkingCast,cartCast} from './cast3.js?v=20261229-cast10';
+import {kitFor} from './manutdKits3.js?v=20261229-cast10';
+import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-cast10';
+import {registerState,till} from './timing3.js?v=20261229-cast10';
+import {counterView,createCounter} from './counter3.js?v=20261229-cast10';
+import {createCrowd} from './crowd3.js?v=20261229-cast10';
+import {createDelivery} from './delivery3.js?v=20261229-cast10';
+import {articulate,cratePose} from './people3.js?v=20261229-cast10';
 import {PerspectiveCamera,Vector3} from './lib/three.core.min.js';
-import {shelfProducts} from './shelf3.js?v=20261229-rust1';
-import {marketSteps} from './market3.js?v=20261229-rust1';
-import {renderer} from './render3.js?v=20261229-rust1';
-import {startNavigation,booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-rust1';
-import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-rust1';
+import {shelfProducts} from './shelf3.js?v=20261229-cast10';
+import {marketSteps} from './market3.js?v=20261229-cast10';
+import {renderer} from './render3.js?v=20261229-cast10';
+import {startNavigation,booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-cast10';
+import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-cast10';
 import {ico} from './kit.js?v=20261212-2';
 
 const pi=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -402,7 +402,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       if(delivery.current||!scene)return;
       const old=watch.current;
       if(old&&action==='watch'){watch.set(null);dirty=true;return}
-      const selected=subject(watch.portrait?allCustomers():crowd.customers,old);
+      const selected=subject(allCustomers(),old);
       if(!selected)return message('Đang chờ khách mới từ cửa trước.');
       stop();setOverview(false);watch.set(selected,watch.portrait);dirty=true;return;
     }
@@ -712,7 +712,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       camera.lookAt(0,0,2.4);
     }
     if(angles.current){if(camera.view?.enabled)camera.clearViewOffset();angles.frame(camera,time)}
-    if(watch.current){if(camera.view?.enabled)camera.clearViewOffset();watch.frame(camera,time)}
+    if(watch.current){if(camera.view?.enabled)camera.clearViewOffset();watch.frame(camera,time,scene)}
     camera.updateMatrixWorld();
     const eye=camera.position;
     scene.tv.node.visible=!aerial&&(!!angles.current||!!watch.current||!tvObstructs(eye,player));
@@ -876,9 +876,11 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     camera.updateProjectionMatrix();
     const sharp=quality==='ultra',lite=quality==='low';
     const density=window.devicePixelRatio||1;
-    const pixelBudget=ren.gpu?Math.min(presets[quality].pixels,mobile?950000:Infinity):
+    // Supersample just the close portrait on phones. Keep walking at the selected preset.
+    const portrait=mobile&&ren.gpu&&lite&&!safeStart&&watch.closeUp;
+    const pixelBudget=portrait?480000:ren.gpu?Math.min(presets[quality].pixels,mobile?950000:Infinity):
       mobile?(high?270000:175000):high?(sharp?1950000:lite?490000:925000):(sharp?975000:lite?280000:525000);
-    const ratio=ren.gpu?Math.min(presets[quality].dpr,Math.max(lite?1:sharp?1.5:1.2,density)):
+    const ratio=portrait?Math.min(1.6,Math.max(1,density)):ren.gpu?Math.min(presets[quality].dpr,Math.max(lite?1:sharp?1.5:1.2,density)):
       high?(sharp?2.35:lite?1.2:1.9):(sharp?1.32:1);
     const motionScale=watch.current?Math.max(scale,ren.gpu?.69:watch.rate<1?1:.85):scale;
     const dpr=Math.min(ratio,2,Math.sqrt(pixelBudget/(w*h)))*(quality==='auto'&&!high?motionScale:1);
@@ -932,7 +934,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       crowd.step(part,player,shown?.size?(locked?new Set([...locked,...shown]):shown):locked);
       scene.outside.update(part,player,crowd.customers,staff());
     }
-    if(watch.current&&!watch.current.visible)watch.set(subject(watch.portrait?allCustomers():crowd.customers,watch.current),watch.portrait);
+    if(watch.current&&!watch.current.visible)watch.set(subject(allCustomers(),watch.current),watch.portrait);
     counter.refresh();
     const working=Number(serving());
     reach+=(working-reach)*ease(9.5,dt);

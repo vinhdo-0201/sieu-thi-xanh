@@ -1,8 +1,8 @@
-import {cast} from './cast3.js?v=20261229-rust1';
-import {fieldGeometry,fitProfile} from './squad3.js?v=20261229-rust1';
+import {cast} from './cast3.js?v=20261229-cast10';
+import {fieldGeometry,fitProfile} from './squad3.js?v=20261229-cast10';
 import {CanvasTexture,MeshStandardMaterial,SRGBColorSpace,RepeatWrapping,
   LinearMipmapLinearFilter} from './lib/three.core.min.js';
-import {mobile,image,group,box,tube,hoop,half} from './mesh3.js?v=20261229-rust1';
+import {mobile,image,group,box,tube,hoop,half} from './mesh3.js?v=20261229-cast10';
 
 const gold='#ffcc54',navy='#191e2b',cream='#fff6de';
 const face='px "DejaVu Sans",Arial,sans-serif';
@@ -60,17 +60,20 @@ function motif(c,k,back){
 }
 // A separate streetwear palette keeps the club shirts exclusive to players.
 export function outfitFor(p){
-  return {id:p.id,style:'street',casual:true,name:p.name,role:p.role,accent:p.accent,reference:p.reference,inkStyle:p.ink,
+  return {id:p.id,variant:p.variant,style:'street',casual:true,name:p.name,role:p.role,accent:p.accent,reference:p.reference,inkStyle:p.ink,
     red:p.shirt,pants:p.pants,trim:p.gold,ink:'#fff1ca'};
 }
 // Place each seam in garment coordinates. The prints follow the bending
 // chest and the sleeve, including the cuffs, rather than the camera.
 function referencePrint(c,k,back){
   const {accent,trim}=k;
+  c.lineJoin='round';c.lineCap='round';
   if(accent==='chevron'){
     c.fillStyle=trim;c.beginPath();c.moveTo(-260,149);c.lineTo(0,240);c.lineTo(260,149);
     c.lineTo(260,272);c.lineTo(0,350);c.lineTo(-260,272);c.fill();
+    for(const y of [153,271])stroke(c,'#ffe193',3,[[-256,y],[0,y+83],[256,y]]);
     c.fillStyle='#172942';c.fillRect(-256,533,512,90);
+    for(let i=-253;i<256;i+=8)stroke(c,'#091323',2,[[i,532],[i,613]]);
     if(!back){
       c.save();c.beginPath();c.moveTo(-73,34);c.lineTo(72,34);c.lineTo(39,591);c.lineTo(-47,591);c.clip();
       c.fillStyle=cream;c.fillRect(-77,0,156,616);
@@ -78,13 +81,23 @@ function referencePrint(c,k,back){
         c.fillStyle=color;c.fillRect(-77,y,156,h);
       }
       c.restore();
-      for(const s of [-1,1])stroke(c,'#707883',6,[[s*77,30],[s*48,600]]);
+      for(const s of [-1,1]){
+        stroke(c,'#071122',14,[[s*77,30],[s*48,600]]);
+        stroke(c,'#a3a9ad',4,[[s*74,30],[s*45,600]]);
+        for(let y=75;y<570;y+=9)c.fillRect(s*(75-.05*y)-3,y,6,3);
+      }
     }
   }else if(accent==='zip'){
     if(!back){
       stroke(c,'#bc2924',28,[[2,22],[2,620]]);
       stroke(c,trim,14,[[0,22],[0,620]]);
+      for(let y=76;y<588;y+=9)stroke(c,'#a68f79',2,[[y%2?-6:6,y],[0,y+1]]);
       stroke(c,'#ffc951',8,[[1,82],[1,143]]);
+      for(const s of [-1,1]){
+        stroke(c,'#af2021',4,[[s*68,44],[s*132,103],[s*220,126]]);
+        stroke(c,'#ff8265',2,[[s*68,47],[s*132,106],[s*220,129]]);
+        stroke(c,'#ff8265',3,[[s*173,390],[s*98,484]]);
+      }
       for(const s of [-1,1])stroke(c,'#ab241e',6,[[s*178,384],[s*98,482]]);
     }
     c.fillStyle='#cc2922';c.fillRect(-256,550,512,42);
@@ -94,6 +107,8 @@ function referencePrint(c,k,back){
       if(!back){
         stroke(c,'#756453',4,[[s*49,241],[s*173,241],[s*173,335],[s*112,364],[s*49,335],[s*49,241]]);
         stroke(c,'#ab9a86',7,[[s*51,249],[s*114,278],[s*172,249]]);
+        stroke(c,'#fffdf6',4,[[s*51,245],[s*114,273],[s*172,245]]);
+        for(let y=277;y<337;y+=8)stroke(c,'#b7aa99',2,[[s*56,y],[s*56,y+4]]);
         c.fillStyle=trim;c.beginPath();c.arc(s*113,266,7,0,tau);c.fill();
         stroke(c,trim,4,[[s*53,40],[s*85,131],[s*63,160],[s*14,89]]);
       }
@@ -108,6 +123,10 @@ function referencePrint(c,k,back){
       const dark=i>30;
       stroke(c,dark?'#18233540':i%3?'#753822aa':'#ee7d2fbc',10+i%23,
         [[x-29,y],[x-41,y+42],[x-5,y+79],[x-71,y+163]]);
+    }
+    for(let j=0;j<47;j++){
+      const x=(back?-1:1)*(68+Math.sin(j*1.367)*96+j*2.2),y=29+(j*43)%159;
+      stroke(c,j%2?'#1d283591':'#ffa442ba',3+j%6,[[x-5,y],[x-13,y+22],[x-52,y+61],[x-71,y+97]]);
     }
     if(!back){
       // The dark animal print and amber eye below the orange shoulder.
@@ -128,7 +147,23 @@ function referencePrint(c,k,back){
       stroke(c,navy,5,[[s*131,242],[0,327],[-s*131,242]]);
     }
   }
-  // The eagle look uses a solid black tee with a separate 3D pendant.
+  if(accent==='eagle'&&!back){
+    stroke(c,'#09090e',16,[[-86,51],[-57,91],[0,117],[57,91],[86,51]]);
+    stroke(c,'#39383c',3,[[-86,53],[-57,94],[0,121],[57,94],[86,53]]);
+  }
+  // Broad folds follow the body; the shoulder and bottom hems stay crisp.
+  const light=c.createLinearGradient(-256,0,256,0);
+  for(const [at,shade] of [[0,'#08061947'],[.31,'#ffffff0b'],[.58,'#ffffff01'],[1,'#120c1b4d']])light.addColorStop(at,shade);
+  c.fillStyle=light;c.fillRect(-256,0,512,664);
+  for(const s of [-1,1]){
+    for(let j=0;j<4;j++){
+      const y=311+j*64;
+      stroke(c,'#10112416',10,[[s*233,y],[s*159,y+27],[s*72,y+41]]);
+      stroke(c,'#ffffff10',5,[[s*233,y+8],[s*159,y+33],[s*72,y+45]]);
+    }
+    stroke(c,'#090a1524',4,[[s*54,61],[s*165,93],[s*224,133]]);
+  }
+  for(const y of [566,573])stroke(c,'#08031240',2,[[-256,y],[0,y+6],[256,y]]);
 }
 function streetPrint(c,k){
   c.fillStyle=k.red;c.fillRect(0,0,1024,1024);
@@ -158,9 +193,58 @@ function streetPrint(c,k){
   }
 }
 const tau=Math.PI*2;
+function sleevePrint(c,colour){
+  // One continuous panel between the sleeve and the watch. Clouds, foliage
+  // and flowers share the shirt atlas on both meshes.
+  c.fillStyle=colour?'#be9b77':'#977663';c.fillRect(477,758,370,235);
+  const outline=colour?'#35463f':'#393433';
+  for(let row=0;row<4;row++)for(let col=0;col<8;col++){
+    const x=472+col*55+(row%2)*25,y=782+row*61+14*Math.sin(col*1.69);
+    for(const [r,w,ink] of [[43,17,outline],[38,5,colour?'#72947c':'#a18a77'],[31,5,outline],[22,6,colour?'#335e59':'#58483e']]){
+      c.strokeStyle=ink;c.lineWidth=w;c.beginPath();c.arc(x,y,r,2.72,6.48);c.stroke();
+    }
+  }
+  for(let i=0;i<10;i++){
+    c.save();c.translate(482+i*41,823+51*(i%3));c.rotate(.73*Math.cos(i*4));
+    c.beginPath();c.moveTo(0,41);c.quadraticCurveTo(-36,-6,11,-58);c.quadraticCurveTo(21,1,0,41);
+    c.fillStyle=colour?(i%2?'#56816c':'#77905b'):'#695b4d';c.fill();
+    c.strokeStyle=outline;c.lineWidth=3;c.stroke();
+    stroke(c,colour?'#dfbb71':'#b29b7c',2,[[0,35],[-4,-7],[9,-52]]);
+    for(let j=0;j<5;j++)stroke(c,outline,1.7,[[-10,18-9*j],[-2,12-9*j],[9,4-9*j]]);
+    c.restore();
+  }
+  for(const [x,y,size] of [[501,800,.82],[562,915,1.11],[632,816,.94],[713,897,.97],[794,790,1],[812,965,.81]]){
+    c.save();c.translate(x,y);c.scale(size,size);c.rotate(x*.63);
+    for(let j=0;j<2;j++){
+      c.scale(j?.62:1,j?.62:1);c.rotate(.36);
+      for(let i=0;i<6;i++){
+        c.rotate(tau/6);c.beginPath();c.moveTo(0,0);
+        c.bezierCurveTo(-14,-7,-28,-46,-6,-41);
+        c.quadraticCurveTo(17,-49,17,-31);c.quadraticCurveTo(15,-9,0,0);
+        c.fillStyle=colour?(j?'#d87049':i%2?'#b94d3b':'#a74436'):j?'#846e5b':'#4d4440';
+        c.fill();c.strokeStyle=outline;c.lineWidth=2.5;c.stroke();
+        stroke(c,colour?'#f1a66a':'#b09d8e',1.8,[[-8,-29],[1,-21],[3,-10]]);
+      }
+    }
+    c.fillStyle=colour?'#ffcc64':'#c89b71';c.beginPath();c.arc(0,0,10,0,tau);c.fill();c.restore();
+  }
+}
+
 function details(c,k){
   // Fixed atlas regions for the shorts, armband, wraparound ink and swatch.
   c.fillStyle=whiteInk;c.fillRect(0,750,1024,274);
+  if(k.accent==='ember'){
+    // Continue the amber print along the left arm on the unused shorts panel.
+    c.save();c.beginPath();c.rect(0,750,244,256);c.clip();
+    c.fillStyle='#542e26';c.fillRect(0,750,244,256);
+    for(let i=0;i<73;i++){
+      const x=i*37%237,y=704+(i*57)%303;
+      c.beginPath();c.moveTo(x-44,y+52);c.quadraticCurveTo(x+12,y+19,x+23,y-53);
+      c.strokeStyle=['#130f18b0','#b3541fa1','#fe9a447a','#272634c4'][i%4];
+      c.lineWidth=3+(i*7)%15;c.stroke();
+    }
+    c.restore();
+  }
   if(!k.casual){
     c.fillStyle=k.pants;c.fillRect(0,750,244,244);
     c.textAlign='center';c.fillStyle=k.captain||k.style==='treble'?navy:k.ink;
@@ -173,30 +257,13 @@ function details(c,k){
   }
   c.save();c.beginPath();c.rect(484,765,355,220);c.clip();
   if(k.inkStyle){
-    const colour=k.inkStyle==='colour';
-    c.fillStyle=colour?'#c4b497':'#bba797';c.fillRect(477,758,370,235);
-    for(let j=0;j<3;j++)for(let i=0;i<11;i++){
-      const x=467+i*39+(j%2)*16,y=810+j*71;
-      for(const r of [36,29,24,16]){
-        c.strokeStyle=r===29?(colour?'#427772':'#5a5048'):'#353841';c.lineWidth=r===29?9:3;
-        c.beginPath();c.arc(x,y+17*Math.sin(i),r,3.4,6.6);c.stroke();
-      }
-    }
-    for(const [x,y] of [[554,808],[722,904],[820,776],[479,978]]){
-      c.save();c.translate(x,y);
-      for(let i=0;i<8;i++){
-        c.rotate(tau/8);c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(25,-23,0,-44);
-        c.quadraticCurveTo(-21,-26,0,0);c.fillStyle=colour?(i%2?'#d4573a':'#b04332'):'#4f4644';
-        c.fill();c.strokeStyle='#473839';c.lineWidth=3;c.stroke();
-      }
-      c.fillStyle=colour?'#edb658':'#a88261';c.beginPath();c.arc(0,0,9,0,tau);c.fill();c.restore();
-    }
+    sleevePrint(c,k.inkStyle==='colour');
     c.restore();return;
   }
   for(let n=0;n<6;n++){
     const x=480+n*72;
     for(let i=0;i<3;i++){
-      c.beginPath();c.arc(x+i*3,859+Math.sin(n*1.4+k.id)*19,47+i*7,.2,5.9);
+      c.beginPath();c.arc(x+i*3,859+Math.sin(n*1.4+(k.variant??k.id))*19,47+i*7,.2,5.9);
       c.strokeStyle='#434752';c.lineWidth=i===1?7:3;c.stroke();
     }
     stroke(c,'#252b39',7,[[x-56,790],[x,824],[x+38,919],[x+100,946]]);
@@ -230,6 +297,8 @@ function numberSeven(c,k,back){
 }
 
 export function jerseyCanvas(k,size=1024){
+  const detailed=mobile&&k.casual&&k.reference;
+  if(detailed)size=Math.min(size,512);
   return image(size,size,c=>{
     c.scale(size/1024,size/1024);
     if(k.casual){streetPrint(c,k);details(c,k);return}
@@ -297,7 +366,7 @@ export function jerseyCanvas(k,size=1024){
     details(c,k);
     c.fillStyle='#ffffee19';
     if(!mobile)for(let y=0;y<1024;y+=5)for(let x=(y%2)*2;x<1024;x+=5)c.fillRect(x,y,1,2);
-  });
+  },detailed);
 }
 
 // In the +Z-facing bind pose an observer sees the wearer's left at +X.

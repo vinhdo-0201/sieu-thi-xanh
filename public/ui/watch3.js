@@ -21,7 +21,7 @@ export function watchView(){
     <button class="follow-customer" data-tour="watch" title="Theo dõi khách (K)">${ico('eye',18)} Theo dõi khách</button>
     <div class="watch-controls" hidden>
       <div class="watch-summary"><small></small><b></b><span></span></div>
-      <button data-tour="zoom-guest" hidden title="Xem toàn thân hoặc cận cảnh">Toàn thân</button>
+      <button data-tour="zoom-guest" hidden title="Đổi độ gần của máy quay">Toàn thân</button>
       <button data-tour="reverse" hidden title="Đổi góc trước hoặc sau">Mặt sau</button>
       <button data-tour="next" aria-label="Khách tiếp theo" title="Khách tiếp theo">${ico('users',19)}</button>
       <button data-tour="return" aria-label="Trở về nhân vật" title="Trở về nhân vật (Esc)">${ico('close',19)}</button>
@@ -68,9 +68,9 @@ export function createWatch(surface){
   }
   const flip=bar.querySelector('[data-tour=reverse]');
   const zoom=bar.querySelector('[data-tour=zoom-guest]');
-  let portrait=false,front=true,full=false,orbit=0;
+  let portrait=false,front=true,full=false,faceOnly=false,orbit=0;
   function set(c,closeUp=false){
-    portrait=!!c&&closeUp;front=true;full=false;
+    portrait=!!c&&closeUp;front=true;full=faceOnly=false;
     flip.hidden=zoom.hidden=!portrait;
     flip.textContent='Mặt sau';zoom.textContent='Toàn thân';
     if(c&&!chosen)beforeWatch=rate;
@@ -78,7 +78,11 @@ export function createWatch(surface){
     chosen=c;last=-1;
     bar.hidden=!c;surface.classList.toggle('watching',!!c);
   }
-  function frame(cam,t){
+  function hasPortrait(){
+    return portrait&&!!cast[chosen.id]?.contour;
+  }
+  const axis=new Vector3();
+  function frame(cam,t,scene){
     const c=chosen;
     const dt=t-last,cut=last<0||dt>.5;
     const shelf=c.stage==='browse'||c.stage==='align',pay=c.stage==='pay';
@@ -89,12 +93,25 @@ export function createWatch(surface){
     const place=(v,x,y,z)=>v.set(c.x+x*co+z*si,y,c.z+z*co-x*si);
     if(portrait){
       // Orbit around the customer, never through them at a sudden U-turn.
-      const size=cast[c.id]?.size||1;
-      const yaw=c.face+(front?0:Math.PI)+(front?(c.stage==='push'?.46:.13):-.13);
+      const size=cast[c.id]?.size||1,tight=!full&&hasPortrait();
+      const actor=faceOnly&&scene&&(scene.people.find(a=>a.street?.id===c.id)||
+        scene.aisles.people.find(a=>a.street?.id===c.id));
+      if(actor){
+        // Use the animated joint instead of an assumed height. The head
+        // moves forward and down when the shopper bends to pick up an item.
+        actor.head.localToWorld(target.set(0,.005,.027));
+        actor.head.getWorldDirection(axis);
+      }
+      const bearing=actor?Math.atan2(axis.x,axis.z):c.face;
+      const yaw=bearing+(front?0:Math.PI)+(tight?(front?.08:-.09):front?(c.stage==='push'?.46:.13):-.13);
       orbit=cut?yaw:orbit+angleDelta(orbit,yaw)*ease(9,dt);
-      const distance=(full?2.77:1.24)*size*Math.max(1,Math.min(1.36,.59/cam.aspect));
-      cameraGoal.set(c.x+Math.sin(orbit)*distance,(full?1.22:1.53)*size,c.z+Math.cos(orbit)*distance);
-      target.set(c.x,(full?.70:1.294)*size,c.z);
+      // Leave room for the cap, necklace and the controls below the portrait.
+      const distance=faceOnly?size*Math.max(cam.aspect<1.1?.59:.69,.30/cam.aspect):
+        tight?size*(cam.aspect<1.1?1.01:1.17):
+        (full?2.77:1.24)*size*Math.max(1,Math.min(1.36,.59/cam.aspect));
+      if(!actor)target.set(c.x,(full?.70:faceOnly?1.59:tight?(cam.aspect<1.1?1.36:1.322):1.294)*size,c.z);
+      const height=faceOnly?target.y+(actor&&front?axis.y*.45*distance:0):(full?1.22:1.53)*size;
+      cameraGoal.set(target.x+Math.sin(orbit)*distance,height,target.z+Math.cos(orbit)*distance);
     }else if(pay){
       cameraGoal.set(-1.83*scale,2.044,checkout.z+1.229+.12*scale);
       target.set(0,1.164,checkout.z+.552);
@@ -131,8 +148,14 @@ export function createWatch(surface){
       for(const a of group)if(a.street?.id!==c.id&&blocks(a.body.position))a.body.visible=false;
     if(blocks(player))scene.player.body.visible=scene.seller.body.visible=scene.shadow.visible=false;
   }
-  return {get portrait(){return portrait},
-    zoom(){full=!full;zoom.textContent=full?'Cận cảnh':'Toàn thân';last=-1},
+  return {get portrait(){return portrait},get closeUp(){return !full&&hasPortrait()},
+    zoom(){
+      // The six detailed looks add a face view to the bust / full-body cycle.
+      const nextFace=full&&hasPortrait();
+      full=!full&&!faceOnly;faceOnly=nextFace;
+      zoom.textContent=faceOnly?'Nửa thân':full?(hasPortrait()?'Xem mặt':'Cận cảnh'):'Toàn thân';
+      last=-1;
+    },
     reverse(){front=!front;flip.textContent=front?'Mặt sau':'Mặt trước';last=-1},
     get current(){return chosen},get rate(){return rate},setRate,set,frame,cutaway};
 }

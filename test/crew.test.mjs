@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from '../public/ui/lib/GLTFLoader.js';
 import {clone} from '../public/ui/lib/SkeletonUtils.js';
-import {Vector3,PerspectiveCamera} from '../public/ui/lib/three.core.min.js';
+import {Group,Vector3,PerspectiveCamera} from '../public/ui/lib/three.core.min.js';
 import {roles,disposeModels} from '../public/ui/assetLoader3.js';
 import {makeRig} from '../public/ui/characterSystem3.js';
 import {person,articulate,pushHandle} from '../public/ui/people3.js';
@@ -14,12 +14,15 @@ import {subject,createWatch} from '../public/ui/watch3.js';
 import {views} from '../public/ui/views3.js';
 import {visitors} from '../public/ui/plan3.js';
 
-test('Đủ 20 khách, 7 mẫu từ tư liệu, 1 áo Ronaldo số 7 và 4 xe đẩy',()=>{
-  assert.equal(cast.length,20);
+test('Đủ 10 khách, 7 mẫu từ tư liệu, 1 áo Ronaldo số 7 và 3 xe đẩy',()=>{
+  assert.equal(cast.length,10);
+  assert.deepEqual(cast.filter(p=>!p.athletic).map(p=>p.name),
+    ['Phú Lê','Khá Bảnh','Áo Đỏ','Mũ Trắng','Khói Cam','Kính Đen']);
+  assert.deepEqual(cast.filter(p=>p.athletic).map(p=>kitFor(p.id).number).sort((a,b)=>a-b),[7,8,10,18]);
   assert.deepEqual(views.filter(v=>!v.radius).map(v=>v.id),['cast']);
   assert.equal(walkingCast.length,visitors.length);
-  assert.equal(cartCast.length,4);
-  assert.equal(new Set(cast.map(p=>p.name)).size,20);
+  assert.equal(cartCast.length,3);
+  assert.equal(new Set(cast.map(p=>p.name)).size,10);
   assert.equal(cast.filter(p=>p.reference).length,7);
   assert.equal(cast.filter(p=>kitFor(p.id)?.number===7).length,1);
   assert.equal(captain.name,'Cristiano Ronaldo');
@@ -31,14 +34,14 @@ test('Đủ 20 khách, 7 mẫu từ tư liệu, 1 áo Ronaldo số 7 và 4 xe đ
   }
 });
 
-test('Bốn áo MU chỉ ghi số, Ronaldo giữ tên, 15 khách còn lại mặc đồ thường',t=>{
+test('Ba áo MU chỉ ghi số, Ronaldo giữ tên, 6 khách còn lại mặc đồ thường',t=>{
   const printed=[];
   const log=value=>printed.push(String(value));
   const ctx=new Proxy({fillText:log,strokeText:log,createLinearGradient:()=>({addColorStop(){}})},
     {get:(o,k)=>o[k]??(()=>{})});
   globalThis.document={createElement:()=>({getContext:()=>ctx})};
   t.after(()=>delete globalThis.document);
-  assert.equal(cast.filter(p=>!p.athletic).length,15);
+  assert.equal(cast.filter(p=>!p.athletic).length,6);
   for(const p of cast){
     const k=kitFor(p.id);
     printed.length=0;
@@ -58,7 +61,7 @@ test('Bốn áo MU chỉ ghi số, Ronaldo giữ tên, 15 khách còn lại mặ
   }
 });
 
-test('Thử 20 bộ trang phục trên khung thật, giữ bản gốc, đủ khớp sau khi bước và đẩy xe',async t=>{
+test('Thử 10 bộ trang phục trên khung thật, giữ bản gốc, đủ khớp sau khi bước và đẩy xe',async t=>{
   const ctx=new Proxy({createLinearGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]??(()=>{})});
   globalThis.document={createElement:()=>({getContext:()=>ctx})};
   globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
@@ -79,6 +82,17 @@ test('Thử 20 bộ trang phục trên khung thật, giữ bản gốc, đủ kh
     if(a.pushing)pushHandle(a);
     const rig=makeRig(a,copy,animations);
     assert.ok(rig.uniform&&a.jersey&&a.headGear.accessory);
+    if(p.accent==='eagle')assert.ok(a.core.getObjectByName('Eagle'));
+    if(['eagle','western','aviator'].includes(p.accent))assert.ok(a.arms[1].elbow.getObjectByName('Watch'));
+    if(p.accent==='aviator'){
+      const lenses=a.headGear.getObjectsByProperty('name','Sunglass');
+      assert.equal(lenses.length,2);
+      // Front faces must survive backface culling when looking at the wearer.
+      for(const lens of lenses){
+        const {normal}=lens.geo.attributes;
+        assert.ok(normal.getZ(32)>.9);
+      }
+    }
     const head=copy.getObjectByName('Body');
     for(const part of ['position','normal','color'])assert.ok(head.geometry.attributes[part].array.every(Number.isFinite));
     assert.notEqual(head.geometry,scene.getObjectByName('Body').geometry);
@@ -125,7 +139,7 @@ test('Thử 20 bộ trang phục trên khung thật, giữ bản gốc, đủ kh
   }
 });
 
-test('Máy quay chọn cả 20 khách, đổi hướng và giữ đầu cùng chân trong khung toàn thân',()=>{
+test('Máy quay chọn cả 10 khách, đổi hướng và giữ đầu cùng chân trong khung toàn thân',()=>{
   const bar={firstElementChild:{children:[{},{},{}]},querySelector:()=>({})};
   const view=createWatch({classList:{toggle(){}},querySelector:()=>bar});
   const guests=cast.map(p=>({id:p.id,face:p.id,x:.3,z:1.2,stage:cartCast.includes(p)?'push':'enter',visible:true,items:[]}));
@@ -147,5 +161,40 @@ test('Máy quay chọn cả 20 khách, đổi hướng và giữ đầu cùng ch
         }
       }
     }
+  }
+});
+
+test('Góc xem mặt bám đầu khi cúi xuống, đổi bên và trả về nửa thân cho đúng sáu khách',()=>{
+  const zoom={},bar={firstElementChild:{children:[{},{},{}]},querySelector:s=>s.includes('zoom-guest')?zoom:{}};
+  const view=createWatch({classList:{toggle(){}},querySelector:()=>bar});
+  for(const p of cast){
+    const c={id:p.id,x:0,z:0,face:0,stage:cartCast.includes(p)?'push':'enter',items:[]};
+    view.set(c,true);
+    assert.equal(view.closeUp,!p.athletic);
+    view.zoom();
+    assert.equal(view.closeUp,false);
+    assert.equal(zoom.textContent,p.athletic?'Cận cảnh':'Xem mặt');
+    view.zoom();
+    if(p.athletic){assert.equal(zoom.textContent,'Toàn thân');continue}
+    assert.equal(zoom.textContent,'Nửa thân');
+    const head=new Group(),actor={head,street:p};
+    const scene={people:[],aisles:{people:[]}};
+    (c.stage==='push'?scene.aisles:scene).people.push(actor);
+    head.position.set(.081,1.46,.168);head.rotation.set(.34,.14,0);
+    for(const ratio of [.48,1.6]){
+      const cam=new PerspectiveCamera(ratio<1.1?59:50,ratio,.085,80);
+      for(const t of [1,2]){
+        view.frame(cam,t,scene);cam.updateMatrixWorld(true);
+        const eye=head.localToWorld(new Vector3(0,0,.08)).project(cam);
+        assert.ok(Math.abs(eye.x)<.25&&Math.abs(eye.y)<.25,p.name);
+        for(const h of [-.135,.17]){
+          const edge=head.localToWorld(new Vector3(0,h,0)).project(cam);
+          assert.ok(Math.abs(edge.y)<.73);
+        }
+        view.reverse();
+      }
+    }
+    view.zoom();
+    assert.equal(zoom.textContent,'Toàn thân');
   }
 });

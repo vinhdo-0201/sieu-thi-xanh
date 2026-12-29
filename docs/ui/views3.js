@@ -1,7 +1,8 @@
+import {cast} from './cast3.js?v=20261229-cast10';
 import {Vector3} from './lib/three.core.min.js';
-import {booths,frontZ,backZ,local} from './plan3.js?v=20261229-rust1';
-import {tvFacing} from './media3.js?v=20261229-rust1';
-import {ease} from './motion3.js?v=20261229-rust1';
+import {booths,frontZ,backZ,local} from './plan3.js?v=20261229-cast10';
+import {tvFacing} from './media3.js?v=20261229-cast10';
+import {ease} from './motion3.js?v=20261229-cast10';
 
 const atBooth=(id,label,radius,tilt,offset)=>{
   const b=booths.find(s=>s.id===id);
@@ -16,7 +17,7 @@ export const views=[
   atBooth('fish','Tủ mát',4.72,.164,.37),
   atBooth('pay','Quầy thu ngân',4.22,.15,-.32),
   {id:'tv',label:'Xem TV',tilt:-.06,radius:3.76,span:.49},
-  {id:'cast',label:'20 khách 3D'}
+  {id:'cast',label:cast.length+' khách 3D'}
 ];
 export const times=['Ban ngày','Chiều vàng','Buổi tối'];
 const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));

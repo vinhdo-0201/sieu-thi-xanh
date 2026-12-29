@@ -191,10 +191,10 @@ function hair(g,woman,style,c){
 }
 // Spherical lids rotate over a full-size eyeball. Both left/right lids
 // share their horizontal hinge, so a blink costs just two draw packets.
-function eyelid(parent,x,r,upper,color){
+function eyelid(parent,x,r,upper,color,opening=1){
   const points=[],faces=[],rim=[],n=18;
   for(let j=0;j<=5;j++)for(let i=0;i<=n;i++){
-    const u=(i/n-.5)*2.66,edge=(upper?.375:-.28)*Math.cos(u);
+    const u=(i/n-.5)*2.66,edge=(upper?.375:-.28)*opening*Math.cos(u);
     const v=edge+(upper?1:-1)*j*.21,rad=r*1.032;
     const p=[x+rad*Math.sin(u),rad*Math.cos(u)*Math.sin(v),rad*Math.cos(u)*Math.cos(v)];
     if(!j)rim.push([p[0],p[1],p[2]+.00035]);
@@ -224,7 +224,7 @@ function iris(g,r){
 }
 function portrait(h,woman,hairColor,style,employee,tone,street){
   const name=woman?'woman':'man',info=parts[name];
-  const face=asset(name);
+  const face=asset(name),detail=street?.contour;
   shape(h,street?.reference?sculptFace(face.clone(),street,true):face,0,0,0,1,1,1,tone);
   const eyes=[],lid=group(h,0,-.00065,.0738,0,true),lower=group(h,0,-.00065,.0738,0,true);
   lid.noShadow=lower.noShadow=true;
@@ -234,17 +234,28 @@ function portrait(h,woman,hairColor,style,employee,tone,street){
     const r=woman?.01575:.0169;
     ball(ey,0,0,0,r,r*.966,r,'#ede2d3',20).finish='eye';
     iris(ey,r);
-    const glint=ball(ey,-.002,.0022,r*1.019,.001,.00087,.00045,'#fffbe7',8);glint.unlit=true;
+    const glint=ball(ey,-.002,.0022,r*1.019,detail?.00125:.001,detail?.00114:.00087,.00045,'#fffbe7',8);
+    glint.unlit=true;
+    if(detail)ball(ey,.0028,-.0012,r*1.012,.00064,.00051,.00034,'#dec19b',6).unlit=true;
     ey.lid=lid;ey.lower=lower;ey.noShadow=true;
-    eyelid(lid,x,r,true,'#cd8d70');eyelid(lower,x,r,false,'#e3a789');
+    eyelid(lid,x,r,true,detail?shade(street.skin,-15):'#cd8d70',detail?.opening);
+    eyelid(lower,x,r,false,detail?street.skin:'#e3a789',detail?.opening);
     const brows=info.brow.map(([x,y,z])=>{
       if(!street?.reference)return [s*x,y,z];
       const t=(x-.013)/.04;
-      const lift=street.inner*(1-t)+street.outer*t;
+      const lift=street.inner*(1-t)+street.outer*t+(detail?.arch||0)*Math.sin(t*PI);
       return [s*x,.015+.58*(y-.015)+lift+.0007*s,z+street.brow+.0006];
     });
-    stroke(h,brows,woman?.00124:street?.captain?.0028:.0018,shade(hairColor,16),15);
-    for(let i=0;i<(mobile?1:4);i++){
+    if(detail){
+      // Taper each end of the brow. Anchoring its ridge to the scan keeps
+      // the silhouette continuous when the customer looks down or sideways.
+      surface(h,brows.length,6,(j,a)=>{
+        const [x,y,z]=brows[j],t=j/(brows.length-1);
+        const width=detail.thickness*(.15+.71*Math.sin(PI*(t*.88+.12))**.64);
+        return [x,y+width*Math.cos(a),z+.0008-s*width*.55*Math.sin(a)];
+      },shade(hairColor,19)).finish='hair';
+    }else stroke(h,brows,woman?.00124:street?.captain?.0028:.0018,shade(hairColor,16),15);
+    for(let i=0;i<(mobile?(detail?2:1):4);i++){
       const hairs=brows.slice(i%2,11-i).map(([x,y,z],j)=>[x+i*s*.00037,y+.00066*i+.0004*Math.sin(j*.58),z+.00034*i]);
       stroke(h,hairs,.00081,shade(hairColor,8+i*5),10,4);
     }
@@ -444,28 +455,44 @@ export function person(parent,x,z,angle,opt){
     if(street){
       const fabric=street.accent==='ember'&&s>0?'#874726':shirt;
       const long=street.longSleeve;
-      cut(arm,[[.049,.009,.009],[.04,.046,.053],[.021,.064,.075],[-.047,.07,.08],
+      const ink=street.ink&&street.reference;
+      const sleeve=cut(arm,[[.049,.009,.009],[.04,.046,.053],[.021,.064,.075],[-.047,.07,.08],
         [-.127,.065,.075],[-.155,.066,.072],[-.162,.056,.057]],fabric,.022);
       if((kit&&!long)||street.accent==='chevron'||street.accent==='western')
         cut(arm,[[-.126,.069,.078],[-.153,.068,.076]],fabric===shirt&&kit?kit.trim:street.gold);
       if(street.captain)ball(arm,s*.067,-.082,0,.007,.037,.031,'#dddfdf',12);
       if(street.accent==='chevron')cut(arm,[[-.054,.072,.082],[-.13,.068,.08]],street.gold);
+      if(street.accent==='ember'&&s>0){
+        sleeve.tint='#ffffff';sleeve.pic=torso.pic;
+        const {position:v,uv}=sleeve.geo.attributes;
+        for(let j=0;j<v.count;j++){
+          const f=Math.atan2(v.getX(j),v.getZ(j))/tau+.5;
+          uv.setXY(j,(6+232*f)/1024,1-(755+(.049-v.getY(j))*1140)/1024);
+        }
+      }
       const rim=long?fabric:skin;
       const upper=cut(arm,[[-.147,.056,.06],[-.184,.055,.063],[-.228,.052,.057],[-.284,.048,.052]],rim,.009);
-      ball(elbow,0,0,0,.049,.045,.052,rim,10);
+      const joint=ball(elbow,0,0,0,.049,.045,.052,rim,10);
       const lower=cut(elbow,[[.005,.047,.052],[-.069,.049,.054],[-.124,.044,.048],
         [-.183,.036,.041],[-.237,.03,.034],[-.267,.025,.03]],rim,.011);
       if(long)cut(elbow,[[-.202,.04,.044],[-.247,.035,.039]],street.captain&&s>0?cream:shade(fabric,-12));
-      else if(street.ink&&(street.reference||s===(street.id%3===0?-1:1))){
+      else if(street.ink&&(street.reference||s===((street.variant??street.id)%3===0?-1:1))){
         // Keep the same printed sleeve on the lightweight phone model.
-        for(const o of street.reference?[upper,lower]:[lower]){
+        // Separate back-seam triangles to avoid sampling across the entire
+        // atlas. The elbow uses its own copy of the shared sphere's UVs.
+        for(const o of ink?[upper,joint,lower]:[lower]){
+          if(ink)o.geo=o.geo.toNonIndexed();
           const {position:v,uv}=o.geo.attributes;
           for(let i=0;i<v.count;i++){
-            const f=Math.atan2(v.getX(i),v.getZ(i))/tau+.5;
-            const h=(o===upper?-.147:.14)-v.getY(i);
+            const f=Math.atan2(s*v.getX(i),v.getZ(i))/tau+.5;
+            const h=(o===upper?-.147:.133)-v.getY(i)*(o===joint?.045:1);
             uv.setXY(i,(485+f*352)/1024,1-(767+Math.min(1,h/.41)*215)/1024);
           }
-          o.tint=street.reference?'#ffebd9':skin;o.pic=torso.pic;
+          if(ink)for(let i=0;i<v.count;i+=3){
+            const max=Math.max(uv.getX(i),uv.getX(i+1),uv.getX(i+2));
+            for(let j=i;j<i+3;j++)if(max-uv.getX(j)>.2)uv.setX(j,837/1024);
+          }
+          o.tint=ink?'#ffebd9':skin;o.pic=torso.pic;
         }
       }
     }else{

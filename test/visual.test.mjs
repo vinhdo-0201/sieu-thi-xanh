@@ -79,7 +79,7 @@ test('Trạng thái clip theo đúng đồng hồ giao dịch và không đổi 
 });
 
 test('Làn chờ không đi xuyên nhau, khách vẫn mua và rời quầy trong 5 phút',()=>{
-  assert.equal(visitors.length,16);
+  assert.equal(visitors.length,7);
   for(let i=0;i<visitors.length;i++){
     const p=queuePoint(i);assert.ok(open(p.x,p.z));
     if(i)assert.ok(Math.abs(p.z-queuePoint(i-1).z-queuePitch)<1e-6);

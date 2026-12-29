@@ -1,11 +1,11 @@
 // Separate shopping lists, baskets and a FIFO queue. Sales use the tab's practice store.
-import {kitFor} from './manutdKits3.js?v=20261229-rust1';
-import {booths,checkout,visitors,slide,open,frontZ,bounds} from './plan3.js?v=20261229-rust1';
-import {steer,queuePoint,clearance,route,playerSpace} from './navigation3.js?v=20261229-rust1';
-import {createWalker,angleDelta} from './motion3.js?v=20261229-rust1';
-import {pickupSpot} from './shelf3.js?v=20261229-rust1';
-import {take,till,paymentStart,registerState} from './timing3.js?v=20261229-rust1';
-import {seeded} from './mesh3.js?v=20261229-rust1';
+import {kitFor} from './manutdKits3.js?v=20261229-cast10';
+import {booths,checkout,visitors,slide,open,frontZ,bounds} from './plan3.js?v=20261229-cast10';
+import {steer,queuePoint,clearance,route,playerSpace} from './navigation3.js?v=20261229-cast10';
+import {createWalker,angleDelta} from './motion3.js?v=20261229-cast10';
+import {pickupSpot} from './shelf3.js?v=20261229-cast10';
+import {take,till,paymentStart,registerState} from './timing3.js?v=20261229-cast10';
+import {seeded} from './mesh3.js?v=20261229-cast10';
 const pi=Math.PI, distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const shelves=booths.filter(b=>b.category);
 const entrance={x:-.79,z:13.13},outward={x:.8,z:13.18};
@@ -76,7 +76,7 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
       c.route.push(candidates.splice(at,1)[0]);
     }
     // First trip only. One small purchase goes to the till early, while
-    // the fourth fan walks the window line before joining the inbound lane.
+    // the shopper with a sling bag walks the window line before joining the inbound lane.
     if(!c.last&&c.kit?.style==='away')c.route=c.route.slice(0,1);
     const stroll=!c.last&&c.kit?.accessory==='sling';
     c.last=true;

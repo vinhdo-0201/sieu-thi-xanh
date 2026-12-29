@@ -39,11 +39,11 @@ TV tự thử chuyển định dạng khi tệp gốc không hiện hình. Để
 
 Nhạc chỉ nghe được khi nhân vật ở trong siêu thị. Càng gần TV, âm lượng càng lớn. Nếu trình duyệt chưa cho phát tự động, chọn **TV & nhạc → Nhạc nền → Phát**.
 
-[Góc máy, 20 khách 3D, TV, MP3 và hướng dẫn cho quản trị viên](NANG-CAP-3D.md)
+[Góc máy, 10 khách 3D, TV, MP3 và hướng dẫn cho quản trị viên](NANG-CAP-3D.md)
 
-Chọn **Vào siêu thị** để đi qua cửa kính tự động. Nhấn **V** để nhìn từ trên cao và chọn điểm đến, hoặc nhấn **M** để mở danh sách các quầy. Mười sáu khách tự đi mua sắm, lấy hàng, xếp hàng ở máy tính tiền và mang túi ra cửa trước. Khi chạm dải gạch vàng ở mép đường, khách tự động biến mất. Khách mới đi vào từ làn bên kia. Người chơi dừng tại mép đường ở cả hai vai và có thể đi ngược vào.
+Chọn **Vào siêu thị** để đi qua cửa kính tự động. Nhấn **V** để nhìn từ trên cao và chọn điểm đến, hoặc nhấn **M** để mở danh sách các quầy. Bảy khách tự đi mua sắm, lấy hàng, xếp hàng ở máy tính tiền và mang túi ra cửa trước. Khi chạm dải gạch vàng ở mép đường, khách tự động biến mất. Họ quay lại từ làn bên kia. Người chơi dừng tại mép đường ở cả hai vai và có thể đi ngược vào.
 
-- **Góc nhìn → 20 khách 3D** mở danh sách 16 khách xách giỏ và 4 khách đẩy xe. Bấm **Toàn thân** hoặc **Mặt sau** để đổi góc máy.
+- **Góc nhìn → 10 khách 3D** mở danh sách 7 khách xách giỏ và 3 khách đẩy xe. Bấm **Toàn thân** hoặc **Mặt sau** để đổi góc máy. Sáu khách mặc đồ thường có thêm **Xem mặt** sau khi chọn **Toàn thân**.
 - **Theo dõi khách** hoặc phím **K** đưa máy quay đến cạnh một khách đang mua sắm. Xem khách với tay lấy từng món trên kệ, xem hàng và bỏ vào giỏ. Ở quầy tính tiền, khách đặt từng món lên băng chuyền, thu ngân quét mã và đóng túi. Màn hình ghi số món đã quét và tổng tiền. Khách chạm thẻ rồi xách túi đi ra.
 - Chọn **0,5×** ở bộ chọn tốc độ để xem chậm, **Khách tiếp theo** để đổi người hoặc **Esc** để về nhân vật của mình. Chế độ xem chậm áp dụng cho cả mô phỏng. Vị trí của người chơi được giữ nguyên.
 - **Người mua** có thể chạm vào quầy để chọn món, xem giỏ và đặt đơn thử.

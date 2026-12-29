@@ -76,7 +76,7 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
       c.route.push(candidates.splice(at,1)[0]);
     }
     // First trip only. One small purchase goes to the till early, while
-    // the fourth fan walks the window line before joining the inbound lane.
+    // the shopper with a sling bag walks the window line before joining the inbound lane.
     if(!c.last&&c.kit?.style==='away')c.route=c.route.slice(0,1);
     const stroll=!c.last&&c.kit?.accessory==='sling';
     c.last=true;

@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {models} from '../public/ui/models3.js';
-import {roles,shopperRoles,inspectGLB,disposeModels} from '../public/ui/assetLoader3.js';
+import {roles,inspectGLB,disposeModels} from '../public/ui/assetLoader3.js';
 import {GLTFLoader} from '../public/ui/lib/GLTFLoader.js';
 import {Vector3} from '../public/ui/lib/three.core.min.js';
 import {clone} from '../public/ui/lib/SkeletonUtils.js';
@@ -40,7 +40,7 @@ test('Chín khách và thu ngân có khớp riêng, khớp tay đúng tọa đ�
     assert.ok(json.images.length&&json.images.every(i=>i.bufferView!=null&&!i.uri));
     assert.ok(json.meshes.every(m=>m.primitives.every(p=>p.attributes.WEIGHTS_0!=null&&p.attributes.JOINTS_0!=null)));
     const gltf=await new GLTFLoader().parseAsync(buffer,'');
-    const employee=role==='cashier',woman=employee||shopperRoles.indexOf(role)%2===0;
+    const employee=role==='cashier',woman=employee||['female','mai','linh','vy','thu'].includes(role);
     const profile=json.asset.extras;
     assert.equal(profile.profile,role);
     assert.equal(profile.role,employee?'cashier':woman?'female':'male');
@@ -108,9 +108,9 @@ test('Chín khách và thu ngân có khớp riêng, khớp tay đúng tọa đ�
   assert.ok(total<18*1024*1024,'Tổng dung lượng của cả 10 GLB');
 });
 
-test('Mười sáu khách đi bộ có điểm xuất phát riêng và đi vòng nếu người chơi đứng sát lối ra',()=>{
+test('Bảy khách đi bộ có điểm xuất phát riêng và đi vòng nếu người chơi đứng sát lối ra',()=>{
   const s=createPractice(),crowd=createCrowd(s);
-  assert.equal(crowd.customers.length,16);
+  assert.equal(crowd.customers.length,7);
   for(const [i,[x,z]] of visitors.entries()){
     assert.ok(open(x,z));
     assert.equal(crowd.customers[i].x,x);

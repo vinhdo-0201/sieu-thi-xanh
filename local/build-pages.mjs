@@ -50,8 +50,8 @@ const demoRules = [
 ].join('; ');
 await publishMedia();
 const revision = '20261212-2';
-const shopRevision = '20261229-rust1';
-const marketRevision = '20261229-rust1';
+const shopRevision = '20261229-cast10';
+const marketRevision = '20261229-cast10';
 function urls(s) {
   return s.replace(/(src="[^"]+\.js|from '\.\/[^']+\.js)(["'])/g, (match,src,quote) => {
       // Keep the Three.js module shared with RoundedBoxGeometry's relative import.

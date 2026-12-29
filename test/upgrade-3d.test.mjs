@@ -161,11 +161,11 @@ test('Góc nhìn dọc và ngang, tia chọn TV chỉ chạm mặt đang nhìn t
     assert.ok(cam.position.y>=.85&&cam.position.toArray().every(Number.isFinite));
   }
 });
-test('Năm áo MU trên đúng khung GLB, có hai mặt, vân vải và đổi độ phân giải',async t=>{
+test('Bốn áo MU trên đúng khung GLB, có hai mặt, vân vải và đổi độ phân giải',async t=>{
   mockCanvas(t);globalThis.self=globalThis;globalThis.createImageBitmap=async()=>({width:1,height:1,close(){}});
   t.after(()=>{delete globalThis.self;delete globalThis.createImageBitmap});
-  assert.equal(manutdKits.length,5);
-  for(const field of ['id','style','number'])assert.equal(new Set(manutdKits.map(k=>k[field])).size,5);
+  assert.equal(manutdKits.length,4);
+  for(const field of ['id','style','number'])assert.equal(new Set(manutdKits.map(k=>k[field])).size,4);
   assert.deepEqual(manutdKits.filter(k=>k.name).map(k=>k.name),['RONALDO']);
   for(const k of manutdKits){
     assert.equal(shopperRoles[k.id],k.role);
@@ -194,7 +194,7 @@ test('Năm áo MU trên đúng khung GLB, có hai mặt, vân vải và đổi �
 test('Lối xe đủ rộng từ hai phía, tay đặt lên xe, xe vòng qua người chơi và bảo vệ nằm ngoài lối đi',t=>{
   mockCanvas(t);
   const a=createAisles(group(null));
-  assert.equal(a.walkers.length,4);assert.ok(!open(4.56,16.15)&&!open(7.91,18.45));
+  assert.equal(a.walkers.length,3);assert.ok(!open(4.56,16.15)&&!open(7.91,18.45));
   for(const s of [-1,1])for(let n=0;n<410;n++){
     const p=lane(s,n/10);
     for(const d of [0,.54,1.25])assert.ok(open(p.x+d*Math.sin(p.yaw),p.z+d*Math.cos(p.yaw),.05));

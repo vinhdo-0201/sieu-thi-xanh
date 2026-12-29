@@ -6,11 +6,14 @@ import {presets,interiorGLSL} from './lighting3.js';
 import {floorRelief} from './storeEnvironment3.js';
 import {Matrix4, Vector3, Frustum, OrthographicCamera} from './lib/three.core.min.js';
 const mvp=new Matrix4(),clip=new Matrix4(),frustum=new Frustum(),center=new Vector3();
-function prepare(cam,draws,lightweight=false,balanced=false) {
+function prepare(cam,draws,lightweight=false,balanced=false,height=0) {
   cam.updateMatrixWorld();
   clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
   frustum.setFromProjectionMatrix(clip);
   const visible=[];
+  // The mobile mesh combines vertices in 1/120 m cells. Switch only once a
+  // cell is smaller than a pixel, including high-density portrait views.
+  const limit=mobile?Math.max(5,height*cam.projectionMatrix.elements[5]/240+1)**2:0;
   for(const b of draws){
     if((b.avatar&&b.gate?.rigged)||!b.node.visible || (b.gate&&!b.gate.visible))continue;
     center.copy(b.center).applyMatrix4(b.node.matrixWorld);
@@ -18,7 +21,7 @@ function prepare(cam,draws,lightweight=false,balanced=false) {
     for(const plane of frustum.planes)if(plane.distanceToPoint(center)<-b.radius){outside=true;break}
     if(outside)continue;
     const dist=center.distanceToSquared(cam.position);
-    const far=b.fast&&(lightweight&&dist>(b.gate?.character?13.7:b.pic?25:19)
+    const far=b.fast&&dist>limit&&(lightweight&&dist>(b.gate?.character?13.7:b.pic?25:19)
       ||balanced&&dist>(b.gate?.character?38:68));
     const visibleMesh=far?b.fast:b;
     // Front to back for early Z. The blended glass and floor shadows are last.
@@ -76,7 +79,7 @@ function hardware(canvas,gl) {
   uniform highp sampler2DShadow depth;
   uniform vec3 light,eye,bagCenter;
   uniform float strength,opacity,rackLight;
-  uniform bool night,golden;
+  uniform bool night,golden,mapped;
   ${lite?'const bool detail=false;':'uniform bool detail;'}
   out vec4 pixel;
   ${interiorGLSL}
@@ -110,7 +113,7 @@ function hardware(canvas,gl) {
     return env+ledges*(night?vec3(.72,.46,.218):vec3(.91,.89,.76));
   }
   void main(){
-    vec4 texel=texture(pic,vUv);
+    vec4 texel=mapped?texture(pic,vUv):vec4(1.);
     vec3 base=texel.rgb*albedo.rgb;
     vec3 horizon=night?vec3(.136,.206,.358):golden?vec3(1.,.798,.589):vec3(.851,.921,.966);
     if(kind==20){
@@ -165,6 +168,18 @@ function hardware(canvas,gl) {
       float facing=1.-max(0.,dot(n,v));
       vec3 soft=base*(.72+.12*n.y+.34*key)+vec3(.043,.04,.032)*facing*facing;
       if(kind==5)soft+=base*fill(world,n)*.17;
+      // A broad front light keeps faces readable under the canopy. Nearby
+      // jewellery, lenses and hair only need a small view-dependent highlight.
+      if(distanceToEye<2.0){
+        float nearWeight=1.-smoothstep(1.3,2.,distanceToEye);
+        if(kind==5)soft+=base*nearWeight*(.012+.071*max(0.,dot(n,v))-.025*max(0.,n.y));
+        if(kind==6||kind==9||kind==10){
+          float shine=max(0.,dot(n,normalize(v+vec3(-.36,.64,.18))));
+          float gleam=pow(shine,kind==9?9.:24.)*nearWeight;
+          soft+=kind==6?(.18*base*nearWeight+.46*gleam*mix(base,vec3(1.),.58)):
+            vec3(.87,.93,1.)*gleam*(kind==9?.079:.24);
+        }
+      }
       pixel=vec4(soft*light,texel.a*opacity);
       return;
     }
@@ -348,7 +363,7 @@ function hardware(canvas,gl) {
     gl.uniform1i(uniform('depth'),1);
     gl.uniform1i(uniform('grain'),2);
     gl.uniform1i(uniform('relief'),3);
-    return {program,proj:uniform('proj'),light:uniform('light'),shadowMat:uniform('sun'),
+    return {program,mapped:uniform('mapped'),proj:uniform('proj'),light:uniform('light'),shadowMat:uniform('sun'),
       weight:uniform('strength'),rackLight:uniform('rackLight'),bagCenter:uniform('bagCenter'),
       model:uniform('model'),eye:uniform('eye'),nightMode:uniform('night'),goldenMode:uniform('golden'),
       detail:uniform('detail'),opacity:uniform('opacity'),jaw:uniform('jaw')};
@@ -584,7 +599,7 @@ function hardware(canvas,gl) {
     if(!pic?.displayOnly)cachedDraws=null;
   },draw(cam,draws,night,quality='auto',moving=false,golden=false){
     // The articulated in-scene models already support walking, shirts and hand IK.
-    // Avoid a second rig, ten model downloads and another renderer on touch devices.
+    // Avoid a second rig, model downloads and another renderer on touch devices.
     if(actors.length&&!rigsStarted&&!mobile){
       rigsStarted=true;rigs=characterSystem(canvas,gl,actors,maxAniso);
     }
@@ -637,7 +652,7 @@ function hardware(canvas,gl) {
       cast(true);
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     }
-    const {program,proj,light,shadowMat,weight,rackLight,bagCenter,model,eye,nightMode,
+    const {program,mapped,proj,light,shadowMat,weight,rackLight,bagCenter,model,eye,nightMode,
       goldenMode,detail,opacity,jaw}=mobile&&quality!=='low'?(extended??=surfaceProgram(false)):standard;
     gl.useProgram(program);
     gl.uniform1i(nightMode,night?1:0);gl.uniform1i(goldenMode,golden?1:0);
@@ -667,18 +682,33 @@ function hardware(canvas,gl) {
       gl.activeTexture(gl.TEXTURE0);
       if(!ok)gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     }
-    const visible=prepare(cam,draws,fast,quality==='auto');
+    const visible=prepare(cam,draws,fast,quality==='auto',canvas.height);
     visible.sort((a,b)=>a.sortKey-b.sortKey);
     gl.disable(gl.BLEND);
+    // Reset on every frame, after the rig renderer restores our GL state.
+    // Solid geometry needs no texture lookup. Keep the last real texture
+    // bound across adjacent batches even when solid objects separate them.
+    let lastPic=null,lastMap=false,lastOpacity=1,lastJaw=0,lastRack=0,lastLight=null;
+    gl.uniform1i(mapped,0);gl.uniform1f(opacity,1);gl.uniform1f(jaw,0);
+    gl.uniform1f(rackLight,0);gl.uniform1f(weight,0);
+    gl.bindTexture(gl.TEXTURE_2D,texture(null));
     function paint(b,batch){
-      if(b.node.sky)b.node.matrixWorld.setPosition(cam.position);
-      gl.uniform1f(opacity,b.node.opacity??1);gl.uniform1f(jaw,b.node.jaw||0);
-      bind(b);gl.bindTexture(gl.TEXTURE_2D,texture(b.pic));
-      gl.uniform1f(rackLight,b.node.rackLight||0);
-      gl.uniform1f(weight,sunOn?(b.node.floor?.83:b.gate?.character?.54:b.gate?.75:0):0);
-      gl.uniformMatrix4fv(model,false,b.node.matrixWorld.elements);
-      if(sunOn)gl.uniformMatrix4fv(shadowMat,false,mvp.multiplyMatrices(sunClip,b.node.matrixWorld).elements);
-      gl.uniform3fv(light,night?b.dark:golden?goldenLight:dayLight);
+      const node=b.node,pic=b.pic;
+      if(node.sky)node.matrixWorld.setPosition(cam.position);
+      const alpha=node.opacity??1,opening=node.jaw||0,rack=node.rackLight||0;
+      if(alpha!==lastOpacity)gl.uniform1f(opacity,lastOpacity=alpha);
+      if(opening!==lastJaw)gl.uniform1f(jaw,lastJaw=opening);
+      if(rack!==lastRack)gl.uniform1f(rackLight,lastRack=rack);
+      if(!!pic!==lastMap)gl.uniform1i(mapped,Number(lastMap=!!pic));
+      bind(b);
+      if(pic&&(pic!==lastPic||pic.stream))gl.bindTexture(gl.TEXTURE_2D,texture(lastPic=pic));
+      gl.uniformMatrix4fv(model,false,node.matrixWorld.elements);
+      if(sunOn){
+        gl.uniform1f(weight,node.floor?.83:b.gate?.character?.54:b.gate?.75:0);
+        gl.uniformMatrix4fv(shadowMat,false,mvp.multiplyMatrices(sunClip,node.matrixWorld).elements);
+      }
+      const tone=night?b.dark:golden?goldenLight:dayLight;
+      if(lastLight!==tone)gl.uniform3fv(light,lastLight=tone);
       gl.uniformMatrix4fv(proj,false,mvp.multiplyMatrices(clip,b.node.matrixWorld).elements);
       send(b,batch);
     }
@@ -841,7 +871,7 @@ function software(canvas){
     if(W!==canvas.width||H!==canvas.height){
       W=canvas.width;H=canvas.height;frame=ctx.createImageData(W,H);rgba=frame.data;zbuf=new Float32Array(W*H);
     }else{zbuf.fill(0);rgba.fill(0)}
-    const visible=prepare(cam,draws,fast,quality==='auto');
+    const visible=prepare(cam,draws,fast,quality==='auto',canvas.height);
     // Hide the floor behind foreground geometry before sampling the large tile texture.
     const rank=b=>b.node.transparent?4:b.node.floor?3:b.radius>6?2:b.gate?.character?0:1;
     visible.sort((a,b)=>rank(a)-rank(b));
