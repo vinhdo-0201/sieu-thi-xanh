@@ -1,24 +1,24 @@
-import {mobile} from './mesh3.js?v=20261229-cast10';
-import {createPushCart,cartBay} from './pushCart3.js?v=20261229-cast10';
-import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-cast10';
-import {productPhoto} from './assortment3.js?v=20261229-cast10';
-import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-cast10';
-import {presets} from './lighting3.js?v=20261229-cast10';
-import {sockets} from './characterSystem3.js?v=20261229-cast10';
-import {cast,walkingCast,cartCast} from './cast3.js?v=20261229-cast10';
-import {kitFor} from './manutdKits3.js?v=20261229-cast10';
-import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-cast10';
-import {registerState,till} from './timing3.js?v=20261229-cast10';
-import {counterView,createCounter} from './counter3.js?v=20261229-cast10';
-import {createCrowd} from './crowd3.js?v=20261229-cast10';
-import {createDelivery} from './delivery3.js?v=20261229-cast10';
-import {articulate,cratePose} from './people3.js?v=20261229-cast10';
+import {mobile} from './mesh3.js?v=20261229-cast10b';
+import {createPushCart,cartBay} from './pushCart3.js?v=20261229-cast10b';
+import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261229-cast10b';
+import {productPhoto} from './assortment3.js?v=20261229-cast10b';
+import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261229-cast10b';
+import {presets} from './lighting3.js?v=20261229-cast10b';
+import {sockets} from './characterSystem3.js?v=20261229-cast10b';
+import {cast,walkingCast,cartCast} from './cast3.js?v=20261229-cast10b';
+import {kitFor} from './manutdKits3.js?v=20261229-cast10b';
+import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261229-cast10b';
+import {registerState,till} from './timing3.js?v=20261229-cast10b';
+import {counterView,createCounter} from './counter3.js?v=20261229-cast10b';
+import {createCrowd} from './crowd3.js?v=20261229-cast10b';
+import {createDelivery} from './delivery3.js?v=20261229-cast10b';
+import {articulate,cratePose} from './people3.js?v=20261229-cast10b';
 import {PerspectiveCamera,Vector3} from './lib/three.core.min.js';
-import {shelfProducts} from './shelf3.js?v=20261229-cast10';
-import {marketSteps} from './market3.js?v=20261229-cast10';
-import {renderer} from './render3.js?v=20261229-cast10';
-import {startNavigation,booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-cast10';
-import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-cast10';
+import {shelfProducts} from './shelf3.js?v=20261229-cast10b';
+import {marketSteps} from './market3.js?v=20261229-cast10b';
+import {renderer} from './render3.js?v=20261229-cast10b';
+import {startNavigation,booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261229-cast10b';
+import {angleDelta,createWalker,ease} from './motion3.js?v=20261229-cast10b';
 import {ico} from './kit.js?v=20261212-2';
 
 const pi=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -946,7 +946,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     resize(high);
     pose(atCounter);
     updateHint();locate();
-    ren.draw(camera,scene.draws,night,lightMotion&&active&&!watch.current?'low':quality,!hires,period===1);
+    ren.draw(camera,scene.draws,night,lightMotion&&active&&!watch.current?'low':quality,!hires,period===1,watch.closeUp&&!safeStart);
     // Keep the full still-frame resolution and tune only the moving viewport.
     if(quality==='auto'&&active&&dt>0){
       perfTotal+=elapsed;perfCount++;

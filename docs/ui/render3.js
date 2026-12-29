@@ -1,9 +1,9 @@
 // WebGL uses packed surfaces and XYZ/UV. The CPU path also needs pre-lit RGB.
-import {mobile} from './mesh3.js?v=20261229-cast10';
-import {backdrop} from './backdrop3.js?v=20261229-cast10';
-import {characterSystem} from './characterSystem3.js?v=20261229-cast10';
-import {presets,interiorGLSL} from './lighting3.js?v=20261229-cast10';
-import {floorRelief} from './storeEnvironment3.js?v=20261229-cast10';
+import {mobile} from './mesh3.js?v=20261229-cast10b';
+import {backdrop} from './backdrop3.js?v=20261229-cast10b';
+import {characterSystem} from './characterSystem3.js?v=20261229-cast10b';
+import {presets,interiorGLSL} from './lighting3.js?v=20261229-cast10b';
+import {floorRelief} from './storeEnvironment3.js?v=20261229-cast10b';
 import {Matrix4, Vector3, Frustum, OrthographicCamera} from './lib/three.core.min.js';
 const mvp=new Matrix4(),clip=new Matrix4(),frustum=new Frustum(),center=new Vector3();
 function prepare(cam,draws,lightweight=false,balanced=false,height=0) {
@@ -79,7 +79,7 @@ function hardware(canvas,gl) {
   uniform highp sampler2DShadow depth;
   uniform vec3 light,eye,bagCenter;
   uniform float strength,opacity,rackLight;
-  uniform bool night,golden,mapped;
+  uniform bool night,golden;
   ${lite?'const bool detail=false;':'uniform bool detail;'}
   out vec4 pixel;
   ${interiorGLSL}
@@ -113,7 +113,7 @@ function hardware(canvas,gl) {
     return env+ledges*(night?vec3(.72,.46,.218):vec3(.91,.89,.76));
   }
   void main(){
-    vec4 texel=mapped?texture(pic,vUv):vec4(1.);
+    vec4 texel=texture(pic,vUv);
     vec3 base=texel.rgb*albedo.rgb;
     vec3 horizon=night?vec3(.136,.206,.358):golden?vec3(1.,.798,.589):vec3(.851,.921,.966);
     if(kind==20){
@@ -168,6 +168,7 @@ function hardware(canvas,gl) {
       float facing=1.-max(0.,dot(n,v));
       vec3 soft=base*(.72+.12*n.y+.34*key)+vec3(.043,.04,.032)*facing*facing;
       if(kind==5)soft+=base*fill(world,n)*.17;
+      ${lite?'':`
       // A broad front light keeps faces readable under the canopy. Nearby
       // jewellery, lenses and hair only need a small view-dependent highlight.
       if(distanceToEye<2.0){
@@ -180,6 +181,7 @@ function hardware(canvas,gl) {
             vec3(.87,.93,1.)*gleam*(kind==9?.079:.24);
         }
       }
+      `}
       pixel=vec4(soft*light,texel.a*opacity);
       return;
     }
@@ -363,7 +365,7 @@ function hardware(canvas,gl) {
     gl.uniform1i(uniform('depth'),1);
     gl.uniform1i(uniform('grain'),2);
     gl.uniform1i(uniform('relief'),3);
-    return {program,mapped:uniform('mapped'),proj:uniform('proj'),light:uniform('light'),shadowMat:uniform('sun'),
+    return {program,proj:uniform('proj'),light:uniform('light'),shadowMat:uniform('sun'),
       weight:uniform('strength'),rackLight:uniform('rackLight'),bagCenter:uniform('bagCenter'),
       model:uniform('model'),eye:uniform('eye'),nightMode:uniform('night'),goldenMode:uniform('golden'),
       detail:uniform('detail'),opacity:uniform('opacity'),jaw:uniform('jaw')};
@@ -597,7 +599,7 @@ function hardware(canvas,gl) {
     const tex=texes.get(pic);if(tex)gl.deleteTexture(tex);texes.delete(pic);
     // A price strip can change because a physical unit appeared or left the rack.
     if(!pic?.displayOnly)cachedDraws=null;
-  },draw(cam,draws,night,quality='auto',moving=false,golden=false){
+  },draw(cam,draws,night,quality='auto',moving=false,golden=false,portrait=false){
     // The articulated in-scene models already support walking, shirts and hand IK.
     // Avoid a second rig, model downloads and another renderer on touch devices.
     if(actors.length&&!rigsStarted&&!mobile){
@@ -652,8 +654,8 @@ function hardware(canvas,gl) {
       cast(true);
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     }
-    const {program,mapped,proj,light,shadowMat,weight,rackLight,bagCenter,model,eye,nightMode,
-      goldenMode,detail,opacity,jaw}=mobile&&quality!=='low'?(extended??=surfaceProgram(false)):standard;
+    const {program,proj,light,shadowMat,weight,rackLight,bagCenter,model,eye,nightMode,
+      goldenMode,detail,opacity,jaw}=mobile&&(portrait||quality!=='low')?(extended??=surfaceProgram(false)):standard;
     gl.useProgram(program);
     gl.uniform1i(nightMode,night?1:0);gl.uniform1i(goldenMode,golden?1:0);
     const bag=actors.find(a=>a.body.visible&&a.subject?.stage==='pay'&&a.paperBag?.visible);
@@ -686,30 +688,32 @@ function hardware(canvas,gl) {
     visible.sort((a,b)=>a.sortKey-b.sortKey);
     gl.disable(gl.BLEND);
     // Reset on every frame, after the rig renderer restores our GL state.
-    // Solid geometry needs no texture lookup. Keep the last real texture
-    // bound across adjacent batches even when solid objects separate them.
-    let lastPic=null,lastMap=false,lastOpacity=1,lastJaw=0,lastRack=0,lastLight=null;
-    gl.uniform1i(mapped,0);gl.uniform1f(opacity,1);gl.uniform1f(jaw,0);
+    // Adjacent packets often share their texture, transform and lighting.
+    let lastPic,lastNode,lastOpacity=1,lastJaw=0,lastRack=0,lastLight=null;
+    gl.uniform1f(opacity,1);gl.uniform1f(jaw,0);
     gl.uniform1f(rackLight,0);gl.uniform1f(weight,0);
-    gl.bindTexture(gl.TEXTURE_2D,texture(null));
     function paint(b,batch){
-      const node=b.node,pic=b.pic;
+      const node=b.node,pic=b.pic||null;
       if(node.sky)node.matrixWorld.setPosition(cam.position);
       const alpha=node.opacity??1,opening=node.jaw||0,rack=node.rackLight||0;
       if(alpha!==lastOpacity)gl.uniform1f(opacity,lastOpacity=alpha);
       if(opening!==lastJaw)gl.uniform1f(jaw,lastJaw=opening);
       if(rack!==lastRack)gl.uniform1f(rackLight,lastRack=rack);
-      if(!!pic!==lastMap)gl.uniform1i(mapped,Number(lastMap=!!pic));
       bind(b);
-      if(pic&&(pic!==lastPic||pic.stream))gl.bindTexture(gl.TEXTURE_2D,texture(lastPic=pic));
-      gl.uniformMatrix4fv(model,false,node.matrixWorld.elements);
-      if(sunOn){
-        gl.uniform1f(weight,node.floor?.83:b.gate?.character?.54:b.gate?.75:0);
-        gl.uniformMatrix4fv(shadowMat,false,mvp.multiplyMatrices(sunClip,node.matrixWorld).elements);
+      if(pic!==lastPic||pic?.stream){
+        gl.bindTexture(gl.TEXTURE_2D,texture(pic));lastPic=pic;
+      }
+      if(node!==lastNode){
+        lastNode=node;
+        gl.uniformMatrix4fv(model,false,node.matrixWorld.elements);
+        gl.uniformMatrix4fv(proj,false,mvp.multiplyMatrices(clip,node.matrixWorld).elements);
+        if(sunOn){
+          gl.uniform1f(weight,node.floor?.83:b.gate?.character?.54:b.gate?.75:0);
+          gl.uniformMatrix4fv(shadowMat,false,mvp.multiplyMatrices(sunClip,node.matrixWorld).elements);
+        }
       }
       const tone=night?b.dark:golden?goldenLight:dayLight;
       if(lastLight!==tone)gl.uniform3fv(light,lastLight=tone);
-      gl.uniformMatrix4fv(proj,false,mvp.multiplyMatrices(clip,b.node.matrixWorld).elements);
       send(b,batch);
     }
     function opaque(items,n=items.length){

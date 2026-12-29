@@ -1,10 +1,10 @@
 import {AnimationMixer,Group,Vector3,Quaternion,Euler,LoopOnce,Box3,Frustum,Matrix4,Sphere} from './lib/three.core.min.js';
-import {dressSupporter} from './jersey3.js?v=20261229-cast10';
-import {AssetLoader,shopperRoles} from './assetLoader3.js?v=20261229-cast10';
-import {models} from './models3.js?v=20261229-cast10';
-import {createLighting} from './lighting3.js?v=20261229-cast10';
-import {registerState,till,take} from './timing3.js?v=20261229-cast10';
-import {ground} from './life3.js?v=20261229-cast10';
+import {dressSupporter} from './jersey3.js?v=20261229-cast10b';
+import {AssetLoader,shopperRoles} from './assetLoader3.js?v=20261229-cast10b';
+import {models} from './models3.js?v=20261229-cast10b';
+import {createLighting} from './lighting3.js?v=20261229-cast10b';
+import {registerState,till,take} from './timing3.js?v=20261229-cast10b';
+import {ground} from './life3.js?v=20261229-cast10b';
 
 // +Z forward means anatomical right at -X. Hand space is fingers down,
 // thumb towards +Z. Correct different local bind axes here, in XYZ radians.

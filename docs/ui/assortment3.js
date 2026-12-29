@@ -1,7 +1,7 @@
-import {cabinets,capacity} from './chilled3.js?v=20261229-cast10';
+import {cabinets,capacity} from './chilled3.js?v=20261229-cast10b';
 // Additional stock belongs to the practice supermarket only.
-import {ball,box,plane,tube,half,shade} from './mesh3.js?v=20261229-cast10';
-import {label} from './storeEnvironment3.js?v=20261229-cast10';
+import {ball,box,plane,tube,half,shade} from './mesh3.js?v=20261229-cast10b';
+import {label} from './storeEnvironment3.js?v=20261229-cast10b';
 const sections={
   fruit:['Trái cây',[
     ['TAO-DO','Táo đỏ giòn','túi 1 kg',59000,'apple','bd3037'],

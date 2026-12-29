@@ -946,7 +946,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     resize(high);
     pose(atCounter);
     updateHint();locate();
-    ren.draw(camera,scene.draws,night,lightMotion&&active&&!watch.current?'low':quality,!hires,period===1);
+    ren.draw(camera,scene.draws,night,lightMotion&&active&&!watch.current?'low':quality,!hires,period===1,watch.closeUp&&!safeStart);
     // Keep the full still-frame resolution and tune only the moving viewport.
     if(quality==='auto'&&active&&dt>0){
       perfTotal+=elapsed;perfCount++;
