@@ -1,9 +1,9 @@
-import {cast} from './cast3.js?v=20261230-drive2';
-import {kitFor} from './manutdKits3.js?v=20261230-drive2';
+import {cast} from './cast3.js?v=20261230-cart3';
+import {kitFor} from './manutdKits3.js?v=20261230-cart3';
 import {Vector3} from './lib/three.core.min.js';
-import {activity,registerState,scannedAmount,till,stages} from './timing3.js?v=20261230-drive2';
-import {engine,exchange,disableNavigation,checkout,local,frontZ,backZ} from './plan3.js?v=20261230-drive2';
-import {ease,angleDelta} from './motion3.js?v=20261230-drive2';
+import {activity,registerState,scannedAmount,till,stages} from './timing3.js?v=20261230-cart3';
+import {engine,exchange,disableNavigation,checkout,local,frontZ,backZ} from './plan3.js?v=20261230-cart3';
+import {ease,angleDelta} from './motion3.js?v=20261230-cart3';
 import {ico} from './kit.js?v=20261212-2';
 
 const rates=[.5,1,2,3];
@@ -45,7 +45,7 @@ function describe(c,block,portrait){
   const [caption,title,sub]=block.children;
   const pay=c.stage==='pay'?registerState(c):null;
   const rack=['browse','align','shop'].includes(c.stage);
-  const item=rack?c.item:pay&&pay.paid<0?c.items[pay.index]:null;
+  const item=rack?c.item:pay&&(pay.paid<0||c.items.length===1)?c.items[pay.index]:null;
   const basket=c.items.map(p=>p.name).join(' · ');
   const k=kitFor(c.id),p=cast[c.id],name=p?.name||'Khách '+(c.id+1);
   const action=activity(c)+(item?' · '+item.name:'');
@@ -93,8 +93,12 @@ export function createWatch(surface){
     const c=chosen;
     const dt=t-last,cut=last<0||dt>.5;
     const shelf=c.stage==='browse'||c.stage==='align',pay=c.stage==='pay';
+    // Temporarily show the counter, card and merchandise together even
+    // when the visitor picker started us in portrait view.
+    const portraitView=portrait&&!pay;
+    if(flip.hidden===portraitView)flip.hidden=zoom.hidden=!portraitView;
     if(engine)try{
-      const actor=portrait&&faceOnly&&scene&&scene.people.find(a=>a.street?.id===c.id);
+      const actor=portraitView&&faceOnly&&scene&&scene.people.find(a=>a.street?.id===c.id);
       if(actor){
         actor.head.localToWorld(target.set(0,.005,.027));actor.head.getWorldDirection(axis);
       }
@@ -102,7 +106,7 @@ export function createWatch(surface){
       s[0]=c.x;s[1]=c.z;s[2]=shelf?c.shelf.angle:c.face-Math.PI;s[3]=heading;s[4]=orbit;
       s[5]=actor?Math.atan2(axis.x,axis.z):c.face;
       s[6]=target.x;s[7]=target.y;s[8]=target.z;s[9]=axis.y;s[10]=checkout.z;
-      engine.follow(dt,+cut,cam.aspect,cast[c.id]?.size||1,+portrait|(front?2:0)|(full?4:0)
+      engine.follow(dt,+cut,cam.aspect,cast[c.id]?.size||1,+portraitView|(front?2:0)|(full?4:0)
         |(!full&&hasPortrait()?8:0)|(faceOnly?16:0)|(actor?32:0)|(shelf?64:0)|(pay?128:0)|(c.pushing?256:0));
       heading=s[3];orbit=s[4];
       pos.lerp(cameraGoal.fromArray(s,11),s[17]);center.lerp(target.fromArray(s,14),s[17]);
@@ -114,7 +118,7 @@ export function createWatch(surface){
     heading=cut?yaw:heading+angleDelta(heading,yaw)*ease(shelf?10:3.6,dt);
     const si=Math.sin(heading),co=Math.cos(heading);
     const place=(v,x,y,z)=>v.set(c.x+x*co+z*si,y,c.z+z*co-x*si);
-    if(portrait){
+    if(portraitView){
       // Orbit around the customer, never through them at a sudden U-turn.
       const size=cast[c.id]?.size||1,tight=!full&&hasPortrait();
       const actor=faceOnly&&scene&&scene.people.find(a=>a.street?.id===c.id);
@@ -145,7 +149,7 @@ export function createWatch(surface){
       place(cameraGoal,-1.37*scale,2.16,2.522*scale);
       place(target,0,1.018,-.223);
     }
-    const u=cut||portrait?1:ease(pay||shelf?8.4:5.3,dt);
+    const u=cut||portraitView?1:ease(pay||shelf?8.4:5.3,dt);
     pos.lerp(cameraGoal,u);center.lerp(target,u);
     cam.position.copy(pos);cam.lookAt(center);last=t;
     describe(c,summary,portrait);
@@ -156,7 +160,8 @@ export function createWatch(surface){
     scene.outside.rear.node.visible=(pos.z-backZ)*(c.z-backZ)>=0;
     for(const b of scene.stands){
       b.node.visible=true;
-      if(!portrait&&((c.stage==='browse'||c.stage==='align')&&b.id===c.shelf.id||b.id==='pay'&&c.stage==='pay'))continue;
+      if(b.id==='pay'&&c.stage==='pay')continue;
+      if(!portrait&&(c.stage==='browse'||c.stage==='align')&&b.id===c.shelf.id)continue;
       for(let s=.23;s<len+.05;s+=.168){
         const [x,z]=local(b,c.x+dx*s/len,c.z+dz*s/len);
         if(Math.abs(x)<b.w/2+.121&&Math.abs(z)<1.12){b.node.visible=false;break}
@@ -169,7 +174,7 @@ export function createWatch(surface){
     for(const a of scene.people)if(a.street?.id!==c.id&&blocks(a.body.position))a.body.visible=false;
     if(blocks(player))scene.player.body.visible=scene.seller.body.visible=scene.shadow.visible=false;
   }
-  return {get portrait(){return portrait},get closeUp(){return !full&&hasPortrait()},
+  return {get portrait(){return portrait},get closeUp(){return chosen?.stage!=='pay'&&!full&&hasPortrait()},
     zoom(){
       // The six detailed looks add a face view to the bust / full-body cycle.
       const nextFace=full&&hasPortrait();

@@ -4,7 +4,9 @@
 
 Chọn **Góc nhìn → 10 khách 3D** để xem từng người. Bảy mẫu được dựng theo tư liệu, gồm Ronaldo, Phú Lê, Huấn Hoa Hồng, Trường Con, Tiến Bịp và hai phiên bản Khá Bảnh. Ba khách còn lại mặc áo MU số 8, 10 và 18. Khách vừa ra ngoài sẽ quay lại sau vài giây.
 
-Cả 10 khách đều tự lấy hàng, xếp hàng và trả tiền. Tiến Bịp và Khá Bảnh áo trắng đẩy xe. Tám người khác xách giỏ. Trường Con chỉ mua một con gà luộc nguyên con mỗi lượt. Nếu hết gà, Trường Con ra về và quay lại sau.
+Cả 10 khách đều tự lấy hàng, xếp hàng và trả tiền. Tiến Bịp và Khá Bảnh áo trắng đẩy xe. Tám người khác xách giỏ. Trường Con chỉ mua một con gà luộc nguyên con mỗi lượt. Khi kệ trống, siêu thị mô phỏng tự bổ sung tối đa 5 con và ghi riêng vào nhật ký. Khi có người chắn hoặc gà đang được giữ, Trường Con chờ lấy đúng món. Khách khác tự chọn lại quầy khi chưa lấy được hàng.
+
+Khi theo dõi một khách, máy quay chuyển sang góc nhìn thấy cả quầy và máy quét lúc thanh toán, rồi trở về góc cũ. Chọn **Nhân viên → Nhật ký** để xem từng giao dịch theo tên khách. Chế độ thu ngân thủ công chỉ chờ người chơi khi đang điều khiển trực tiếp tại quầy.
 
 ### Kiểm tra khách
 

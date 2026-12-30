@@ -1,12 +1,12 @@
 // All animation targets below are world positions in metres. Products use the
 // exact baked surfaces from the shelf, including their individual colour, UVs
 // and orientation. No new meshes or texture uploads when a visit starts.
-import {engine,exchange,disableNavigation,checkout} from './plan3.js?v=20261230-drive2';
-import {sockets} from './characterSystem3.js?v=20261230-drive2';
+import {engine,exchange,disableNavigation,checkout} from './plan3.js?v=20261230-cart3';
+import {sockets} from './characterSystem3.js?v=20261230-cart3';
 import {Vector3,Quaternion} from './lib/three.core.min.js';
-import {group,box,tube,hoop,half} from './mesh3.js?v=20261230-drive2';
-import {smooth} from './life3.js?v=20261230-drive2';
-import {take,till,tillTime,registerState} from './timing3.js?v=20261230-drive2';
+import {group,box,tube,hoop,half} from './mesh3.js?v=20261230-cart3';
+import {smooth} from './life3.js?v=20261230-cart3';
+import {take,till,tillTime,registerState} from './timing3.js?v=20261230-cart3';
 
 const gripOffset=-sockets.basketHandle[0];
 const V=(x=0,y=0,z=0)=>new Vector3(x,y,z);

@@ -11,7 +11,8 @@ import {createViews,views} from '../public/ui/views3.js';
 import {createCrowd} from '../public/ui/crowd3.js';
 import {articulate,pushHandle} from '../public/ui/people3.js';
 import {createAisles} from '../public/ui/carts3.js';
-import {open,street} from '../public/ui/plan3.js';
+import {open,street,lobby,checkout} from '../public/ui/plan3.js';
+import {createWatch} from '../public/ui/watch3.js';
 import {createPractice} from '../public/ui/store3.js';
 import {manutdKits} from '../public/ui/manutdKits3.js';
 import {dressSupporter,jerseyCanvas} from '../public/ui/jersey3.js';
@@ -345,16 +346,76 @@ test('Hai khách đẩy xe lấy hàng, xếp hàng, thanh toán và Trường C
   crowd.dispose();
   assert.ok(s.products.every(p=>!p.picked));
 });
-test('Hết gà luộc, Trường Con xách giỏ đi ra và quay lại mà không mua thay thế',()=>{
-  const s=createPractice();
-  s.products.find(p=>p.sku==='GA-LUOC-NGUYEN-CON').available=0;
+test('Kệ gà bị khóa không chặn 9 khách khác. Mở kệ trống thì bổ sung rồi quét đúng một con',()=>{
+  const sku='GA-LUOC-NGUYEN-CON',locked=new Set([sku]);
+  let raw;
+  const tab={getItem:()=>raw,setItem:(_,value)=>raw=value};
+  const s=createPractice(tab),chicken=s.product(sku);
+  chicken.available=0;
   const crowd=createCrowd(s),c=crowd.customers[7];
   assert.equal(c.pushing,false);
-  for(let i=0;i<120*24;i++){
-    crowd.step(1/24,street);
+  for(let i=0;i<125*15;i++){
+    crowd.step(1/15,street,locked);
     assert.equal(c.items.length,0);
-    assert.notEqual(c.stage,'pay');
+    assert.ok(!['queue','pay','exit','outside'].includes(c.stage));
+    assert.equal(chicken.available,0);
   }
-  assert.ok(c.visit>0);
+  assert.equal(new Set(s.ledger.filter(e=>e.type==='sale').map(e=>e.customerId)).size,9);
+  const seen=new Set();
+  for(let i=0;i<150*15&&c.stage!=='depart';i++){
+    crowd.step(1/15,street);
+    seen.add(c.stage);
+    if(c.stage==='pay')assert.equal(crowd.queue[0],c);
+  }
+  for(const stage of ['browse','approach','queue','pay','depart'])assert.ok(seen.has(stage),stage);
+  assert.equal(c.scanned,1);
+  assert.deepEqual(c.items.map(p=>p.sku),[sku]);
+  const restored=createPractice(tab),sale=restored.ledger.at(-1);
+  assert.equal(sale.customerId,7);assert.equal(sale.type,'sale');
+  assert.deepEqual(sale.lines.map(l=>[l.sku,l.qty]),[[sku,1]]);
+  assert.equal(restored.ledger.filter(e=>e.type==='restock').length,1);
+  assert.equal(restored.book.length,0);assert.equal(restored.orders.length,0);
   crowd.dispose();
+});
+
+test('Từng lượt có giỏ riêng và đúng một hóa đơn trước khi rời cửa, kể cả sau khi hết 5 con gà',()=>{
+  const s=createPractice(),bills=new Set(),paid=Array(10).fill(0);
+  const sku='GA-LUOC-NGUYEN-CON';
+  const crowd=createCrowd(s,(event,receipt)=>{
+    if(event!=='sale')return;
+    const c=crowd.customers[receipt.customerId],id=c.id+'-'+c.visit;
+    assert.equal(c.stage,'pay');assert.ok(!bills.has(id));
+    assert.equal(c.scanned,c.items.length);assert.ok(c.scanned);
+    assert.deepEqual(receipt.lines.map(l=>l.sku),c.items.map(p=>p.sku));
+    if(c.id===7)assert.deepEqual(c.items.map(p=>p.sku),[sku]);
+    bills.add(id);paid[c.id]++;
+  });
+  for(let i=0;i<580*15;i++){
+    crowd.step(1/15,lobby);
+    for(const c of crowd.customers)if(c.stage==='exit'||c.stage==='outside')
+      assert.ok(bills.has(c.id+'-'+c.visit));
+  }
+  assert.equal(s.sales,bills.size);
+  assert.ok(paid.every(n=>n>=4),paid.join(','));
+  assert.ok(paid[7]>=6,paid.join(','));
+  assert.ok(s.ledger.some(e=>e.type==='restock'&&e.lines[0].sku===sku));
+  crowd.dispose();
+});
+
+test('Theo dõi Trường Con hiện quầy, tên món, số tiền và trở lại góc cận sau thanh toán',()=>{
+  const bar={firstElementChild:{children:[{},{},{}]},querySelector:()=>({})};
+  const watch=createWatch({classList:{toggle(){}},querySelector:()=>bar});
+  const chicken=createPractice().product('GA-LUOC-NGUYEN-CON');
+  const guest={id:7,stage:'pay',x:.008,z:checkout.z+1.434,face:Math.PI,items:[chicken],scanned:1,clock:3.9};
+  const scene={outside:{front:{node:{}},rear:{node:{}}},stands:[{...checkout,node:{}}],people:[]};
+  const cam=new PerspectiveCamera(50,1.7,.09,70);
+  watch.set(guest,true);watch.frame(cam,1,scene);watch.cutaway(scene,street);
+  assert.equal(scene.stands[0].node.visible,true);
+  assert.equal(watch.closeUp,false);
+  assert.ok(cam.position.x< -1);
+  const [caption,name,sub]=bar.firstElementChild.children;
+  assert.match(caption.textContent,/Gà luộc nguyên con/);
+  assert.equal(name.textContent,'Trường Con');
+  assert.equal(sub.textContent,'Đã trả · 250.000 đ');
+  guest.stage='depart';watch.frame(cam,1.1,scene);assert.equal(watch.closeUp,true);
 });

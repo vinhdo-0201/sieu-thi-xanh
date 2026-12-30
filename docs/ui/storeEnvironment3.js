@@ -1,8 +1,8 @@
-import {shelfLevels} from './chilled3.js?v=20261230-drive2';
+import {shelfLevels} from './chilled3.js?v=20261230-cart3';
 // Stamps, trim and foliage are shared and merged by mesh3.bake. No runtime
 // material or draw per bottle, leaf or individual contact shadow.
 import {LatheGeometry,Float32BufferAttribute,Vector2} from './lib/three.core.min.js';
-import {mobile,shape,plane,image,box,ball,tube,half,group,shade,seeded} from './mesh3.js?v=20261230-drive2';
+import {mobile,shape,plane,image,box,ball,tube,half,group,shade,seeded} from './mesh3.js?v=20261230-cart3';
 
 const labels=new Map();
 const font='px Inter,"Segoe UI","DejaVu Sans",sans-serif';

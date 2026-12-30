@@ -1,4 +1,4 @@
-import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive2';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-cart3';
 // The numeric values are shared by the visit and animation state machines.
 export const stages={stroll:1,enter:2,shop:3,align:4,browse:5,queue:6,pay:7,depart:8,exit:9,wait:10,outside:11};
 // Authoritative event times in seconds. A slow frame may cross a marker.
@@ -36,6 +36,7 @@ export function activity(c){
     return paid>=1?'Nhận túi':paid>=0?'Thanh toán':progress<till.belt?'Đặt lên băng chuyền':
       progress<till.scan+.15?'Quét mã':'Đóng túi';
   }
+  if(c.stage==='reselect')return c.onlySku?'Chờ lấy gà luộc nguyên con':'Chọn lại quầy hàng';
   return ({stroll:'Dạo trước cửa hàng',shop:'Đến quầy',align:'Chọn hàng',enter:'Vào cửa',approach:'Đến quầy thanh toán',queue:'Xếp hàng',depart:'Đã thanh toán',
     exit:'Ra cửa trước',outside:'Rời siêu thị'})[c.stage]||'Đi mua sắm';
 }

@@ -1,8 +1,9 @@
 // The ticket is a live view of a single physical basket. It never creates
 // a practice order or edits stock. Only the simulation can settle a sale.
 import {esc,ico,money} from './kit.js?v=20261212-2';
-import {productPhoto} from './assortment3.js?v=20261230-drive2';
-import {scannedAmount} from './timing3.js?v=20261230-drive2';
+import {productPhoto} from './assortment3.js?v=20261230-cart3';
+import {cast} from './cast3.js?v=20261230-cart3';
+import {scannedAmount} from './timing3.js?v=20261230-cart3';
 
 export function counterView(){
   return `<section class="till-card" aria-label="Kiểm đồ tại quầy" hidden>
@@ -57,8 +58,8 @@ export function createCounter(surface,crowd,enabled){
       lines.hidden=true;lines.replaceChildren();
       return;
     }
-    const {id,scanned,items,kit}=person;
-    const name='Khách '+String(id+1).padStart(2,'0')+(kit?' · MU '+kit.number:'');
+    const {id,scanned,items}=person;
+    const name=cast[id]?.name||'Khách '+String(id+1).padStart(2,'0');
     const total=items.reduce((n,p)=>n+p.price,0);
     head.textContent=name+' · '+scanned+'/'+items.length+' món';
     sub.textContent=(q.length>1?(q.length-1)+' khách chờ · ':'')+'Tổng '+money(total);

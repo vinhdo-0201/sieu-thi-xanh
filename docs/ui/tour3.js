@@ -1,24 +1,24 @@
-import {mobile} from './mesh3.js?v=20261230-drive2';
-import {createPushCart,cartBay} from './pushCart3.js?v=20261230-drive2';
-import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261230-drive2';
-import {productPhoto} from './assortment3.js?v=20261230-drive2';
-import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261230-drive2';
-import {presets} from './lighting3.js?v=20261230-drive2';
-import {sockets} from './characterSystem3.js?v=20261230-drive2';
-import {cast,walkingCast,cartCast} from './cast3.js?v=20261230-drive2';
-import {kitFor} from './manutdKits3.js?v=20261230-drive2';
-import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261230-drive2';
-import {registerState,till} from './timing3.js?v=20261230-drive2';
-import {counterView,createCounter} from './counter3.js?v=20261230-drive2';
-import {createCrowd} from './crowd3.js?v=20261230-drive2';
-import {createDelivery} from './delivery3.js?v=20261230-drive2';
-import {articulate,cratePose} from './people3.js?v=20261230-drive2';
+import {mobile} from './mesh3.js?v=20261230-cart3';
+import {createPushCart,cartBay} from './pushCart3.js?v=20261230-cart3';
+import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261230-cart3';
+import {productPhoto} from './assortment3.js?v=20261230-cart3';
+import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261230-cart3';
+import {presets} from './lighting3.js?v=20261230-cart3';
+import {sockets} from './characterSystem3.js?v=20261230-cart3';
+import {cast,walkingCast,cartCast} from './cast3.js?v=20261230-cart3';
+import {kitFor} from './manutdKits3.js?v=20261230-cart3';
+import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261230-cart3';
+import {registerState,till} from './timing3.js?v=20261230-cart3';
+import {counterView,createCounter} from './counter3.js?v=20261230-cart3';
+import {createCrowd} from './crowd3.js?v=20261230-cart3';
+import {createDelivery} from './delivery3.js?v=20261230-cart3';
+import {articulate,cratePose} from './people3.js?v=20261230-cart3';
 import {PerspectiveCamera,Vector3} from './lib/three.core.min.js';
-import {shelfProducts} from './shelf3.js?v=20261230-drive2';
-import {marketSteps} from './market3.js?v=20261230-drive2';
-import {renderer} from './render3.js?v=20261230-drive2';
-import {engine,exchange,disableNavigation,startNavigation,booths,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261230-drive2';
-import {angleDelta,createWalker,ease} from './motion3.js?v=20261230-drive2';
+import {shelfProducts} from './shelf3.js?v=20261230-cart3';
+import {marketSteps} from './market3.js?v=20261230-cart3';
+import {renderer} from './render3.js?v=20261230-cart3';
+import {engine,exchange,disableNavigation,startNavigation,booths,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261230-cart3';
+import {angleDelta,createWalker,ease} from './motion3.js?v=20261230-cart3';
 import {ico} from './kit.js?v=20261212-2';
 
 const pi=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -213,7 +213,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     return createCrowd(practice(),(event,receipt)=>{
       updateProducts(practice().products);
       if(event==='sale'&&atCounter())counter.receipt(receipt);
-    },serving);
+    },atCounter);
   }
   let crowd=startVisitors();
   const counter=createCounter(surface,()=>crowd,atCounter);

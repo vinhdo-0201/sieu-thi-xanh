@@ -1,4 +1,4 @@
-import { engine, exchange, disableNavigation, backZ, line, pathTo, slide, open, checkout, register } from './plan3.js?v=20261230-drive2';
+import { engine, exchange, disableNavigation, backZ, line, pathTo, slide, open, checkout, register } from './plan3.js?v=20261230-cart3';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));

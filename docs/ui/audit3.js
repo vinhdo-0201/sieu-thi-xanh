@@ -1,6 +1,7 @@
-import {booths} from './plan3.js?v=20261230-drive2';
+import {cast} from './cast3.js?v=20261230-cart3';
+import {booths} from './plan3.js?v=20261230-cart3';
 import {esc,ico,money} from './kit.js?v=20261212-2';
-import {reconcile,reasons,valid} from './checks3.js?v=20261230-drive2';
+import {reconcile,reasons,valid} from './checks3.js?v=20261230-cart3';
 
 const racks=booths.filter(b=>b.category);
 const total=(rows,key='qty')=>rows.reduce((sum,r)=>sum+r[key],0);
@@ -224,15 +225,16 @@ export function createAudit({dialog,popup,close,store,tour,photo,sync}){
   }
   function log(){
     const s=store();
-    const titles={in:'Phiếu nhập',sale:'Khách thanh toán',count:'Kiểm kê',rejected:'Trả xe'};
+    const titles={in:'Phiếu nhập',restock:'Bổ sung tự động',sale:'Khách thanh toán',count:'Kiểm kê',rejected:'Trả xe'};
     panel('log','Nhật ký siêu thị',
       summary([['Lượt mua',s.sales],['Doanh thu mô phỏng',money(s.revenue)]])+
       mid([...s.ledger].reverse().map(e=>{
-        const sale=e.type==='sale';
-        return `<article class="op-card"><div class="op-line"><b>${titles[e.type]} ${code(e)}</b><small>${stamp(e)}</small></div>
+        const sale=e.type==='sale',name=cast[e.customerId]?.name;
+        const title=sale&&name?esc(name)+' thanh toán':titles[e.type];
+        return `<article class="op-card"><div class="op-line"><b>${title} ${code(e)}</b><small>${stamp(e)}</small></div>
           ${e.lines.map(l=>`<div class="op-line"><div>${esc(product(l.sku).name)}${sale?'':'<small>Kệ '+l.before+' → '+l.after+'</small>'}</div>
           ${tag(signed(l.after-l.before),sale?'slate':'')}</div>`).join('')}
-          ${sale?'':button('view','Xem chi tiết','op-sub','data-id="'+e.id+'"')}</article>`;
+          ${sale||e.type==='restock'?'':button('view','Xem chi tiết','op-sub','data-id="'+e.id+'"')}</article>`;
       }).join('')||'<div class="op-empty">Chưa có giao dịch trong ca này.</div>')+
       footer(button('book','Sổ kiểm kê','shop-primary'),'60 giao dịch gần nhất. Phiếu nhập và kiểm kê được giữ riêng trong tab.'));
   }

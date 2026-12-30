@@ -213,7 +213,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     return createCrowd(practice(),(event,receipt)=>{
       updateProducts(practice().products);
       if(event==='sale'&&atCounter())counter.receipt(receipt);
-    },serving);
+    },atCounter);
   }
   let crowd=startVisitors();
   const counter=createCounter(surface,()=>crowd,atCounter);

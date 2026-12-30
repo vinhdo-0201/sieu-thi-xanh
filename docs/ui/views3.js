@@ -1,8 +1,8 @@
-import {cast} from './cast3.js?v=20261230-drive2';
+import {cast} from './cast3.js?v=20261230-cart3';
 import {Vector3} from './lib/three.core.min.js';
-import {engine,exchange,disableNavigation,booths,frontZ,backZ,local} from './plan3.js?v=20261230-drive2';
-import {tvFacing} from './media3.js?v=20261230-drive2';
-import {ease} from './motion3.js?v=20261230-drive2';
+import {engine,exchange,disableNavigation,booths,frontZ,backZ,local} from './plan3.js?v=20261230-cart3';
+import {tvFacing} from './media3.js?v=20261230-cart3';
+import {ease} from './motion3.js?v=20261230-cart3';
 
 const atBooth=(id,label,radius,tilt,offset)=>{
   const b=booths.find(s=>s.id===id);

@@ -43,7 +43,7 @@ function restore(storage) {
         valid(saved.revenue,Number.MAX_SAFE_INTEGER) && Array.isArray(saved.ledger)) {
       state.serial=saved.serial; state.sales=saved.sales; state.revenue=saved.revenue;
       state.ledger=restoreLog(saved.ledger.slice(-60),state.serial,known);
-      state.book=restoreLog(saved.book??saved.ledger,state.serial,known).filter(e=>e.type!=='sale');
+      state.book=restoreLog(saved.book??saved.ledger,state.serial,known).filter(e=>e.type!=='sale'&&e.type!=='restock');
     }
     return state;
   } catch { return empty(); }
@@ -93,7 +93,7 @@ export function createPractice(storage) {
   };
   function record(type,lines,detail={}){
     const entry={id:++state.serial,type,time:Date.now(),lines,...detail};
-    if(type!=='sale')state.book.push(entry);
+    if(type!=='sale'&&type!=='restock')state.book.push(entry);
     state.ledger.push(entry);
     if(state.ledger.length>60)state.ledger.shift();
     save();
@@ -112,6 +112,18 @@ export function createPractice(storage) {
     get ledger(){return state.ledger},
     get sales(){return state.sales},
     get revenue(){return state.revenue},
+    // The recurring 3D visits use a small simulated supply. Record it in
+    // the tab journal separately from staff deliveries and never modify orders.
+    restock(sku){
+      const p=product(sku);
+      if(!p||p.available||p.picked||p.qty)return null;
+      const qty=Math.min(5,room(sku));
+      if(!qty)return null;
+      const result=transact(1,[p],[{qty}]);
+      if(result===null)return null;
+      if(result===undefined)p.available+=qty;
+      return record('restock',[{sku,qty,before:0,after:p.available}]);
+    },
     pick(customer,sku){
       const p=product(sku);
       if(!p)return false;
@@ -142,7 +154,7 @@ export function createPractice(storage) {
       else state.revenue+=total;
       baskets.delete(customer);
       state.sales++;
-      return record('sale',lines);
+      return record('sale',lines,valid(customer?.id)?{customerId:customer.id}:{});
     },
     get role() { return state.role; },
     get products() { return state.catalog; },

@@ -2,6 +2,7 @@
 // a practice order or edits stock. Only the simulation can settle a sale.
 import {esc,ico,money} from './kit.js';
 import {productPhoto} from './assortment3.js';
+import {cast} from './cast3.js';
 import {scannedAmount} from './timing3.js';
 
 export function counterView(){
@@ -57,8 +58,8 @@ export function createCounter(surface,crowd,enabled){
       lines.hidden=true;lines.replaceChildren();
       return;
     }
-    const {id,scanned,items,kit}=person;
-    const name='Khách '+String(id+1).padStart(2,'0')+(kit?' · MU '+kit.number:'');
+    const {id,scanned,items}=person;
+    const name=cast[id]?.name||'Khách '+String(id+1).padStart(2,'0');
     const total=items.reduce((n,p)=>n+p.price,0);
     head.textContent=name+' · '+scanned+'/'+items.length+' món';
     sub.textContent=(q.length>1?(q.length-1)+' khách chờ · ':'')+'Tổng '+money(total);

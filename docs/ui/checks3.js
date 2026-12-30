@@ -1,4 +1,4 @@
-import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive2';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-cart3';
 // All quantities use the catalogue's sale unit, including cartons and trays.
 export const valid=(n,max=9999)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 export const reasons=['Đếm lại tại quầy','Bao bì hỏng','Hao hụt','Tìm thấy hàng','Sai số khi xếp hàng'];
@@ -90,12 +90,13 @@ export function restoreLog(rows,serial,known){
   const entries=[],ids=new Set();
   for(const e of Array.isArray(rows)?rows:[]){
     if(!e||!valid(e.id,serial)||!e.id||ids.has(e.id)||!valid(e.time,8.64e15)||
-       !['sale','in','count','rejected'].includes(e.type)||!Array.isArray(e.lines)||
+       !['sale','in','count','rejected','restock'].includes(e.type)||!Array.isArray(e.lines)||
        e.lines.length>known.size||(!e.lines.length&&e.type!=='rejected')||
        new Set(e.lines.map(l=>l?.sku)).size!==e.lines.length||
        !e.lines.every(l=>l&&known.has(l.sku)&&valid(l.before)&&valid(l.after)&&valid(l.qty)&&
-         (e.type==='count'?valid(l.picked)&&l.qty===l.after:l.qty>0&&l.after===l.before+(e.type==='in'?l.qty:-l.qty))))continue;
+         (e.type==='count'?valid(l.picked)&&l.qty===l.after:l.qty>0&&l.after===l.before+(e.type==='in'||e.type==='restock'?l.qty:-l.qty))))continue;
     const result={id:e.id,time:e.time,type:e.type,lines:e.lines};
+    if(e.type==='sale'&&valid(e.customerId))result.customerId=e.customerId;
     if(e.type==='count'){
       if(!valid(e.receipt,e.id-1)||e.reason!==''&&!reasons.includes(e.reason))continue;
       result.reason=e.reason;result.receipt=e.receipt;
