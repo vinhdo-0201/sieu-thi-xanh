@@ -1,5 +1,3 @@
 # Video trên TV siêu thị 3D
 
-Hai TV của trang công khai lấy phim từ **Siêu thị 3D – Video và nhạc → Video TV** trên Google Drive. Đưa tệp video công khai vào thư mục đó và giữ đuôi tệp khi đổi tên. Chọn **TV & nhạc** để xem danh sách. Chọn phim để xem trọn hình, nhấn **F** để chuyển toàn màn hình và **Esc** để trở lại mua sắm.
-
-Video đặt trong thư mục GitHub này không xuất hiện trên TV của trang công khai.
+Trang công khai chỉ lấy phim từ [Video TV](https://drive.google.com/drive/folders/1jG7Tl-jc5UQn1TAOeYlL6HhB7q9y22H4) trên Google Drive. Đưa phim vào đúng thư mục và giữ đuôi tệp khi đổi tên. Chọn **TV & nhạc** để đổi phim mà vẫn giữ nguyên góc nhìn. Chọn **Xem TV trong cửa hàng** hoặc nhấn **T** để đến gần TV. Nhấn **Esc** để trở lại nhân vật.

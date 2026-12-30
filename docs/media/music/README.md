@@ -1,3 +1,3 @@
 # Nhạc nền của siêu thị 3D
 
-Đăng tệp MP3 có quyền chia sẻ tại đây trên nhánh main. Đặt số thứ tự ở đầu tên, ví dụ 01-bai-dau.mp3. Tệp nằm trong kho công khai và có thể được tải xuống.
+Trang công khai chỉ lấy nhạc MP3 từ [Nhạc nền](https://drive.google.com/drive/folders/1vQkqPGjamzp0LUr1Slc3d1zdPvUHg4_X) trên Google Drive. Đặt tên theo thứ tự tiếp theo, bắt đầu từ `06.mp3` sau năm bài đầu tiên. Danh sách nhạc được tải riêng với phim. Chỉ đăng nội dung được phép chia sẻ công khai.

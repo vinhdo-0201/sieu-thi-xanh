@@ -1,6 +1,6 @@
-import {cast} from './cast3.js?v=20261230-drive1';
+import {cast} from './cast3.js?v=20261230-drive2';
 // One embedded glTF 2.0 per role. No remote buffers, external images or decoders.
-import {models} from './models3.js?v=20261230-drive1';
+import {models} from './models3.js?v=20261230-drive2';
 import {SRGBColorSpace,LinearMipmapLinearFilter} from './lib/three.core.min.js';
 
 // This order matches the independent shoppers in plan3.js, including revisits.

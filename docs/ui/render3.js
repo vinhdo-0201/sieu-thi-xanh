@@ -1,10 +1,10 @@
 // WebGL uses packed surfaces and XYZ/UV. The CPU path also needs pre-lit RGB.
-import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive1';
-import {mobile} from './mesh3.js?v=20261230-drive1';
-import {backdrop} from './backdrop3.js?v=20261230-drive1';
-import {characterSystem} from './characterSystem3.js?v=20261230-drive1';
-import {presets,interiorGLSL} from './lighting3.js?v=20261230-drive1';
-import {floorRelief} from './storeEnvironment3.js?v=20261230-drive1';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive2';
+import {mobile} from './mesh3.js?v=20261230-drive2';
+import {backdrop} from './backdrop3.js?v=20261230-drive2';
+import {characterSystem} from './characterSystem3.js?v=20261230-drive2';
+import {presets,interiorGLSL} from './lighting3.js?v=20261230-drive2';
+import {floorRelief} from './storeEnvironment3.js?v=20261230-drive2';
 import {Matrix4, Vector3, Frustum, OrthographicCamera} from './lib/three.core.min.js';
 const mvp=new Matrix4(),clip=new Matrix4(),frustum=new Frustum(),center=new Vector3();
 function project(out,a,b){

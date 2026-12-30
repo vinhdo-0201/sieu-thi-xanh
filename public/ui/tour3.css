@@ -536,29 +536,10 @@ body.tour-expanded{overflow:hidden}
   #viewport:not(.is-staff) .tour-actions b{position:absolute;top:0;right:0;font-size:.65rem;min-width:16px;padding:1px 3px}
   #viewport:not(.is-staff) .tour-actions #street{flex:1.16}
 }
-/* The original video fills the viewing area without cropping or stretching.
-   The two screens in the shop continue to use their shared 16:9 canvas. */
-#viewport .tv-picture{display:none}
-#tour #viewport.tv-view{border-radius:0;background:#07090b}
-#viewport.tv-view .tv-picture{
-  display:block;position:absolute;inset:0;z-index:1;width:100%;height:100%;
-  object-fit:contain;object-position:center;background:#07090b
-}
-#tour #viewport.tv-view :is(.view-bar,.sim-speed,.tour-status,.tour-tools button:not([data-tour=expand])){display:none}
-#tour #viewport.tv-view :is(.go-back,.media-toggle,.tour-tools){
-  top:max(12px,env(safe-area-inset-top));height:40px;z-index:3;
-  background:rgb(10 29 28 / 86%);color:#fff;border:1px solid #ffffff40;border-radius:12px;
-  transition:opacity .16s,background .16s
-}
-#tour #viewport.tv-view .go-back{left:max(12px,env(safe-area-inset-left))}
-#tour #viewport.tv-view .media-toggle{left:auto;right:calc(50px + max(12px,env(safe-area-inset-right)))}
-#tour #viewport.tv-view .tour-tools{display:flex;right:max(12px,env(safe-area-inset-right));padding:0}
-#tour #viewport.tv-view [data-tour=expand]{width:38px;height:38px;color:inherit}
-#tour #viewport.tv-view :is(.go-back,.media-toggle,[data-tour=expand]):hover{background:#10543f}
-#tour #viewport.tv-view.tv-idle :is(.go-back,.media-toggle,.tour-tools){opacity:0;pointer-events:none}
-#viewport.tv-view.tv-idle .tv-picture{cursor:none}
-@media(max-width:365px){
-  #tour #viewport.tv-view .media-toggle span{position:absolute;clip-path:inset(50%)}
+@media(max-width:760px) and (orientation:portrait){
+  #viewport.tv-view .tour-tools{top:auto;bottom:10px;left:50%;right:auto;transform:translateX(-50%);flex-direction:row}
+  #viewport.tv-view .tour-tools button{width:min(38px,10.2vw);height:36px;margin:0}
+  #viewport.tv-view .tour-tools button:before{display:none}
 }
 
 #tour .sim-speed{

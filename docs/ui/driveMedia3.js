@@ -1,33 +1,26 @@
-import {mediaName} from './videoFormats3.js?v=20261230-drive1';
+import {mediaName} from './videoFormats3.js?v=20261230-drive2';
 
-// The public relay resolves short keys against the current folder. Ignore any
-// URL sent in the response. Neither downloads nor Drive credentials live here.
+// The relay looks up keys in the matching public folder. Ignore any remote URLs.
 export const driveOrigin='https://tv-drive-sieu-thi-3d.kh-ng-gian-l-1704.chatgpt.site';
 export const driveRefreshMs=30000;
-// A cached Pages manifest (or an old GitHub listing) must never resurrect
-// retired films. The original local music still comes before the Drive set.
-export function driveChannel(kind,local,drive){
-  if(kind==='tv')return drive.tv;
-  const names=new Set(local.map(e=>e.name.toLowerCase()));
-  return [...local,...drive.music.filter(e=>!names.has(e.name.toLowerCase()))];
-}
-export function drivePlaylist(data){
-  if(!Array.isArray(data?.tv)||!Array.isArray(data.music))return null;
-  const out={tv:[],music:[]};
-  for(const kind of ['tv','music']){
-    const seen=new Set();
-    for(const row of data[kind]){
-      if(!mediaName(kind,row?.name)||typeof row.key!=='string'||!/^[0-9a-f]{24}$/.test(row.key)||seen.has(row.key))continue;
-      seen.add(row.key);
-      out[kind].push({name:row.name,drive:true,url:driveOrigin+'/'+kind+'/'+row.key,
-        watch:kind==='tv'?driveOrigin+'/watch/'+row.key:undefined});
-    }
+const catalogs={tv:'/tv.json',music:'/music.json'};
+
+// A failed request preserves this channel's last list. A valid empty one clears it.
+export function drivePlaylist(kind,data){
+  if(!Object.hasOwn(catalogs,kind)||!Array.isArray(data?.[kind]))return null;
+  const seen=new Set(),list=[];
+  for(const row of data[kind]){
+    if(!mediaName(kind,row?.name)||typeof row.key!=='string'||!/^[0-9a-f]{24}$/.test(row.key)||seen.has(row.key))continue;
+    seen.add(row.key);
+    list.push({name:row.name,drive:true,url:driveOrigin+'/'+kind+'/'+row.key,
+      watch:kind==='tv'?driveOrigin+'/watch/'+row.key:undefined});
   }
-  return out;
+  return list;
 }
-export async function loadDrive(signal){
+export async function loadDrive(kind,signal){
+  if(!Object.hasOwn(catalogs,kind))return null;
   try{
-    const response=await fetch(driveOrigin+'/playlist.json',{signal,credentials:'omit',redirect:'error',cache:'no-store'});
-    return response.ok?drivePlaylist(await response.json()):null;
+    const response=await fetch(driveOrigin+catalogs[kind],{signal,credentials:'omit',redirect:'error',cache:'no-store'});
+    return response.ok?drivePlaylist(kind,await response.json()):null;
   }catch{return null}
 }

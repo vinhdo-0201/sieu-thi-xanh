@@ -1,12 +1,12 @@
 // Separate shopping lists, baskets and a FIFO queue. Sales use the tab's practice store.
-import {cast,cartCast} from './cast3.js?v=20261230-drive1';
-import {kitFor} from './manutdKits3.js?v=20261230-drive1';
-import {engine,exchange,disableNavigation,booths,checkout,visitors,slide,open,frontZ,bounds} from './plan3.js?v=20261230-drive1';
-import {steer,queuePoint,clearance,route,playerSpace} from './navigation3.js?v=20261230-drive1';
-import {createWalker,angleDelta} from './motion3.js?v=20261230-drive1';
-import {pickupSpot} from './shelf3.js?v=20261230-drive1';
-import {stages,take,till,paymentStart,registerState} from './timing3.js?v=20261230-drive1';
-import {seeded} from './mesh3.js?v=20261230-drive1';
+import {cast,cartCast} from './cast3.js?v=20261230-drive2';
+import {kitFor} from './manutdKits3.js?v=20261230-drive2';
+import {engine,exchange,disableNavigation,booths,checkout,visitors,slide,open,frontZ,bounds} from './plan3.js?v=20261230-drive2';
+import {steer,queuePoint,clearance,route,playerSpace} from './navigation3.js?v=20261230-drive2';
+import {createWalker,angleDelta} from './motion3.js?v=20261230-drive2';
+import {pickupSpot} from './shelf3.js?v=20261230-drive2';
+import {stages,take,till,paymentStart,registerState} from './timing3.js?v=20261230-drive2';
+import {seeded} from './mesh3.js?v=20261230-drive2';
 const pi=Math.PI, distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const shelves=booths.filter(b=>b.category);
 const entrance={x:-.79,z:13.13},outward={x:.8,z:13.18};

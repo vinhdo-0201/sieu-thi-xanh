@@ -1,4 +1,4 @@
-import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive1';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive2';
 // The numeric values are shared by the visit and animation state machines.
 export const stages={stroll:1,enter:2,shop:3,align:4,browse:5,queue:6,pay:7,depart:8,exit:9,wait:10,outside:11};
 // Authoritative event times in seconds. A slow frame may cross a marker.

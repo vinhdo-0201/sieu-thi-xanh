@@ -31,9 +31,9 @@ Nếu iPhone bị văng ngay khi mở cảnh 3D, hãy [đặt lại về Mượt
 
 Ở vai **Người mua**, chọn **Lấy xe đẩy** hoặc nhấn **G** để nhân vật đến bãi bên cạnh bảo vệ. Bạn cũng có thể bấm trực tiếp vào dãy xe. Chọn **Trả xe** hoặc nhấn **G** lần nữa để đưa xe về bãi. Nhấn **Esc** để dừng tự đi. Đổi vai hoặc về lối vào sẽ trả xe. Các món đã chọn vẫn còn trong giỏ thử.
 
-Hai TV treo giữa lối đi, một hướng ra cửa chính, một hướng về quầy thanh toán. Cả hai cùng phát một video. Chạm vào màn hình, chọn **Xem TV** hoặc nhấn **T** để xem trọn hình. Nhấn **F** để chuyển toàn màn hình và **Esc** để trở về nhân vật. Kéo hoặc vuốt lên để nhìn trần, kéo xuống để cúi, nhấn **Home** để về góc dọc mặc định. Chọn **0,5×**, **1×**, **2×** hoặc **3×** ở mép trên để đổi tốc độ mô phỏng. TV và nhạc luôn chạy ở tốc độ thường.
+Hai TV treo giữa lối đi, một hướng ra cửa chính, một hướng về quầy thanh toán. Cả hai cùng phát một video. Chạm vào màn hình, chọn **Xem TV trong cửa hàng** hoặc nhấn **T** để nhìn gần TV trong cảnh 3D. Nhấn **F** để chuyển toàn màn hình và **Esc** để trở về nhân vật. Kéo hoặc vuốt lên để nhìn trần, kéo xuống để cúi, nhấn **Home** để về góc dọc mặc định. Chọn **0,5×**, **1×**, **2×** hoặc **3×** ở mép trên để đổi tốc độ mô phỏng. TV và nhạc luôn chạy ở tốc độ thường.
 
-Chọn **TV & nhạc** để đổi phim hoặc nhạc. TV tự đọc phim từ thư mục **Video TV** trên Google Drive. Nhạc 01–02 đi kèm trang, các bản 03–05 nằm trong **Nhạc nền** trên Drive. Đưa tệp vào đúng thư mục để cập nhật danh sách mà không cần sửa GitHub.
+Chọn **TV & nhạc** để đổi phim hoặc nhạc. Đổi phim không làm thay đổi góc nhìn. Trang tự tải riêng phim từ [Video TV](https://drive.google.com/drive/folders/1jG7Tl-jc5UQn1TAOeYlL6HhB7q9y22H4) và MP3 từ [Nhạc nền](https://drive.google.com/drive/folders/1vQkqPGjamzp0LUr1Slc3d1zdPvUHg4_X) trên Google Drive. Khi trang đang mở, hai danh sách được kiểm tra mỗi 30 giây.
 
 Phim phát từ tệp gốc. Thiết bị không hỗ trợ HEVC có thể chọn **Xem trên Google Drive**. Xem [hướng dẫn TV](NANG-CAP-3D.md#video-trên-tv-3d).
 

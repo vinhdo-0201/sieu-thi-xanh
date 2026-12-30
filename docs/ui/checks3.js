@@ -1,4 +1,4 @@
-import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive1';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive2';
 // All quantities use the catalogue's sale unit, including cartons and trays.
 export const valid=(n,max=9999)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 export const reasons=['Đếm lại tại quầy','Bao bì hỏng','Hao hụt','Tìm thấy hàng','Sai số khi xếp hàng'];

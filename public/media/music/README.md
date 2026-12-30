@@ -1,5 +1,3 @@
-# Nhạc nền
+# Nhạc nền của siêu thị 3D
 
-Trên GitHub Pages, [đăng tệp MP3](https://github.com/vinhdo-0201/thuc-pham-sach/upload/main/docs/media/music) vào `docs/media/music` trên nhánh main. Đặt số thứ tự ở đầu tên. Chỉ đăng nội dung bạn có quyền chia sẻ công khai.
-
-Để chạy cục bộ, chép tệp MP3 vào đây rồi tải lại trang của máy chủ Node hoặc khởi động lại Vinext. Chạy `npm run build:pages` để đưa tệp nguồn vào bản dựng GitHub Pages.
+Trang công khai chỉ lấy nhạc MP3 từ [Nhạc nền](https://drive.google.com/drive/folders/1vQkqPGjamzp0LUr1Slc3d1zdPvUHg4_X) trên Google Drive. Đặt tên theo thứ tự tiếp theo, bắt đầu từ `06.mp3` sau năm bài đầu tiên. Danh sách nhạc được tải riêng với phim. Chỉ đăng nội dung được phép chia sẻ công khai.

@@ -112,7 +112,7 @@ Các mô-đun 3D dưới đây ở `public/ui/`. Bản tương ứng ở `docs/u
 | `crowd3.js`, `timing3.js`, `watch3.js` | Theo dõi tuần tự → thêm hành vi đầu lượt, lọc khách MU và đảo góc quan sát. |
 | `mesh3.js`, `lighting3.js`, `render3.js` | Hai trạng thái sáng → ba thời điểm, vật liệu phố, bóng, cập nhật khung hình TV và đường dựng CPU. |
 | `views3.js`, `tour3.js`, `tour3.css` | Camera cũ → góc nhanh, chọn bằng tia, điều khiển phát, dừng khi mất WebGL và tạo lại trình dựng sau khôi phục. |
-| `media3.js`, `public/media/` | Thêm TV 4,64 × 2,61 m, nhạc và danh sách độc lập, phim minh họa tại chỗ. |
+| `media3.js`, `public/media/` | Thêm TV 4,64 × 2,61 m, nhạc và hai danh sách Drive độc lập. |
 | `local/media.mjs`, `local/server.mjs`, `local/build-pages.mjs`, `local/bundle.mjs` | Tệp tĩnh → quét thư mục, phục vụ theo khoảng byte, xuất Pages, loại nhạc và video cá nhân khỏi gói mã cục bộ. |
 | `app/page.tsx`, `public/index.html`, `public/cho-3d.html`, `shop.js` | Cập nhật phiên bản tải trang và đường dẫn tài nguyên. |
 | `test/tour.test.mjs`, `test/inspection.test.mjs`, `test/upgrade-3d.test.mjs` | Mở rộng kiểm kê và kiểm thử bộ phát, tay lái, camera, trang phục và thư mục. |
@@ -125,9 +125,9 @@ Trong bản hoàn thiện, `media3.js` và `market3.js` treo hai TV giữa lối
 
 ### TV từ Google Drive
 
-Hai TV dùng chung [danh sách Drive](https://tv-drive-sieu-thi-3d.kh-ng-gian-l-1704.chatgpt.site/playlist.json). Chọn **TV & nhạc** để đổi phim. **Goku vs Jiren** đứng đầu, tiếp theo là **Vegeta vs Broly**. TV đọc từng đoạn từ tệp gốc, hỗ trợ tua, không nén lại hoặc chép phim lên GitHub.
+Hai TV dùng chung [danh sách phim](https://tv-drive-sieu-thi-3d.kh-ng-gian-l-1704.chatgpt.site/tv.json). Chọn **TV & nhạc** để đổi phim. **Goku vs Jiren** đứng đầu, tiếp theo là **Vegeta vs Broly**. TV đọc từng đoạn từ tệp gốc, hỗ trợ tua, không nén lại hoặc chép phim lên GitHub.
 
-Thư mục **Siêu thị 3D – Video và nhạc** có hai nguồn. Đặt video vào **Video TV** và MP3 vào **Nhạc nền**. Các video để trực tiếp ở thư mục chính vẫn được nhận. Hệ thống không quét những thư mục con khác. Nhạc 01–02 đi kèm trang. Nhạc 03–05 lấy từ Drive.
+Thư mục **Siêu thị 3D – Video và nhạc** có hai nguồn. Đặt phim vào [Video TV](https://drive.google.com/drive/folders/1jG7Tl-jc5UQn1TAOeYlL6HhB7q9y22H4) và MP3 vào [Nhạc nền](https://drive.google.com/drive/folders/1vQkqPGjamzp0LUr1Slc3d1zdPvUHg4_X). Trang chỉ đọc đúng loại tệp trong từng thư mục này. [Danh sách nhạc](https://tv-drive-sieu-thi-3d.kh-ng-gian-l-1704.chatgpt.site/music.json) tải độc lập với phim. Nếu một nguồn bị lỗi, nguồn kia vẫn hoạt động.
 
 Trang kiểm tra danh sách mỗi 30 giây khi đang mở và khi quay lại thẻ. Dịch vụ có thể lưu danh sách trong 20 giây. Khi đổi tên hoặc sắp xếp lại, TV giữ vị trí phát của cùng tệp. Mất kết nối tạm thời không làm mất danh sách vừa tải. Một thư mục trống không kích hoạt lại video cũ từ GitHub.
 
@@ -147,9 +147,7 @@ Chỉ đưa tệp được phép chia sẻ công khai vào hai thư mục này. 
 
 ### Video trên TV 3D
 
-Chọn phim trong **TV & nhạc** hoặc nhấn **T** để xem trọn hình trong khung 3D. Phim giữ tỷ lệ gốc, có thể có viền đen khi tỷ lệ phim khác màn hình. Di chuột hoặc chạm để hiện điều khiển. Nhấn **F** để chuyển toàn màn hình. Nhấn **T** hoặc **Esc** để về nhân vật, hai TV vẫn chiếu tiếp đúng vị trí đang xem.
-
-Trình phát dùng chung một phần tử video cho cả hai TV và chế độ xem lớn. Khi xem lớn, trình duyệt hiển thị trực tiếp khung hình gốc. Mô phỏng mua hàng vẫn chạy, cảnh bị che tạm ngừng vẽ.
+Chọn phim trong **TV & nhạc** để đổi nội dung hai TV ngay tại góc nhìn hiện tại. Hình vừa khung TV và giữ nguyên tỷ lệ gốc. Chạm TV, chọn **Xem TV trong cửa hàng** hoặc nhấn **T** để chuyển góc nhìn đến gần TV. Nhấn **T** hoặc **Esc** để về nhân vật. Phim vẫn chiếu tiếp từ vị trí đang xem.
 
 Ưu tiên MP4 H.264/AAC để phát trên nhiều trình duyệt. Nếu không giải mã được phim đầu tiên, TV thử phim kế tiếp. Khi chọn thủ công một phim chưa được hỗ trợ, chẳng hạn **Goku vs Jiren** trên thiết bị thiếu HEVC, bấm **Xem trên Google Drive**. Tệp gốc giữ nguyên trên Drive.
 
@@ -157,7 +155,7 @@ Trình phát dùng chung một phần tử video cho cả hai TV và chế độ
 
 TV khởi động ở chế độ tắt tiếng. Nhạc thử phát sau thao tác đầu tiên. Khi nhân vật ở ngoài, cả hai kênh đều im lặng. Đi vào trong và đến gần TV để nghe to hơn. Thanh âm lượng đặt mức tối đa cho từng kênh. Thay đổi góc nhìn hoặc tốc độ mô phỏng không ảnh hưởng tới tốc độ phát. Nếu trình duyệt chặn tự phát, mở **TV & nhạc** rồi nhấn **Phát** ở nhạc nền.
 
-Từng kênh mặc định lặp một tệp. Khi có nhiều tệp, nhấn **Lặp một tệp** để chuyển sang **Lặp danh sách**. Trình phát căn trọn khung, có thể có viền đen. Hai TV dùng chung một khung vẽ 1920 × 1080 trên máy tính hoặc 640 × 360 trên điện thoại. Chế độ xem lớn hiển thị trực tiếp video gốc. Mã không chặn theo thời lượng, nhưng codec, bộ giải mã, dung lượng lưu trữ và giới hạn nơi triển khai vẫn áp dụng.
+Từng kênh mặc định lặp một tệp. Khi có nhiều tệp, nhấn **Lặp một tệp** để chuyển sang **Lặp danh sách**. Trình phát căn trọn khung, có thể có viền đen. Hai TV dùng chung một khung vẽ 1920 × 1080 trên máy tính hoặc 640 × 360 trên điện thoại. Khi chuyển góc nhìn đến gần TV, điện thoại cũng dùng khung 1920 × 1080. Mã không chặn theo thời lượng, nhưng codec, bộ giải mã, dung lượng lưu trữ và giới hạn nơi triển khai vẫn áp dụng.
 
 Quyền phát hành nội dung chung phụ thuộc quyền ghi thư mục, kho Git và nhánh phát hành. Chỉ cấp các quyền này cho quản trị viên phụ trách. Vai Nhân viên trong trò mô phỏng không cấp quyền ghi. Khách truy cập có thể đọc các tệp đã phát hành. Chỉ dùng nội dung được phép chia sẻ.
 

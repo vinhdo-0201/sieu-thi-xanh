@@ -1,11 +1,11 @@
 import {engine,disableNavigation} from './plan3.js';
 import {mobile,group,box,plane,image} from './mesh3.js';
 import {speakerGain,soundLevel} from './roomSound3.js';
-import {playlist,readFolder,onPages,withCompat} from './githubMedia3.js';
+import {playlist,onPages,withCompat} from './githubMedia3.js';
 import {mediaName} from './videoFormats3.js';
 import {compatibleVideo} from './videoCompat3.js';
 export {playlist};
-import {loadDrive,driveChannel,driveRefreshMs} from './driveMedia3.js';
+import {loadDrive,driveRefreshMs} from './driveMedia3.js';
 import {mediaOrigin} from './r2Config3.js';
 
 export async function cloudList(origin,signal){
@@ -111,7 +111,7 @@ export function mediaView(){
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
     <rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8M10 8l5 3-5 3z"/></svg><span>TV &amp; nhạc</span></button>
     <aside id="media-player" hidden aria-label="Điều khiển TV và nhạc">
-      <div class="av-line"><button data-av="focus" title="Xem trọn khung hình (T)">Xem TV cỡ lớn</button>
+      <div class="av-line"><button data-av="focus">Xem TV trong cửa hàng</button>
       <button data-av="close" aria-label="Đóng trình phát">×</button></div>
       ${row('tv','TV cửa hàng')}
       ${row('music','Nhạc nền')}
@@ -122,14 +122,11 @@ function timer(t){
   const pad=n=>String(Math.floor(n)).padStart(2,'0');
   return (t>=3600?Math.floor(t/3600)+':'+pad(t/60%60):Math.floor(t/60))+':'+pad(t%60);
 }
-function channel(section,listen,refresh,watchMovie){
+function channel(section,listen,refresh){
   const kind=section.dataset.channel,isTV=kind==='tv';
   const el=document.createElement(isTV?'video':'audio');
   el.preload='metadata';el.playsInline=true;
-  if(isTV){
-    el.className='tv-picture';el.hidden=true;el.defaultMuted=true;
-    el.setAttribute('aria-label','Phim trên TV');el.setAttribute('playsinline','');el.setAttribute('webkit-playsinline','');
-  }
+  if(isTV){el.defaultMuted=true;el.setAttribute?.('playsinline','');el.setAttribute?.('webkit-playsinline','')}
   const sound=soundLevel(el,.65,isTV);
   let userPaused=false,unlocked=false;
   const find=s=>section.querySelector(s);
@@ -139,7 +136,7 @@ function channel(section,listen,refresh,watchMovie){
   const repeat=find('[data-av=loop]');
   const repair=isTV&&find('[data-av=repair]');
   const watch=isTV&&find('[data-av=drive]');
-  let single=true,openOnPlay=false,autoTry=false;
+  let single=true,automatic=false;
   let requested=false,conversion,source='',failed=false;
   const converted=new Map();
   let list=[],i=0,version=0,errors=0,disposed=false;
@@ -164,7 +161,6 @@ function channel(section,listen,refresh,watchMovie){
   }
   function release(){
     version++;requested=false;failed=false;source='';
-    if(isTV)el.hidden=true;
     conversion?.abort();conversion=null;
     el.pause();el.removeAttribute('src');el.load();
   }
@@ -188,9 +184,7 @@ function channel(section,listen,refresh,watchMovie){
   }
   function choose(index,run=true,manual=false){
     release();if(!list.length)return;
-    // Background autoplay, playlist refreshes and music never change the camera.
-    openOnPlay=isTV&&manual;
-    autoTry=isTV&&!manual&&run;
+    automatic=!manual&&run;
     i=(index+list.length)%list.length;
     const entry=list[i];select.selectedIndex=i;
     if(converted.has(entry.url))load(converted.get(entry.url),'converted',run);
@@ -214,9 +208,8 @@ function channel(section,listen,refresh,watchMovie){
     // Stream large originals. Never buffer the entire Drive file for re-encoding.
     if(entry.drive){
       const message='Không phát được bản gốc. Kiểm tra mạng hoặc mở trên Drive.';
-      // A browser without HEVC can still start the next movie on entry.
-      // An explicit selection stays put so the viewer can use the Drive link.
-      if((autoTry||!single&&!openOnPlay)&&list.length>1)return failure(message,run);
+      // Autoplay can skip an unsupported codec. Keep a manual selection for the Drive link.
+      if(automatic&&list.length>1)return failure(message,run);
       failed=true;note.textContent=message;refresh(message);controls();return;
     }
     if(entry.cloud)return failure('Không phát được video R2. Kiểm tra mạng hoặc dùng MP4 H.264/AAC.',run);
@@ -244,7 +237,7 @@ function channel(section,listen,refresh,watchMovie){
     }catch(err){
       if(token!==version||disposed||job.signal.aborted)return;
       const messages={
-        missing:'Video chưa có trên GitHub Pages. Chờ cập nhật rồi bấm Thử lại.',
+        missing:'Không tìm thấy tệp video. Hãy chọn phim khác.',
         decoder:'Không tải được bộ chuyển video. Kiểm tra kết nối rồi bấm Thử lại.',
         video:'Không giải mã được video. Hãy thử MP4 H.264 với âm thanh AAC.'
       };
@@ -279,8 +272,8 @@ function channel(section,listen,refresh,watchMovie){
       if(conversion){
         release();failed=true;userPaused=true;note.textContent='Đã hủy chuyển video.';refresh(note.textContent);
       }else if(failed||el.error)choose(i,true,true);
-      else if(el.paused){openOnPlay=isTV;start()}
-      else{openOnPlay=false;userPaused=true;requested=false;el.pause()}
+      else if(el.paused)start();
+      else{userPaused=true;requested=false;el.pause()}
     }
     if(op==='next'||op==='prev')choose(i+(op==='next'?1:-1),true,true);
     if(op==='loop'){single=!single;el.loop=single||list.length===1}
@@ -291,19 +284,12 @@ function channel(section,listen,refresh,watchMovie){
   // A browser may play only the audio track of an unsupported HEVC file,
   // without ever emitting a media error. Check for a decoded picture as well.
   function noPicture(){return isTV&&el.readyState>=2&&el.videoWidth===0}
-  listen(el,'loadeddata',()=>{
-    if(noPicture())return recover();
-    if(isTV&&el.videoWidth&&el.videoHeight)el.hidden=false;
-  });
+  listen(el,'loadeddata',()=>{if(noPicture())recover()});
   listen(el,'playing',()=>{
     if(!source||disposed)return;
     if(noPicture())return recover();
+    if(isTV&&el.videoWidth)automatic=false;
     errors=0;note.textContent='';controls();
-    if(isTV&&el.videoWidth&&el.videoHeight){
-      autoTry=false;
-      el.hidden=false;
-      if(openOnPlay){openOnPlay=false;watchMovie()}
-    }
   });
   listen(el,'error',()=>{if(el.error)recover()});
   for(const e of ['pause','play','volumechange','timeupdate','durationchange','loadedmetadata'])listen(el,e,controls);
@@ -312,8 +298,14 @@ function channel(section,listen,refresh,watchMovie){
     sound.unlock();unlocked=true;
     if(!failed&&!userPaused&&list.length&&el.paused&&!requested&&!el.error)start();
   }
-  return {el,kind,replace,controls,unlock,position:sound.distance,get current(){return list[i]},
-    cancelView(){openOnPlay=false},
+  function pending(offline){
+    if(list.length)return;
+    const message=offline?'Chưa kết nối được Drive. Đang chờ thử lại…':isTV?'Đang tải phim…':'Đang tải nhạc…';
+    select.replaceChildren(new Option(message));
+    if(isTV)refresh(message);
+    controls();
+  }
+  return {el,kind,replace,pending,controls,unlock,position:sound.distance,
     dispose(){disposed=true;list=[];release();for(const url of converted.keys())forget(url);sound.dispose()}};
 }
 const remoteSource=onPages||['localhost','127.0.0.1'].includes(new URL(import.meta.url).hostname)?loadDrive:null;
@@ -324,20 +316,12 @@ export function createMedia(surface,listen,focus,signal,defer=false,readDrive=re
     if(!screen)return;
     standby(screen.getContext('2d'),screen.width,screen.height,message);screen.pending=true;frame=-1;
   }
-  function watchMovie(){
-    if(drawer.hidden||signal.aborted)return;
-    show(false);focus();
-  }
-  const players=[...drawer.querySelectorAll('section')].map(s=>channel(s,listen,s.dataset.channel==='tv'?poster:()=>{},watchMovie));
+  const players=[...drawer.querySelectorAll('section')].map(s=>channel(s,listen,s.dataset.channel==='tv'?poster:()=>{}));
   function syncRole(){for(const p of players)p.controls()}
   const tv=players[0].el;
   listen(tv,'loadeddata',()=>{frame=-1;stamp=-Infinity});
   let generation=0,interval,active,enabled=!mobile,lastRefresh=-Infinity;
-  const driveEnabled=!!readDrive;
-  let drive={tv:[],music:[]};
-  function publish(p,baseEntries){
-    p.baseEntries=baseEntries;
-    const list=driveEnabled?driveChannel(p.kind,baseEntries,drive):baseEntries;
+  function publish(p,list){
     if(p.published?.length===list.length&&list.every((row,i)=>{
       const old=p.published[i];
       return row.url===old.url&&row.name===old.name&&row.compat===old.compat;
@@ -349,7 +333,7 @@ export function createMedia(surface,listen,focus,signal,defer=false,readDrive=re
     if(enabled||signal.aborted)return;
     enabled=true;reload();
   }
-  async function reload(force=false){
+  async function reload(){
     if(!enabled||signal.aborted)return;
     lastRefresh=Date.now();
     const version=++generation;
@@ -357,43 +341,37 @@ export function createMedia(surface,listen,focus,signal,defer=false,readDrive=re
     const request=active=new AbortController();
     const stop=()=>request.abort();
     signal.addEventListener('abort',stop,{once:true});
-    const local=new AbortController(),abortLocal=()=>local.abort();
-    request.signal.addEventListener('abort',abortLocal,{once:true});
-    const timeout=setTimeout(abortLocal,8000);
-    const driveTimeout=setTimeout(stop,20000);
-    // Begin TV playback independently of the GitHub music request.
-    const remote=driveEnabled?readDrive(request.signal).then(next=>{
-      if(signal.aborted||generation!==version)return;
-      if(!next){
-        if(!drive.tv.length)poster('Đang chờ kết nối Google Drive…');
+    const timeout=setTimeout(stop,readDrive?20000:8000);
+    const stale=()=>signal.aborted||generation!==version;
+    try{
+      if(readDrive){
+        // No GitHub or combined manifest on Pages. Each result updates just
+        // its player immediately, even if the other request stalls or fails.
+        await Promise.all(players.map(async p=>{
+          if(!p.published)p.pending(false);
+          let list;
+          try{list=await readDrive(p.kind,request.signal)}catch{list=null}
+          if(stale())return;
+          if(!list){if(!p.published)p.pending(true);return}
+          publish(p,list);
+        }));
         return;
       }
-      drive=next;
-      for(const p of players)if(p.kind==='tv'||p.baseEntries)publish(p,p.baseEntries||[]);
-    }):null;
-    const backup=fetch(new URL('playlist.json?v='+Math.floor(Date.now()/180000),base),{cache:'no-store',signal:local.signal,mode:'same-origin'})
-      .then(res=>res.ok?res.json():null).catch(()=>null);
-
-    try{
-      const cloud=await cloudList(mediaOrigin,local.signal);
-      if(signal.aborted||generation!==version)return;
-      await Promise.all(players.map(async p=>{
-        if(driveEnabled&&p.kind==='tv')return;
-        if(cloud?.[p.kind].length){publish(p,cloud[p.kind]);return}
-        const data=await backup;
-        if(signal.aborted||generation!==version)return;
-        const files=onPages?await readFolder(p.kind,local.signal,force,data?.[p.kind]):null;
-        if(signal.aborted||generation!==version)return;
-
-        if(files||data){
-          const items=files||playlist(p.kind,data[p.kind]);
-          publish(p,p.kind==='tv'?withCompat(items,data?.compat):items);
-        }else if(driveEnabled)publish(p,p.baseEntries||[]);
-      }));
-      await remote;
+      // Non-Drive local builds keep their original media files and optional R2.
+      const cloud=await cloudList(mediaOrigin,request.signal);
+      if(stale())return;
+      const data=players.every(p=>cloud?.[p.kind].length)?null:await fetch(new URL('playlist.json',base),
+        {cache:'no-store',signal:request.signal,mode:'same-origin'}).then(r=>r.ok?r.json():null).catch(()=>null);
+      if(stale())return;
+      for(const p of players){
+        if(cloud?.[p.kind].length)publish(p,cloud[p.kind]);
+        else if(data){
+          const items=playlist(p.kind,data[p.kind]);
+          publish(p,p.kind==='tv'?withCompat(items,data.compat):items);
+        }
+      }
     }finally{
-      clearTimeout(timeout);clearTimeout(driveTimeout);
-      request.signal.removeEventListener('abort',abortLocal);
+      clearTimeout(timeout);
       signal.removeEventListener('abort',stop);
     }
   }
@@ -404,7 +382,7 @@ export function createMedia(surface,listen,focus,signal,defer=false,readDrive=re
   listen(surface,'touchend',unlock,{capture:true,passive:true});
   if(typeof window!=='undefined'){
     listen(window,'keydown',unlock,{capture:true});
-    if(driveEnabled||mediaOrigin){
+    if(readDrive||mediaOrigin){
       const resume=()=>{if(!document.hidden&&Date.now()-lastRefresh>10000)reload()};
       listen(window,'focus',resume);
       listen(document,'visibilitychange',resume);
@@ -417,31 +395,40 @@ export function createMedia(surface,listen,focus,signal,defer=false,readDrive=re
   }
   function show(on){
     if(on)enable();
-    if(on&&driveEnabled&&Date.now()-lastRefresh>20000)reload();
+    if(on&&readDrive&&Date.now()-lastRefresh>20000)reload();
     drawer.hidden=!on;button.setAttribute('aria-expanded',String(on));
     if(on)drawer.querySelector('button').focus({preventScroll:true});
-    else{players[0].cancelView();button.focus({preventScroll:true})}
+    else button.focus({preventScroll:true});
   }
   listen(button,'click',()=>show(drawer.hidden));
   listen(drawer,'click',e=>{
     const op=e.target.closest('[data-av]')?.dataset.av;
-    if(op==='focus')watchMovie();
+    if(op==='focus'){show(false);focus()}
     if(op==='close')show(false);
   });
   listen(drawer,'keydown',e=>{e.stopPropagation();if(e.key==='Escape')show(false)});
   syncRole();if(!mobile)reload();
-  return {show,syncRole,position,enable,video:tv,get open(){return !drawer.hidden},
-  attach(pic){
+  return {show,syncRole,position,enable,get open(){return !drawer.hidden},
+  releaseHD(){
+    // Exiting the TV view may immediately put the screen outside the
+    // frustum. Drop its 1080p canvas and GPU texture without waiting for
+    // another visible video frame. Playback and the chosen file continue.
+    if(!mobile||!screen||screen.width<=640)return false;
+    screen.width=640;screen.height=360;poster();stamp=-Infinity;
+    return true;
+  },attach(pic){
     screen=pic;
     // Let the scene finish allocating its buffers before starting the video decoder.
     if(mobile&&!defer)requestAnimationFrame(enable);
     // Called by either rasterizer only when the panel is in its frustum.
     pic.sample=()=>{
       const now=performance.now();
-      // Only the physical screens need a texture. The large view uses the
-      // very same video element at its native aspect ratio, even on phones.
-      const {width:w,height:h}=pic;
-      if(tv.readyState>=2&&tv.videoWidth&&tv.videoHeight&&tv.currentTime!==frame&&now-stamp>=(mobile?65:32)){
+      // Only allocate a Full HD upload surface in the dedicated TV view.
+      const small=mobile&&!surface.classList.contains('tv-view');
+      const w=small?640:1920,h=small?360:1080;
+      const resize=pic.width!==w;
+      if(tv.readyState>=2&&tv.videoWidth&&tv.videoHeight&&(resize||tv.currentTime!==frame&&now-stamp>=(small?65:32))){
+        if(resize){pic.width=w;pic.height=h}
         const c=pic.getContext('2d');
         c.fillStyle='#090c0f';c.fillRect(0,0,w,h);
         try{c.drawImage(tv,...fitVideo(w,h,tv.videoWidth,tv.videoHeight))}
