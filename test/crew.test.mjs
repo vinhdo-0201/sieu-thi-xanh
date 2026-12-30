@@ -14,15 +14,18 @@ import {subject,createWatch} from '../public/ui/watch3.js';
 import {views} from '../public/ui/views3.js';
 import {visitors} from '../public/ui/plan3.js';
 
-test('Đủ 10 khách, 7 mẫu từ tư liệu, 1 áo Ronaldo số 7 và 3 xe đẩy',()=>{
+test('Đủ 10 khách, 7 mẫu từ tư liệu, 1 áo Ronaldo số 7 và 2 xe đẩy',()=>{
   assert.equal(cast.length,10);
   assert.deepEqual(cast.filter(p=>!p.athletic).map(p=>p.name),
-    ['Phú Lê','Khá Bảnh','Huấn Hoa Hồng','Trường Con','Khói Cam','Kính Đen']);
+    ['Phú Lê','Khá Bảnh','Huấn Hoa Hồng','Trường Con','Tiến Bịp','Khá Bảnh']);
   assert.deepEqual(cast.filter(p=>p.athletic).map(p=>kitFor(p.id).number).sort((a,b)=>a-b),[7,8,10,18]);
   assert.deepEqual(views.filter(v=>!v.radius).map(v=>v.id),['cast']);
-  assert.equal(walkingCast.length,visitors.length);
-  assert.equal(cartCast.length,3);
-  assert.equal(new Set(cast.map(p=>p.name)).size,10);
+  assert.equal(walkingCast.length+cartCast.length,visitors.length);
+  assert.equal(cartCast.length,2);
+  assert.equal(new Set(cast.map(p=>p.name)).size,9);
+  assert.equal(new Set(cast.map(p=>p.id)).size,10);
+  assert.deepEqual(cast.filter(p=>p.name==='Khá Bảnh').map(p=>p.accent),['chevron','aviator']);
+  assert.equal(walkingCast.find(p=>p.name==='Trường Con').onlySku,'GA-LUOC-NGUYEN-CON');
   assert.equal(cast.filter(p=>p.reference).length,7);
   assert.equal(cast.filter(p=>kitFor(p.id)?.number===7).length,1);
   assert.equal(captain.name,'Cristiano Ronaldo');
@@ -128,7 +131,7 @@ test('Thử 10 bộ trang phục trên khung thật, giữ bản gốc, đủ kh
     assert.ok(skinIndex.array.every(i=>i<shirt.skeleton.bones.length));
     assert.ok(uv.array.every(f=>f>=0&&f<=1));
     for(let i=0;i<position.count;i++)assert.ok(Math.abs(skinWeight.getX(i)+skinWeight.getY(i)-1)<1e-6);
-    rig.update(.4,{stage:a.pushing?'push':'shop',anim:.73,phase:.5,items:[]});
+    rig.update(.4,{stage:'shop',anim:.73,phase:.5,items:[]});
     rig.frame.updateMatrixWorld(true);
     const v=new Vector3();
     for(let i=0;i<position.count;i+=9){
@@ -142,7 +145,7 @@ test('Thử 10 bộ trang phục trên khung thật, giữ bản gốc, đủ kh
 test('Máy quay chọn cả 10 khách, đổi hướng và giữ đầu cùng chân trong khung toàn thân',()=>{
   const bar={firstElementChild:{children:[{},{},{}]},querySelector:()=>({})};
   const view=createWatch({classList:{toggle(){}},querySelector:()=>bar});
-  const guests=cast.map(p=>({id:p.id,face:p.id,x:.3,z:1.2,stage:cartCast.includes(p)?'push':'enter',visible:true,items:[]}));
+  const guests=cast.map(p=>({id:p.id,face:p.id,x:.3,z:1.2,pushing:cartCast.includes(p),stage:'enter',visible:true,items:[]}));
   for(const [i,c] of guests.entries()){
     assert.equal(subject(guests,c),guests[(i+1)%guests.length]);
     for(const aspect of [.48,1,2.16]){
@@ -168,7 +171,7 @@ test('Góc xem mặt bám đầu khi cúi xuống, đổi bên và trả về n�
   const zoom={},bar={firstElementChild:{children:[{},{},{}]},querySelector:s=>s.includes('zoom-guest')?zoom:{}};
   const view=createWatch({classList:{toggle(){}},querySelector:()=>bar});
   for(const p of cast){
-    const c={id:p.id,x:0,z:0,face:0,stage:cartCast.includes(p)?'push':'enter',items:[]};
+    const c={id:p.id,x:0,z:0,face:0,pushing:cartCast.includes(p),stage:'enter',items:[]};
     view.set(c,true);
     assert.equal(view.closeUp,!p.athletic);
     view.zoom();
@@ -178,8 +181,7 @@ test('Góc xem mặt bám đầu khi cúi xuống, đổi bên và trả về n�
     if(p.athletic){assert.equal(zoom.textContent,'Toàn thân');continue}
     assert.equal(zoom.textContent,'Nửa thân');
     const head=new Group(),actor={head,street:p};
-    const scene={people:[],aisles:{people:[]}};
-    (c.stage==='push'?scene.aisles:scene).people.push(actor);
+    const scene={people:[actor]};
     head.position.set(.081,1.46,.168);head.rotation.set(.34,.14,0);
     for(const ratio of [.48,1.6]){
       const cam=new PerspectiveCamera(ratio<1.1?59:50,ratio,.085,80);

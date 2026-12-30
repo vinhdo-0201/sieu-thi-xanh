@@ -1,6 +1,6 @@
 import {kitFor} from './manutdKits3.js';
 // Keep the original appearance seed separate from the contiguous customer ID.
-// The final three profiles use trolleys. Every slot belongs to one fixed person.
+// The final two profiles use trolleys. Every slot belongs to one fixed person.
 const rows=[
   [0,null,'female',1.006,'#44212b','visor','#f9c446'],
   [3,null,'an',1.038,'#251e1b','chain','#f4c055'],
@@ -9,9 +9,9 @@ const rows=[
   [13,'Phú Lê','male',1.057,'#302420','eagle','#e9b449','#0d0e11','#15151c'],
   [14,'Khá Bảnh','an',1.007,'#201c20','chevron','#f6bd42','#101114','#263751'],
   [15,'Huấn Hoa Hồng','minh',1.042,'#1c1515','zip','#fff7ea','#ec3128','#20232a'],
-  [16,'Trường Con','khoa',1,'#211919','western','#483935','#fffaef','#272631'],
-  [17,'Khói Cam','male',1,'#15151c','ember','#de7334','#e7e9ed','#323441'],
-  [19,'Kính Đen','an',1,'#211b22','aviator','#d6c5a0','#f6f5ee','#52617a']
+  [16,'Trường Con','khoa',1,'#211919','western','#483935','#fffaef','#272631','GA-LUOC-NGUYEN-CON'],
+  [17,'Tiến Bịp','male',1,'#15151c','ember','#de7334','#e7e9ed','#323441'],
+  [19,'Khá Bảnh','an',1,'#211b22','aviator','#d6c5a0','#f6f5ee','#52617a']
 ];
 // Chin drop, cheek width, nose width and brow ridge in the neutral pose.
 // No per-frame geometry changes or additional downloads are needed.
@@ -51,16 +51,16 @@ for(const [name,values] of Object.entries(features)){
   const [lips,smile,lipLift,tip,angle,base,bridge,malar,temple,inner,outer,tone]=values;
   Object.assign(looks[name],{lips,smile,lipLift,tip,angle,base,bridge,malar,temple,inner,outer,tone});
 }
-export const cast=rows.map(([variant,label,role,size,hair,accent,gold,shirt,pants],id)=>{
+export const cast=rows.map(([variant,label,role,size,hair,accent,gold,shirt,pants,onlySku],id)=>{
   const woman=['female','linh','mai','vy','thu'].includes(role);
   const style=({female:'bun',linh:'ponytail',mai:'bun',vy:'ponytail',thu:'long'})[role]||'short';
   const kit=kitFor(id),athletic=!!kit,captain=!!kit?.captain,look=looks[accent];
   const name=label||(kit?'Áo MU số '+kit.number:'Khách '+String(id+1).padStart(2,'0'));
-  return {id,variant,name,role,size,hair,accent,gold,shirt,pants,woman,style,athletic,captain,reference:!!look,
+  return {id,variant,name,role,size,hair,accent,gold,shirt,pants,onlySku,woman,style,athletic,captain,reference:!!look,
     width:.948+((variant*7)%13)*.011,jaw:.925+((variant*11)%17)*.011,
     ink:!look&&(!woman||variant%3===0),...look,contour:contours[accent]};
 });
-export const walkingCast=cast.slice(0,7),cartCast=cast.slice(7);
+export const walkingCast=cast.slice(0,8),cartCast=cast.slice(8);
 export const captain=cast.find(p=>p.captain);
 export function lookFor(p,kit){
   return {style:p.style,shirt:kit?.red||p.shirt,pants:kit?.pants||p.pants,woman:p.woman,

@@ -1,24 +1,24 @@
-import {mobile} from './mesh3.js?v=20261230-rust2';
-import {createPushCart,cartBay} from './pushCart3.js?v=20261230-rust2';
-import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261230-rust2';
-import {productPhoto} from './assortment3.js?v=20261230-rust2';
-import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261230-rust2';
-import {presets} from './lighting3.js?v=20261230-rust2';
-import {sockets} from './characterSystem3.js?v=20261230-rust2';
-import {cast,walkingCast,cartCast} from './cast3.js?v=20261230-rust2';
-import {kitFor} from './manutdKits3.js?v=20261230-rust2';
-import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261230-rust2';
-import {registerState,till} from './timing3.js?v=20261230-rust2';
-import {counterView,createCounter} from './counter3.js?v=20261230-rust2';
-import {createCrowd} from './crowd3.js?v=20261230-rust2';
-import {createDelivery} from './delivery3.js?v=20261230-rust2';
-import {articulate,cratePose} from './people3.js?v=20261230-rust2';
+import {mobile} from './mesh3.js?v=20261230-tv3';
+import {createPushCart,cartBay} from './pushCart3.js?v=20261230-tv3';
+import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261230-tv3';
+import {productPhoto} from './assortment3.js?v=20261230-tv3';
+import {views,times,createViews,playerView,limitTilt} from './views3.js?v=20261230-tv3';
+import {presets} from './lighting3.js?v=20261230-tv3';
+import {sockets} from './characterSystem3.js?v=20261230-tv3';
+import {cast,walkingCast,cartCast} from './cast3.js?v=20261230-tv3';
+import {kitFor} from './manutdKits3.js?v=20261230-tv3';
+import {watchView,subject,createWatch,simulationTime} from './watch3.js?v=20261230-tv3';
+import {registerState,till} from './timing3.js?v=20261230-tv3';
+import {counterView,createCounter} from './counter3.js?v=20261230-tv3';
+import {createCrowd} from './crowd3.js?v=20261230-tv3';
+import {createDelivery} from './delivery3.js?v=20261230-tv3';
+import {articulate,cratePose} from './people3.js?v=20261230-tv3';
 import {PerspectiveCamera,Vector3} from './lib/three.core.min.js';
-import {shelfProducts} from './shelf3.js?v=20261230-rust2';
-import {marketSteps} from './market3.js?v=20261230-rust2';
-import {renderer} from './render3.js?v=20261230-rust2';
-import {engine,exchange,disableNavigation,startNavigation,booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261230-rust2';
-import {angleDelta,createWalker,ease} from './motion3.js?v=20261230-rust2';
+import {shelfProducts} from './shelf3.js?v=20261230-tv3';
+import {marketSteps} from './market3.js?v=20261230-tv3';
+import {renderer} from './render3.js?v=20261230-tv3';
+import {engine,exchange,disableNavigation,startNavigation,booths,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js?v=20261230-tv3';
+import {angleDelta,createWalker,ease} from './motion3.js?v=20261230-tv3';
 import {ico} from './kit.js?v=20261212-2';
 
 const pi=Math.PI,clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -71,7 +71,7 @@ export function tourView(standalone){
         ${booths.map(b=>`<rect x="-8" y="-4" width="16" height="${b.chilled?4:8}" rx="2" fill="${b.color}" opacity=".83"
           transform="translate(${48+3.01*(b.chilled?b.x*.96:b.x)} ${39+3.29*b.z}) rotate(${-b.angle*180/pi})"/>`).join('')}
         <path d="M42 8h12m-12 81h12" stroke="#36a26d" stroke-width="3.5"/>
-        <g class="locator-people" fill="#d47b39" stroke="white" stroke-width=".75">${'<circle r="2.4"/>'.repeat(visitors.length)}${'<circle r="2.65" fill="#266677"/>'.repeat(cartCast.length)}</g>
+        <g class="locator-people" fill="#d47b39" stroke="white" stroke-width=".75">${'<circle r="2.4"/>'.repeat(walkingCast.length)}${'<circle r="2.65" fill="#266677"/>'.repeat(cartCast.length)}</g>
         <path class="locator-me" fill="#0e5a48" stroke="white" stroke-width="1.2" d="M0 6 -5 -5 0 -3 5 -5Z"/>
       </svg>
       <span><b>Cửa trước</b><small></small></span>
@@ -177,7 +177,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     nextPin=time+.105;
     const at=player.z>frontZ?'Cửa trước':player.z<backZ?'Xe giao hàng':serving()?'Thu ngân':
       near?.category?near.name:'Trong siêu thị';
-    const count=scene.aisles.walkers.length+crowd.customers.filter(c=>c.visible&&c.z<frontZ).length;
+    const count=crowd.customers.filter(c=>c.visible&&c.z<frontZ).length;
     const sub=times[period]+' · '+count+'/'+cast.length+' khách';
     const big=locator.querySelector('b'),small=locator.querySelector('small');
     if(big.textContent!==at)big.textContent=at;
@@ -187,7 +187,6 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       dots[i].style.display=c.visible?'':'none';
       if(c.visible)positionPin(dots[i],c);
     });
-    scene.aisles.walkers.forEach((w,i)=>positionPin(dots[crowd.customers.length+i],w));
   }
   function scan(){
     scanUntil=time+1.15;
@@ -304,14 +303,15 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     dirty=true;
   }
   function allCustomers(){
-    return [...crowd.customers,...scene.aisles.walkers];
+    return crowd.customers;
   }
   function castPicker(){
     const guests=allCustomers();
     return popup('cast','Chọn khách 3D',`<div class="cast-grid">${cast.map(p=>{
       const active=guests.find(c=>c.id===p.id)?.visible;
       const k=kitFor(p.id);
-      const info=!active?'Đang ra ngoài':k?.captain?'Áo số '+k.number:p.id<walkingCast.length?'Giỏ xách':'Xe đẩy';
+      const outfit=p.accent==='aviator'?'Áo trắng, đeo kính':p.accent==='chevron'?'Áo khoác sọc':'';
+      const info=!active?'Đang ra ngoài':outfit||(k?.captain?'Áo số '+k.number:p.id<walkingCast.length?'Giỏ xách':'Xe đẩy');
       return `<button data-view="guest-${p.id}" aria-pressed="${p.id===watch.current?.id}" ${active?'':'disabled'}>
         <i style="background:${k?.red||p.shirt};box-shadow:inset 0 -7px ${k?.trim||p.gold}"></i>
         <span><b>${p.name}</b><small>${info}</small></span></button>`;
@@ -1032,11 +1032,11 @@ export function createTour({displayed,practice,products,close,interact,cartCount
           walker.go(target,avoid);
         }
       }
-      scene.aisles.step(part,player,crowd.customers);
       if(!dialog&&!goal&&!delivery.current&&area.querySelector('dialog[open]'))break;
       const locked=delivery.current?.locked||(time<receiptUntil?protectedSkus:null);
       const shown=browsing&&displayed?.();
       crowd.step(part,player,shown?.size?(locked?new Set([...locked,...shown]):shown):locked);
+      scene.aisles.step(part,player,crowd.customers);
       scene.outside.update(part,player,crowd.customers,staff());
     }
     if(watch.current&&!watch.current.visible)watch.set(subject(allCustomers(),watch.current),watch.portrait);

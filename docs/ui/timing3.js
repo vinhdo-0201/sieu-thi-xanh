@@ -1,4 +1,4 @@
-import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-rust2';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-tv3';
 // The numeric values are shared by the visit and animation state machines.
 export const stages={stroll:1,enter:2,shop:3,align:4,browse:5,queue:6,pay:7,depart:8,exit:9,wait:10,outside:11};
 // Authoritative event times in seconds. A slow frame may cross a marker.
@@ -28,7 +28,8 @@ export function activity(c){
   if(c.stage==='browse'){
     const t=c.clock-c.pause;
     return t<0?'Chọn hàng':t<take.contact?'Với tay lấy hàng':!c.chosen?'Xem hàng':
-      !c.hand&&t<take.release?'Xem kệ':t<take.examine?'Xem sản phẩm':t<take.release?'Đặt vào giỏ':'Đã cho vào giỏ';
+      !c.hand&&t<take.release?'Xem kệ':t<take.examine?'Xem sản phẩm':t<take.release?
+      (c.pushing?'Đặt vào xe':'Đặt vào giỏ'):(c.pushing?'Đã cho vào xe':'Đã cho vào giỏ');
   }
   if(c.stage==='pay'){
     const {paid,progress}=registerState(c);

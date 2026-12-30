@@ -1,21 +1,21 @@
-import {walkingCast,lookFor} from './cast3.js?v=20261230-rust2';
-import {shelfLevels,capacity,chilledSlot} from './chilled3.js?v=20261230-rust2';
-import {extraItem} from './assortment3.js?v=20261230-rust2';
+import {walkingCast,lookFor} from './cast3.js?v=20261230-tv3';
+import {shelfLevels,capacity,chilledSlot} from './chilled3.js?v=20261230-tv3';
+import {extraItem} from './assortment3.js?v=20261230-tv3';
 import {Vector3} from './lib/three.core.min.js';
-import {createAisles,buyerTrolley} from './carts3.js?v=20261230-rust2';
-import {mountTV} from './media3.js?v=20261230-rust2';
-import {kitFor} from './manutdKits3.js?v=20261230-rust2';
-import {addAccessories} from './jersey3.js?v=20261230-rust2';
-import {scaleAtTill,cabinetDetails,garnish,chilledPack,divider,foliage,counterShadows} from './storeEnvironment3.js?v=20261230-rust2';
-import {outfitCart,catalogue} from './shopping3.js?v=20261230-rust2';
-import {buildExterior} from './arrival3.js?v=20261230-rust2';
-import {mats} from './life3.js?v=20261230-rust2';
-import {stockBin,shelfProducts,rackOrigin} from './shelf3.js?v=20261230-rust2';
-import {orchard} from './produce3.js?v=20261230-rust2';
-import {fitRegister} from './register3.js?v=20261230-rust2';
-import {person} from './people3.js?v=20261230-rust2';
-import {mobile,box,ball,tube,plane,group,half,tau,hoop,image,shade,seeded,bake,bufferPool} from './mesh3.js?v=20261230-rust2';
-import {booths,plants,visitors,register,frontZ,backZ} from './plan3.js?v=20261230-rust2';
+import {createAisles,buyerTrolley} from './carts3.js?v=20261230-tv3';
+import {mountTV} from './media3.js?v=20261230-tv3';
+import {kitFor} from './manutdKits3.js?v=20261230-tv3';
+import {addAccessories} from './jersey3.js?v=20261230-tv3';
+import {scaleAtTill,cabinetDetails,garnish,chilledPack,divider,foliage,counterShadows} from './storeEnvironment3.js?v=20261230-tv3';
+import {outfitCart,catalogue} from './shopping3.js?v=20261230-tv3';
+import {buildExterior} from './arrival3.js?v=20261230-tv3';
+import {mats} from './life3.js?v=20261230-tv3';
+import {stockBin,shelfProducts,rackOrigin} from './shelf3.js?v=20261230-tv3';
+import {orchard} from './produce3.js?v=20261230-tv3';
+import {fitRegister} from './register3.js?v=20261230-tv3';
+import {person} from './people3.js?v=20261230-tv3';
+import {mobile,box,ball,tube,plane,group,half,tau,hoop,image,shade,seeded,bake,bufferPool} from './mesh3.js?v=20261230-tv3';
+import {booths,plants,visitors,register,frontZ,backZ} from './plan3.js?v=20261230-tv3';
 const pi=Math.PI,white='#fff5d9',wood='#ad6639',oak='#ca884d',honey='#e8ad68',trim='#75422b',pine='#175641',gold='#eabb6e';
 const lamp=[1,.96,.76],skyline=[.28,.385,.58],signLight=[.86,.86,.95];
 let rand=seeded(),harvest;
@@ -702,12 +702,13 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
     if(mobile&&stands.length%3===0){commitSection();yield 'Đang xếp hàng · '+stands.length+'/'+booths.length}
   }
   const people=[];
-  for(const [i,[x,z,yaw]] of visitors.entries()){
+  for(const [i,[x,z,yaw]] of visitors.slice(0,walkingCast.length).entries()){
     const profile=walkingCast[i];
     const shopper=person(world,x,z,yaw,{...lookFor(profile,kitFor(i)),basket:true});
     outfitCart(shopper,i);addAccessories(shopper);people.push(shopper);
-    if(mobile&&people.length%3===0){commitSection();yield 'Đang đón khách · '+people.length+'/'+visitors.length}
+    if(mobile&&people.length%3===0){commitSection();yield 'Đang đón khách · '+people.length+'/'+walkingCast.length}
   }
+  people.push(...aisles.people);
   const employee={style:'bun',shirt:'#faf9f4',pants:'#43372b',employee:true};
   const cashier=person(world,register.x,register.z,0,employee);
   people.push(cashier);
@@ -727,7 +728,7 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
   player.handle.accessory=true;
   player.role='thu';
   const trolley=buyerTrolley(world);
-  for(const a of [...people,...aisles.people,player,seller])for(const leg of a.legs){
+  for(const a of [...people,player,seller])for(const leg of a.legs){
     const disc=leg.shade=group(world,0,.002,0,0,true);
     disc.noShadow=disc.transparent=true;
     plane(disc,0,0,0,.33,.465,cloth,-half);
@@ -759,5 +760,5 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
   const showSale=stands.find(b=>b.id==='pay').node.showSale;
   draws.push(...bake(world,gpuOnly,share));
   const goods=catalogue(stands,draws);
-  return {world:root,stands,people,aisles,trolley,roster:[...people,...aisles.people,player],cashier,player,seller,shadow,trail,target,scanner,changeCard,showSale,...roomParts,draws,goods,updatePrices};
+  return {world:root,stands,people,aisles,trolley,roster:[...people,player],cashier,player,seller,shadow,trail,target,scanner,changeCard,showSale,...roomParts,draws,goods,updatePrices};
 }

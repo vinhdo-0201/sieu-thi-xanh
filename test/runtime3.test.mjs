@@ -20,8 +20,8 @@ try{
 const native=engine;
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8,a+' ≠ '+b);
 
-test('Wasm 2 xử lý từng bước, ngắt khi mở hộp thoại và giữ thời gian thực của TV',()=>{
-  assert.equal(engine.version(),2);
+test('Wasm 3 xử lý từng bước, ngắt khi mở hộp thoại và giữ thời gian thực của TV',()=>{
+  assert.equal(engine.version(),3);
   for(const [dialog,shopping,action] of [[false,false,3],[true,true,2],[true,false,1]]){
     for(const speed of [.5,1,2,3]){
       const s=exchange();

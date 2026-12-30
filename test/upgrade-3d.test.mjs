@@ -7,7 +7,9 @@ import {library,publishMedia,mediaRange} from '../local/media.mjs';
 import {fitVideo,playlist,mediaView,createMedia,tvDistance,television,mountTV,tvObstructs} from '../public/ui/media3.js';
 import {PerspectiveCamera,Vector3} from '../public/ui/lib/three.core.min.js';
 import {createViews,views} from '../public/ui/views3.js';
-import {createAisles,lane} from '../public/ui/carts3.js';
+import {createCrowd} from '../public/ui/crowd3.js';
+import {articulate,pushHandle} from '../public/ui/people3.js';
+import {createAisles} from '../public/ui/carts3.js';
 import {open,street} from '../public/ui/plan3.js';
 import {createPractice} from '../public/ui/store3.js';
 import {manutdKits} from '../public/ui/manutdKits3.js';
@@ -191,29 +193,61 @@ test('Bốn áo MU trên đúng khung GLB, có hai mặt, vân vải và đổi 
     uniform.dispose();disposeModels([scene]);
   }
 });
-test('Lối xe đủ rộng từ hai phía, tay đặt lên xe, xe vòng qua người chơi và bảo vệ nằm ngoài lối đi',t=>{
+test('Hai khách đẩy xe lấy hàng, xếp hàng, thanh toán và Trường Con chỉ mua gà nguyên con',t=>{
   mockCanvas(t);
-  const a=createAisles(group(null));
-  assert.equal(a.walkers.length,3);assert.ok(!open(4.56,16.15)&&!open(7.91,18.45));
-  for(const s of [-1,1])for(let n=0;n<410;n++){
-    const p=lane(s,n/10);
-    for(const d of [0,.54,1.25])assert.ok(open(p.x+d*Math.sin(p.yaw),p.z+d*Math.cos(p.yaw),.05));
-  }
-  for(let i=0;i<60;i++)a.step(.05,street,[]);
+  const a=createAisles(group(null)),s=createPractice(),crowd=createCrowd(s);
+  assert.equal(a.walkers.length,2);assert.ok(!open(4.56,16.15)&&!open(7.91,18.45));
+  assert.equal(s.products.length,104);
   a.pose(3);
-  for(const {actor} of a.walkers)for(const {s,wrist} of actor.arms){
-    const v=actor.body.worldToLocal(wrist.getWorldPosition(new Vector3()));
-    assert.ok(v.distanceTo(new Vector3(s*.194,.989,.321))<.018);
+  for(const {actor} of a.walkers){
+    articulate(actor,0,0,0);
+    pushHandle(actor);
+    for(const {s,wrist} of actor.arms){
+      const v=actor.body.worldToLocal(wrist.getWorldPosition(new Vector3()));
+      assert.ok(v.distanceTo(new Vector3(s*.194,.989,.321))<.018);
+    }
   }
-  const w=a.walkers[0],d=w.distance;
-  const block=lane(w.side,d+3.5);
-  let detoured=false;
-  for(let i=0;i<300;i++){
-    a.step(.05,block,[]);
-    detoured||=!!w.path;
-    assert.ok(a.free(block));
-    for(const driver of a.walkers)assert.ok(open(driver.pos.x,driver.pos.z));
+  const sku='GA-LUOC-NGUYEN-CON',paid=new Map(),pay=s.pay.bind(s);
+  const stages=crowd.customers.map(()=>new Set());
+  s.pay=c=>{
+    const bill=pay(c);
+    assert.equal(c.stage,'pay');
+    assert.deepEqual(bill.lines.map(p=>p.sku),c.items.map(p=>p.sku));
+    assert.ok(bill.lines.every(p=>p.before-p.after===1&&p.qty===1));
+    if(c.id===7)assert.deepEqual(bill.lines.map(p=>p.sku),[sku]);
+    paid.set(c.id,1+(paid.get(c.id)||0));
+    return bill;
+  };
+  for(let i=0;i<240*30;i++){
+    crowd.step(1/30,street);
+    a.step(1/30,street,crowd.customers);
+    for(const w of a.walkers)if(w.active){
+      const {x,z}=w.pose;
+      assert.ok(open(x,z));
+      for(const c of crowd.customers)if(c.visible&&w.id!==c.id)assert.ok(Math.hypot(c.x-x,c.z-z)>=.48);
+      for(const other of a.walkers)if(other.active&&other!==w)assert.ok(Math.hypot(other.pose.x-x,other.pose.z-z)>=.52);
+    }
+    for(const c of crowd.customers)stages[c.id].add(c.stage);
+    assert.ok(a.free(street));
   }
-  assert.ok(detoured&&w.distance>d+6);
-  assert.equal(createPractice().products.length,104);
+  for(const id of [7,8,9]){
+    for(const stage of ['browse','queue','pay','depart'])assert.ok(stages[id].has(stage),id+' '+stage);
+    assert.ok(paid.get(id)>=2,'Khách '+id+' thanh toán ít nhất hai lượt');
+  }
+  assert.equal(paid.size,10);
+  crowd.dispose();
+  assert.ok(s.products.every(p=>!p.picked));
+});
+test('Hết gà luộc, Trường Con xách giỏ đi ra và quay lại mà không mua thay thế',()=>{
+  const s=createPractice();
+  s.products.find(p=>p.sku==='GA-LUOC-NGUYEN-CON').available=0;
+  const crowd=createCrowd(s),c=crowd.customers[7];
+  assert.equal(c.pushing,false);
+  for(let i=0;i<120*24;i++){
+    crowd.step(1/24,street);
+    assert.equal(c.items.length,0);
+    assert.notEqual(c.stage,'pay');
+  }
+  assert.ok(c.visit>0);
+  crowd.dispose();
 });

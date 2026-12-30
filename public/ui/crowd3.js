@@ -1,4 +1,5 @@
 // Separate shopping lists, baskets and a FIFO queue. Sales use the tab's practice store.
+import {cast,cartCast} from './cast3.js';
 import {kitFor} from './manutdKits3.js';
 import {engine,exchange,disableNavigation,booths,checkout,visitors,slide,open,frontZ,bounds} from './plan3.js';
 import {steer,queuePoint,clearance,route,playerSpace} from './navigation3.js';
@@ -34,7 +35,8 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
     const random=seeded(974341+i*104729);
     const walker=createWalker(1.17+speeds()*.45);
     Object.assign(walker.p,{x,z,face});
-    return {id:i,random,kit:kitFor(i),firstShelf,visible:true,visit:0,walker,x,z,face,stage:'arrive',clock:0,phase:0,anim:0,turn:0,vx:0,vz:0,
+    const profile=cast[i],pushing=cartCast.includes(profile);
+    return {id:i,pushing,onlySku:profile.onlySku,random,kit:kitFor(i),firstShelf,visible:true,visit:0,walker,x,z,face,stage:'arrive',clock:0,phase:0,anim:0,turn:0,vx:0,vz:0,
       items:[],packs:[],route:[],pace:1,last:false,delay:0};
   });
   const bins=new Map(shelves.map(b=>[b,store.products.filter(p=>p.category===b.category)]));
@@ -48,7 +50,7 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
   function next(c,locked,visitor){
     while(c.route.length){
       const b=c.route.shift();
-      const list=choices(b,locked);
+      const list=choices(b,locked).filter(p=>!c.onlySku||p.sku===c.onlySku);
       const offset=Math.floor(c.random()*list.length);
       for(let i=0;i<list.length;i++){
         const item=list[(i+offset)%list.length],target=pickupSpot(b,item);
@@ -69,9 +71,9 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
   function start(c,locked){
     c.items=[];c.packs=[];c.hand=null;c.chosen=false;c.lane=0;c.passSide=0;c.counterX=0;c.index=-1;
     const home=shelves.find(b=>b.id===c.firstShelf);
-    const candidates=shelves.filter(b=>choices(b,locked).length);
+    const candidates=shelves.filter(b=>choices(b,locked).some(p=>!c.onlySku||c.onlySku===p.sku));
     c.route=[];
-    for(let i=0,len=1+Math.floor(c.random()*3);i<len&&candidates.length;i++){
+    for(let i=0,len=c.onlySku?1:1+Math.floor(c.random()*3);i<len&&candidates.length;i++){
       const at=i===0&&!c.last&&candidates.includes(home)?candidates.indexOf(home):Math.floor(c.random()*candidates.length);
       c.route.push(candidates.splice(at,1)[0]);
     }
@@ -215,7 +217,7 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
           c.chosen=true;
           // Stock may change between approaching the shelf and closing the hand.
           const p=c.item,spot=pickupSpot(c.shelf,p);
-          if(spot&&spot.min===c.target.min&&distance(c,spot.stance)<.061&&
+          if((!c.onlySku||c.onlySku===p.sku)&&spot&&spot.min===c.target.min&&distance(c,spot.stance)<.061&&
               !locked?.has(p.sku)&&store.pick(c,p.sku)){
             c.hand=p;c.packs.push(spot);onChange('pick',p);
           }else return next(c,locked);

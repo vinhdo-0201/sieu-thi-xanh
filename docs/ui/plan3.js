@@ -1,5 +1,5 @@
-import {loadNavigationModule} from './wasm3.js?v=20261230-rust2';
-import {cabinets} from './chilled3.js?v=20261230-rust2';
+import {loadNavigationModule} from './wasm3.js?v=20261230-tv3';
+import {cabinets} from './chilled3.js?v=20261230-tv3';
 // Shop coordinates in metres. Front faces local +Z.
 export const booths=[
  ['veg','Rau củ','Rau củ',-5.82,1.05,0,'#287450','carrot'],
@@ -31,7 +31,8 @@ export const plants=[-1,1].flatMap(side=>[[5.82*side,-7.36],...[-4.45,1.05,6.95,
 export const visitors=[
   [-4.48,3.98,2.91,'veg'],[-5.25,17.55,1.58,'grain'],
   [4.51,3.94,-2.91,'fruit'],[-3.19,9.77,-.23,'bean'],
-  [-6.1,9.86,3.05,'grain'],[5.47,9.72,.13,'tin'],[-9.53,4.17,-1.5,'soda']
+  [-6.1,9.86,3.05,'grain'],[5.47,9.72,.13,'tin'],[-9.53,4.17,-1.5,'soda'],
+  [6.84,4.34,-.3,'meal'],[-10.86,-1.93,1.38,'meat'],[10.72,-.92,-1.57,'fish']
 ];
 export function local(b,x,z){
   return [(x-b.x)*b.co-(z-b.z)*b.si,(x-b.x)*b.si+(z-b.z)*b.co];
@@ -79,7 +80,7 @@ async function loadNavigation(){
   if(typeof WebAssembly==='undefined')return false;
   try{
     const api=await loadNavigationModule();
-    if(api.version?.()!==2)throw Error('ABI');
+    if(api.version?.()!==3)throw Error('ABI');
     api.setup(bounds.left,bounds.right,bounds.top,bounds.bottom,radius);
     for(const role of [0,1])for(const b of obstacles(role))
       api.wall(role,b.x,b.z,b.w/2,b.depth,b.co,b.si);

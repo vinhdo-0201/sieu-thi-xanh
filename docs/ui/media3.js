@@ -1,11 +1,12 @@
-import {engine,disableNavigation} from './plan3.js?v=20261230-rust2';
-import {mobile,group,box,plane,image} from './mesh3.js?v=20261230-rust2';
-import {speakerGain,soundLevel} from './roomSound3.js?v=20261230-rust2';
-import {playlist,readFolder,onPages,withCompat} from './githubMedia3.js?v=20261230-rust2';
-import {mediaName} from './videoFormats3.js?v=20261230-rust2';
-import {compatibleVideo} from './videoCompat3.js?v=20261230-rust2';
+import {engine,disableNavigation} from './plan3.js?v=20261230-tv3';
+import {mobile,group,box,plane,image} from './mesh3.js?v=20261230-tv3';
+import {speakerGain,soundLevel} from './roomSound3.js?v=20261230-tv3';
+import {playlist,readFolder,onPages,withCompat} from './githubMedia3.js?v=20261230-tv3';
+import {mediaName} from './videoFormats3.js?v=20261230-tv3';
+import {compatibleVideo} from './videoCompat3.js?v=20261230-tv3';
 export {playlist};
-import {mediaOrigin} from './r2Config3.js?v=20261230-rust2';
+import {loadDrive} from './driveMedia3.js?v=20261230-tv3';
+import {mediaOrigin} from './r2Config3.js?v=20261230-tv3';
 
 export async function cloudList(origin,signal){
   if(!origin)return null;
@@ -102,7 +103,7 @@ function row(kind,title){
       <button data-av="play">Phát</button><button data-av="next" aria-label="Bài sau · ${title}">›</button>
       <button data-av="mute">Bật tiếng</button><input type="range" min="0" max="100" aria-label="Âm lượng ${title}"></div>
     <div class="av-seek"><input type="range" min="0" max="1000" value="0" aria-label="Tua ${title}"><small>0:00</small></div>
-    ${kind==='tv'?'<button data-av="repair" hidden title="Chuyển video trên máy nếu hình ảnh hoặc âm thanh gặp lỗi">Sửa lỗi hình hoặc tiếng</button>':''}
+    ${kind==='tv'?'<button data-av="repair" hidden title="Chuyển video trên máy nếu hình ảnh hoặc âm thanh gặp lỗi">Sửa lỗi hình hoặc tiếng</button><a data-av="drive" target="_blank" rel="noopener noreferrer" hidden>Xem trên Google Drive ↗</a>':''}
     <small class="av-note" role="status"></small></section>`;
 }
 export function mediaView(){
@@ -134,6 +135,7 @@ function channel(section,listen,refresh){
   const play=find('[data-av=play]'),mute=find('[data-av=mute]');
   const repeat=find('[data-av=loop]');
   const repair=isTV&&find('[data-av=repair]');
+  const watch=isTV&&find('[data-av=drive]');
   let single=true;
   let requested=false,conversion,source='',failed=false;
   const converted=new Map();
@@ -143,7 +145,13 @@ function channel(section,listen,refresh){
     mute.textContent=sound.muted?'Bật tiếng':'Tắt tiếng';
     level.value=Math.round(sound.level*100);
     for(const b of section.querySelectorAll('button, select, input[type=range]'))b.disabled=!list.length;
-    if(repair)repair.hidden=mobile||source!=='original'||!list.length||!!list[i]?.cloud;
+    if(repair)repair.hidden=mobile||source!=='original'||!list.length||!!list[i]?.cloud||!!list[i]?.drive;
+    if(watch){
+      const link=failed&&list[i]?.watch;
+      watch.hidden=!link;
+      if(link)watch.href=link;
+      else watch.removeAttribute('href');
+    }
     repeat.hidden=list.length<2;
     repeat.textContent=single?'Lặp một tệp':'Lặp danh sách';
     repeat.setAttribute('aria-pressed',String(single));
@@ -196,6 +204,12 @@ function channel(section,listen,refresh){
     if(!isTV)return failure('Không đọc được nhạc MP3. Kiểm tra tệp hoặc thử lại sau.',run);
     const previous=source;
     release();
+    // Stream large originals. Never buffer the entire Drive file for re-encoding.
+    if(entry.drive){
+      const message='Không phát được bản gốc. Kiểm tra mạng hoặc mở trên Drive.';
+      if(!single&&list.length>1)return failure(message,run);
+      failed=true;note.textContent=message;refresh(message);controls();return;
+    }
     if(entry.cloud)return failure('Không phát được video R2. Kiểm tra mạng hoặc dùng MP4 H.264/AAC.',run);
     if(previous==='compat')return load(entry.url,'original',run);
     // A second 1080p software encoder can exhaust phone memory while WebGL is active.
@@ -232,13 +246,13 @@ function channel(section,listen,refresh){
     const current=list[i],resume=!userPaused&&(isTV||unlocked||!el.paused);
     list=entries;errors=0;
     for(const url of converted.keys())if(!list.some(e=>e.url===url))forget(url);
-    select.replaceChildren(...list.map(e=>new Option(isTV?e.name.replace(/^(\d+)\.mp4$/i,'$1'):e.name)));
+    select.replaceChildren(...list.map(e=>new Option(isTV&&e.drive?e.name.replace(/\.[^.]+$/,''):isTV?e.name.replace(/^(\d+)\.mp4$/i,'$1'):e.name)));
     if(!list.length){
       release();select.add(new Option(isTV?'Chưa có video':'Chưa có nhạc MP3'));
       note.textContent='';controls();refresh();return;
     }
     const preserve=list.findIndex(e=>e.url===current?.url);
-    if(!failed&&!el.error&&current&&preserve>=0&&current.compat===list[preserve].compat){
+    if(current&&preserve>=0&&current.compat===list[preserve].compat&&((!failed&&!el.error)||(failed&&current.drive))){
       i=preserve;select.selectedIndex=i;
       el.loop=single||list.length===1;controls();return;
     }
@@ -279,7 +293,7 @@ function channel(section,listen,refresh){
   controls();
   function unlock(){
     sound.unlock();unlocked=true;
-    if(!userPaused&&list.length&&el.paused&&!requested&&!el.error)start();
+    if(!failed&&!userPaused&&list.length&&el.paused&&!requested&&!el.error)start();
   }
   return {el,kind,replace,controls,unlock,position:sound.distance,get current(){return list[i]},
     dispose(){disposed=true;list=[];release();for(const url of converted.keys())forget(url);sound.dispose()}};
@@ -296,6 +310,12 @@ export function createMedia(surface,listen,focus,signal,defer=false){
   const tv=players[0].el;
   listen(tv,'loadeddata',()=>{frame=-1;stamp=-Infinity});
   let generation=0,interval,active,enabled=!mobile;
+  const driveEnabled=onPages||['localhost','127.0.0.1'].includes(new URL(import.meta.url).hostname);
+  let drive={tv:[],music:[]};
+  function publish(p,baseEntries){
+    p.baseEntries=baseEntries;
+    p.replace([...baseEntries,...drive[p.kind]]);
+  }
   function enable(){
     if(enabled||signal.aborted)return;
     enabled=true;reload();
@@ -307,27 +327,38 @@ export function createMedia(surface,listen,focus,signal,defer=false){
     const request=active=new AbortController();
     const stop=()=>request.abort();
     signal.addEventListener('abort',stop,{once:true});
-    const timeout=setTimeout(stop,8000);
-    const backup=fetch(new URL('playlist.json?v='+Math.floor(Date.now()/180000),base),{cache:'no-store',signal:request.signal,mode:'same-origin'})
+    const local=new AbortController(),abortLocal=()=>local.abort();
+    request.signal.addEventListener('abort',abortLocal,{once:true});
+    const timeout=setTimeout(abortLocal,8000);
+    const driveTimeout=setTimeout(stop,20000);
+    const remote=driveEnabled?loadDrive(request.signal):null;
+    const backup=fetch(new URL('playlist.json?v='+Math.floor(Date.now()/180000),base),{cache:'no-store',signal:local.signal,mode:'same-origin'})
       .then(res=>res.ok?res.json():null).catch(()=>null);
 
     try{
-      const cloud=await cloudList(mediaOrigin,request.signal);
+      const cloud=await cloudList(mediaOrigin,local.signal);
       if(signal.aborted||generation!==version)return;
       await Promise.all(players.map(async p=>{
-        if(cloud?.[p.kind].length){p.replace(cloud[p.kind]);return}
+        if(cloud?.[p.kind].length){publish(p,cloud[p.kind]);return}
         const data=await backup;
         if(signal.aborted||generation!==version)return;
-        const files=onPages?await readFolder(p.kind,request.signal,force,data?.[p.kind]):null;
+        const files=onPages?await readFolder(p.kind,local.signal,force,data?.[p.kind]):null;
         if(signal.aborted||generation!==version)return;
 
         if(files||data){
           const items=files||playlist(p.kind,data[p.kind]);
-          p.replace(p.kind==='tv'?withCompat(items,data?.compat):items);
+          publish(p,p.kind==='tv'?withCompat(items,data?.compat):items);
         }
       }));
+      // An unavailable folder must not interrupt local or already playing media.
+      const next=await remote;
+      if(next&&!signal.aborted&&generation===version){
+        drive=next;
+        for(const p of players)publish(p,p.baseEntries||[]);
+      }
     }finally{
-      clearTimeout(timeout);
+      clearTimeout(timeout);clearTimeout(driveTimeout);
+      request.signal.removeEventListener('abort',abortLocal);
       signal.removeEventListener('abort',stop);
     }
   }
@@ -338,9 +369,9 @@ export function createMedia(surface,listen,focus,signal,defer=false){
   listen(surface,'touchend',unlock,{capture:true,passive:true});
   if(typeof window!=='undefined'){
     listen(window,'keydown',unlock,{capture:true});
-    if(onPages||mediaOrigin){
+    if(driveEnabled||mediaOrigin){
       listen(window,'focus',()=>reload());
-      interval=setInterval(()=>{if(!document.hidden)reload()},300000);
+      interval=setInterval(()=>{if(!document.hidden)reload()},120000);
     }
   }
   function position(listener){

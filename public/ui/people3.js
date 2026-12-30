@@ -597,8 +597,8 @@ export function cratePose(job,phase,brake,lean){
     y:1.121+(walk?.018*Math.cos(phase*2):0)-(put?.009:.11)*job.lower,
     pitch:walk?.022*brake:0,roll:walk?-.043*lean:0};
 }
-export function pushHandle(a){
-  grasp(a,{weight:1,extend:0,lower:0},0,0,0,true);
+export function pushHandle(a,weight=1){
+  grasp(a,{weight,extend:0,lower:0},0,0,0,true);
 }
 function grasp(a,j,phase,brake,lean,pushing=false){
   const box=cratePose(j,phase,brake,lean);
@@ -717,7 +717,8 @@ export function articulate(a,t,phase,amount,seed=0,run=0,lean=0,serving=false,br
       a.core.rotation.z+=.018*sway;
       a.arms[0].wrist.rotation.z+=.074*sway;
     }
-    supportBasket(a,customer);
+    if(a.trolley)pushHandle(a,1-(customer.cartPose?.park??0));
+    else supportBasket(a,customer);
   }
   if(a.employee&&context?.goods){
     if(serving&&context.payer?.stage==='pay'){
@@ -735,6 +736,6 @@ export function articulate(a,t,phase,amount,seed=0,run=0,lean=0,serving=false,br
     const sway=spring('locksSide',.07*amount*Math.sin(phase)+.22*lean-.19*a.head.rotation.y,11);
     a.head.flow.rotation.set(Math.min(.12,Math.max(-.43,counter)),-.4*a.head.rotation.y,sway);
   }
-  if(context)followLoad(a,state,amount,run,lean,brake);
+  if(context&&!a.trolley)followLoad(a,state,amount,run,lean,brake);
   if(customer)shopPose(a,customer,context.goods);
 }

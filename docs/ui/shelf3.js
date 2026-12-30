@@ -1,10 +1,10 @@
-import {cabinets,chilledSlot,capacity} from './chilled3.js?v=20261230-rust2';
+import {cabinets,chilledSlot,capacity} from './chilled3.js?v=20261230-tv3';
 // An item here represents one sale unit (one tray, bag, carton, bunch, etc.).
 // Index the model by SKU, never by the order of rows in the catalogue.
-import {range,extraItem,packExtra} from './assortment3.js?v=20261230-rust2';
-import {labelPack} from './storeEnvironment3.js?v=20261230-rust2';
+import {range,extraItem,packExtra} from './assortment3.js?v=20261230-tv3';
+import {labelPack} from './storeEnvironment3.js?v=20261230-tv3';
 import {Box3,Vector3} from './lib/three.core.min.js';
-import {ball,box,group,hoop,tube,half,shade,tau} from './mesh3.js?v=20261230-rust2';
+import {ball,box,group,hoop,tube,half,shade,tau} from './mesh3.js?v=20261230-tv3';
 
 const layout={
   ...Object.fromEntries(cabinets.map(b=>[b.id,[]])),

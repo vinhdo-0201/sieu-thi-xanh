@@ -1,9 +1,10 @@
 import {cartCast,lookFor} from './cast3.js';
-import {engine,exchange,disableNavigation,pathTo,open} from './plan3.js';
+import {engine,exchange,disableNavigation,open} from './plan3.js';
 import {group,box,ball,tube,plane,half,image,hoop,tau} from './mesh3.js';
-import {person,articulate,pushHandle} from './people3.js';
+import {person,pushHandle} from './people3.js';
 import {ground} from './life3.js';
-import {angleDelta,strideMetres} from './motion3.js';
+import {outfitCart} from './shopping3.js';
+import {addAccessories} from './jersey3.js';
 const chrome='#a9babb',dark='#23393e',pine='#155948',gold='#ffd180',cream='#fffbdf';
 function panel(g,x,y,z,w,h,text){
   const pic=image(640,120,c=>{
@@ -13,8 +14,8 @@ function panel(g,x,y,z,w,h,text){
   box(g,x,y,z,w+.046,h+.038,.04,chrome,.012);
   plane(g,x,y,z+.023,w,h,pic);
 }
-function trolley(g,loaded=0){
-  const color=loaded%2?'#b6412c':pine;
+function trolley(g,red=false){
+  const color=red?'#b6412c':pine;
   for(const s of [-1,1]){
     const x=s*.279;
     box(g,x,.194,.845,.033,.041,.829,chrome);
@@ -36,17 +37,7 @@ function trolley(g,loaded=0){
   }
   box(g,0,.438,.878,.556,.017,.722,'#79918c');
   tube(g,0,.982,.403,.028,.028,.634,color,14,0,0,half);
-  if(!loaded)return;
-  const paper='#d5a767';
-  box(g,-.083,.644,.738,.303,.395,.368,paper,.022);
-  for(const z of [.601,.872])hoop(g,-.083,.831,z,.097,.008,'#835531',Math.PI);
-  for(let k=0;k<5;k++)ball(g,-.187+.047*k,.851,.73,.046,.141,.048,k%2?'#65923d':'#8eb746',8,.25,0,.69-.34*k);
-  for(const z of [.68,.898,1.115]){
-    tube(g,.159,.586,z,.074,.075,.278,loaded%2?'#f4c752':'#f1e9d3',12);
-    tube(g,.159,.731,z,.039,.074,.028,pine,12);
-    tube(g,.159,.768,z,.036,.036,.049,cream,12);
-  }
-  for(let k=0;k<3;k++)ball(g,-.17,.528+k*.133,1.086,.088,.081,.094,k%2?'#ce4133':'#eeb63c',10);
+
 }
 
 // This cart is independent of body visibility so the buyer can see it
@@ -140,138 +131,96 @@ export function entranceStaff(root){
   }};
 }
 
-// Constant arc-length along both straights and semicircles. The tangent
-// sets the heading and the travelled distance drives the foot cycle.
-const r=1.16,len=15.94,arc=Math.PI*r,lap=2*(len+arc);
-export function lane(side,d){
-  if(engine)try{
-    const s=exchange();engine.track(side,d);
-    return {x:s[0],z:s[1],yaw:s[2]};
-  }catch(error){disableNavigation(error)}
-  d=(d%lap+lap)%lap;
-  let x,z,yaw;
-  if(d<len){x=-r;z=d;yaw=0}
-  else if(d<len+arc){yaw=(d-len)/r;x=-r*Math.cos(yaw);z=len+r*Math.sin(yaw)}
-  else if(d<2*len+arc){yaw=Math.PI;x=r;z=2*len+arc-d}
-  else{yaw=Math.PI+(d-2*len-arc)/r;x=-r*Math.cos(yaw);z=r*Math.sin(yaw)}
-  return {x:side*(11.83+x),z:z-4.96,yaw:side*yaw};
-}
-const point=(p,d)=>({x:p.x+Math.sin(p.yaw)*d,z:p.z+Math.cos(p.yaw)*d});
+// A shopper and their trolley have one customer ID and a single visit.
+// Roll the cart alongside the body before reaching over a shelf or the belt.
 const gap=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z);
+const halfTurn=Math.PI/2;
+function place(cart,c,dt,player,customers){
+  const arrival=(c.stage==='shop'||((c.stage==='queue'||c.stage==='approach')&&!c.index))&&c.goal;
+  const park=['pay','align','browse'].includes(c.stage)?1:arrival?Math.min(1,Math.max(0,(1.38-gap(c,c.goal))/1.1)):0;
+  const p=cart.pose;
+  const angle=cart.visit===c.visit?Math.atan2(Math.sin(p.yaw-c.face),Math.cos(p.yaw-c.face)):0;
+  cart.visit=c.visit;
+  let yaw;
+  if(engine)try{
+    const s=exchange(3+6*customers.length);
+    let j=0;
+    for(let i=-1;i<customers.length;i++){
+      const o=i===-1?player:customers[i];
+      if(!o||o===c||o.visible===false)continue;
+      s[j++]=o.x;s[j++]=o.z;s[j++]=i<0?.68+(o.extraSpace||0):.56;
+      if(i>=0&&o.cartPose){
+        s[j++]=o.cartPose.x;s[j++]=o.cartPose.z;s[j++]=.61;
+      }
+    }
+    yaw=engine.cart_pose(c.x,c.z,c.face,angle,park,dt,j/3);
+  }catch(error){disableNavigation(error)}
+  if(!engine){
+    const target=park*halfTurn;
+    const cost=a=>{
+      const si=Math.sin(c.face+a),co=Math.cos(c.face+a);
+      const x=c.x+.685*si,z=c.z+.685*co;
+      let score=open(x,z)&&open(c.x+.94*si,c.z+.94*co)?0:24;
+      for(let i=-1;i<customers.length;i++){
+        const o=i<0?player:customers[i];
+        if(!o||o===c||o.visible===false)continue;
+        if(Math.hypot(x-o.x,z-o.z)<(i<0?.68+(o.extraSpace||0):.56))score+=i<0?96:12;
+        if(i>=0&&o.cartPose&&Math.hypot(x-o.cartPose.x,z-o.cartPose.z)<.61)score+=12;
+      }
+      return score;
+    };
+    let best=Infinity;
+    for(const a of [target,-target,0,.62,-.62,1.16,-1.16,halfTurn,-halfTurn,2.14,-2.14,Math.PI]){
+      const score=cost(a)+Math.abs(Math.abs(a)-target)+Math.abs(a-angle)*.33+(a<0?.12:0);
+      if(score<best){best=score;yaw=a}
+    }
+    const proposed=angle+Math.min(5*dt,Math.max(-5*dt,yaw-angle));
+    yaw=proposed;best=cost(proposed);
+    // The shopper can turn faster than the cart. Check the intermediate
+    // angle as well so the wheels do not cut through a shelf or a neighbour.
+    for(let j=1;best&&j<=32;j++){
+      for(const a of [proposed+.1*j,proposed-.1*j]){
+        const score=cost(a);
+        if(score<best){best=score;yaw=a}
+      }
+    }
+  }
+  // Keep the handle's turning arc clear even between two valid poses.
+  if(player&&player.visible!==false){
+    const dx=player.x-c.x,dz=player.z-c.z,d=Math.hypot(dx,dz),r=.685;
+    const limit=.68+(player.extraSpace||0);
+    if(d>0&&d<limit+r){
+      const half=Math.acos(Math.min(1,Math.max(-1,(d*d+r*r-limit*limit)/(2*d*r))));
+      const a=c.face+yaw-Math.atan2(dx,dz),delta=Math.atan2(Math.sin(a),Math.cos(a));
+      if(Math.abs(delta)<half)yaw+=(delta<0?-half:half)-delta;
+    }
+  }
+  p.angle=yaw;p.park=Math.min(1,Math.abs(yaw)/1.12);
+  p.yaw=c.face+yaw;
+  p.x=c.x+.685*Math.sin(p.yaw);p.z=c.z+.685*Math.cos(p.yaw);
+  c.cartPose=p;
+}
 export function createAisles(world){
   const staff=entranceStaff(world);
   const walkers=cartCast.map((profile,i)=>{
-    const side=i<2?-1:1,distance=(i%2)*lap/2+(i<2?10:6);
     const actor=person(world,0,0,0,lookFor(profile));
     actor.role=profile.role;actor.pushing=true;
-    trolley(actor.body,i+1);
-    return {actor,side,distance,phase:0,speed:0,pos:lane(side,distance),
-      id:profile.id,stage:'push',items:[],visible:true,
-      get x(){return this.pos.x},get z(){return this.pos.z},get face(){return this.pos.yaw}};
+    actor.trolley=group(actor.body,0,0,0,0,true);
+    actor.trolley.accessory=true;
+    trolley(actor.trolley,!i);
+    // Raised tray for small items. Its top meets both the packets and paid bag.
+    box(actor.trolley,0,.614,.878,.551,.018,.717,'#879fa2');
+    outfitCart(actor,profile.id);addAccessories(actor);
+    return {id:profile.id,actor,pose:{x:0,z:0,angle:0,park:0,extraSpace:.25},active:false};
   });
-  // Track the centre of the cart so a detour can turn without swinging
-  // its front wheels through someone. Each driver rejoins their own lap.
-  const middle=p=>point(p,.62);
-  function bypass(w,people,escape=false){
-    const from=middle(w.pos);
-    const avoid=people.map(p=>({x:p.x,z:p.z,r:Math.min(gap(from,p)-1e-7,1.44+(p.extraSpace||0))})).filter(p=>p.r>0);
-    const options=escape?[4.8,7.1,9.2,-2.6,-4.4,-7.3]:[4.8,6.8];
-    for(const ahead of options){
-      const end=(w.distance+ahead)%lap,to=middle(lane(w.side,end));
-      if(avoid.some(p=>gap(p,to)<p.r))continue;
-      const path=pathTo(from,to,false,avoid,.62);
-      if(!path.length||path.some(q=>q.x*w.side<9.12||q.z>13.5||q.z< -7.18))continue;
-      w.path=path;w.merge=end;return;
-    }
-  }
-  const probes=[.62,1.6,2.6],people=[];
-  function advance(w,dt,people){
-    const cruise=w.side===1?.889:.786;
-    w.cooldown=Math.max(0,(w.cooldown||0)-dt);
-    if(engine)try{
-      for(;;){
-        const s=exchange(10+people.length*3);
-        s[0]=w.pos.x;s[1]=w.pos.z;s[2]=w.pos.yaw;s[3]=w.speed;s[4]=w.distance;
-        s[5]=w.phase;s[6]=w.cooldown;s[7]=w.path?.[0]?.x;s[8]=w.path?.[0]?.z;
-        let j=10;
-        for(const p of people){s[j++]=p.x;s[j++]=p.z;s[j++]=p.extraSpace||0}
-        const result=engine.cart(dt,w.side,people.length,+!!w.path);
-        if(result===1){bypass(w,people);w.cooldown=.46;continue}
-        if(result===2){
-          if(!w.cooldown){bypass(w,people,true);w.cooldown=.29}
-          w.speed=0;w.anim=0;return;
-        }
-        w.pos={x:s[0],z:s[1],yaw:s[2]};w.speed=s[3];w.distance=s[4];w.phase=s[5];w.anim=s[9];
-        if(result===3){
-          w.path.shift();
-          if(!w.path.length){w.path=null;w.distance=w.merge}
-        }
-        return;
-      }
-    }catch(error){disableNavigation(error)}
-    const sin=Math.sin(w.pos.yaw),cos=Math.cos(w.pos.yaw);
-    if(!w.path&&!w.cooldown&&w.speed>0&&people.some(p=>{
-      const x=p.x-w.pos.x,z=p.z-w.pos.z,r=1.5+(p.extraSpace||0);
-      for(const d of probes)if((x-d*sin)**2+(z-d*cos)**2<r*r)return true;
-      return false;
-    })){
-      bypass(w,people);w.cooldown=.46;
-    }
-    const delta=Math.min(cruise,w.speed+dt*1.22)*dt;
-    const normal=lane(w.side,w.distance+delta);
-    const a=middle(w.pos);
-    let dest=middle(normal),desired=normal.yaw,reached=false;
-    if(w.path){
-      const q=w.path[0],d=gap(a,q),f=Math.min(1,delta/(d||1));
-      desired=Math.atan2(q.x-a.x,q.z-a.z);
-      dest={x:a.x+(q.x-a.x)*f,z:a.z+(q.z-a.z)*f};
-      reached=d<=delta+.0001;
-    }
-    // Reserve a turning circle around the axle. A full turn is possible
-    // without cutting through a wall or swinging into a bystander.
-    const yaw=w.pos.yaw+Math.max(-dt*2.25,Math.min(dt*2.25,angleDelta(w.pos.yaw,desired)));
-    const next={x:dest.x-.62*Math.sin(yaw),z:dest.z-.62*Math.cos(yaw),yaw};
-    const hazard=!open(dest.x,dest.z,.62)||people.some(p=>{
-      const limit=1.34+(p.extraSpace||0);
-      return gap(p,dest)<Math.min(limit,gap(p,a))-1e-6;
-    });
-    if(hazard){
-      if(!w.cooldown){bypass(w,people,true);w.cooldown=.29}
-      w.speed=0;w.anim=0;return;
-    }
-    if(w.path){
-      if(reached){
-        w.path.shift();
-        if(!w.path.length){w.path=null;w.distance=w.merge}
-      }
-    }else w.distance=(w.distance+delta)%lap;
-    w.speed=delta/dt;
-    w.pos=next;w.anim=Math.min(1,w.speed/1.42);
-    w.phase=(w.phase+tau*delta/(Math.max(.14,w.anim)*strideMetres(w.anim,0)))%tau;
-  }
   function step(dt,player,customers){
-    if(dt<=0)return;
     for(const w of walkers){
-      people.length=0;
-      for(let i=-1;i<customers.length;i++){
-        const p=i<0?player:customers[i];
-        if(p&&p.visible!==false&&Math.abs(p.x-w.pos.x)<9&&Math.abs(p.z-w.pos.z)<10)people.push(p);
-      }
-      for(const other of walkers)if(other!==w&&other.side===w.side&&gap(w.pos,other.pos)<8)
-        people.push({...middle(other.pos),extraSpace:.62});
-      advance(w,dt,people);
+      const c=customers[w.id];
+      w.active=!!c?.visible;
+      if(w.active)place(w,c,dt,player,customers);
     }
   }
-  function pose(t){
-    staff.pose(t);
-    walkers.forEach(({actor:a,pos,phase,anim=0},i)=>{
-      a.body.visible=true;a.body.position.set(pos.x,0,pos.z);a.body.rotation.y=pos.yaw;
-      articulate(a,t,phase,anim,i+2,0,0,false,0,{target:point(pos,3)});
-      pushHandle(a);
-      a.subject={anim,phase,stage:'push'};
-    });
-  }
-  const spaces=()=>walkers.map(w=>({...middle(w.pos),extraSpace:.62}));
-  const free=p=>walkers.every(w=>gap(middle(w.pos),p)>=1.325+(p.extraSpace||0));
-  return {walkers,staff,pose,step,free,spaces,people:walkers.map(w=>w.actor)};
+  const spaces=()=>walkers.filter(w=>w.active).map(w=>w.pose);
+  const free=p=>walkers.every(w=>!w.active||gap(w.pose,p)>=.64+(p.extraSpace||0));
+  return {walkers,staff,pose:staff.pose,step,free,spaces,people:walkers.map(w=>w.actor)};
 }

@@ -28,7 +28,8 @@ export function activity(c){
   if(c.stage==='browse'){
     const t=c.clock-c.pause;
     return t<0?'Chọn hàng':t<take.contact?'Với tay lấy hàng':!c.chosen?'Xem hàng':
-      !c.hand&&t<take.release?'Xem kệ':t<take.examine?'Xem sản phẩm':t<take.release?'Đặt vào giỏ':'Đã cho vào giỏ';
+      !c.hand&&t<take.release?'Xem kệ':t<take.examine?'Xem sản phẩm':t<take.release?
+      (c.pushing?'Đặt vào xe':'Đặt vào giỏ'):(c.pushing?'Đã cho vào xe':'Đã cho vào giỏ');
   }
   if(c.stage==='pay'){
     const {paid,progress}=registerState(c);

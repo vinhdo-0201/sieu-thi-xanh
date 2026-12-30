@@ -468,7 +468,7 @@ pub extern "C" fn position_z() -> f64 {
 thread_local! {static IO:RefCell<Vec<f64>>=const {RefCell::new(Vec::new())};}
 #[unsafe(no_mangle)]
 pub extern "C" fn version() -> u32 {
-    2
+    3
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn exchange(n: usize) -> *mut f64 {

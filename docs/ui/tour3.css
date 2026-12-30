@@ -492,6 +492,7 @@ body.tour-expanded{overflow:hidden}
 #media-player .av-seek{margin-top:9px;font-size:.78rem;white-space:nowrap}
 #media-player :is(p,.av-note){font-size:.72rem;line-height:1.4;color:#d0e1d7;margin-top:10px}
 #media-player .av-note{color:#ffd096}
+#media-player [data-av=drive]:not([hidden]){display:block;color:#c5ef8e;font-size:.82rem;margin-top:8px}
 #media-player .av-note:empty{display:none}
 #tour .is-staff .media-toggle{background:#d0f69e;color:#103c2c}
 #media-player .av-add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 7px}

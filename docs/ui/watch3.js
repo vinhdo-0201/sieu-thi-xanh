@@ -1,9 +1,9 @@
-import {cast} from './cast3.js?v=20261230-rust2';
-import {kitFor} from './manutdKits3.js?v=20261230-rust2';
+import {cast} from './cast3.js?v=20261230-tv3';
+import {kitFor} from './manutdKits3.js?v=20261230-tv3';
 import {Vector3} from './lib/three.core.min.js';
-import {activity,registerState,scannedAmount,till,stages} from './timing3.js?v=20261230-rust2';
-import {engine,exchange,disableNavigation,checkout,local,frontZ,backZ} from './plan3.js?v=20261230-rust2';
-import {ease,angleDelta} from './motion3.js?v=20261230-rust2';
+import {activity,registerState,scannedAmount,till,stages} from './timing3.js?v=20261230-tv3';
+import {engine,exchange,disableNavigation,checkout,local,frontZ,backZ} from './plan3.js?v=20261230-tv3';
+import {ease,angleDelta} from './motion3.js?v=20261230-tv3';
 import {ico} from './kit.js?v=20261212-2';
 
 const rates=[.5,1,2,3];
@@ -48,12 +48,12 @@ function describe(c,block,portrait){
   const item=rack?c.item:pay&&pay.paid<0?c.items[pay.index]:null;
   const basket=c.items.map(p=>p.name).join(' · ');
   const k=kitFor(c.id),p=cast[c.id],name=p?.name||'Khách '+(c.id+1);
-  const action=c.stage==='push'?'Đẩy xe mua sắm':activity(c)+(item?' · '+item.name:'');
+  const action=activity(c)+(item?' · '+item.name:'');
   const place=pay?'Thu ngân':rack?c.shelf.name:c.z>frontZ?'Cửa trước':'Siêu thị';
   write(caption,portrait?(k?.captain?'Áo số '+k.number+' · ':'')+place:name);
   write(title,portrait?name:action);
-  if(c.stage==='push'){write(sub,portrait?action:place);return}
-  const space=c.items.length?'Giỏ · '+c.items.length+' món':'Giỏ trống';
+  const container=c.pushing?'Xe đẩy':'Giỏ';
+  const space=container+(c.items.length?' · '+c.items.length+' món':' trống');
   const amount=pay?scannedAmount(c):c.items.reduce((n,p)=>n+p.price,0);
   const sale=pay&&pay.paid<till.tap?'Đã quét '+c.scanned+' / '+c.items.length:'Đã trả';
   const done=['depart','outside','exit'].includes(c.stage);
@@ -94,8 +94,7 @@ export function createWatch(surface){
     const dt=t-last,cut=last<0||dt>.5;
     const shelf=c.stage==='browse'||c.stage==='align',pay=c.stage==='pay';
     if(engine)try{
-      const actor=portrait&&faceOnly&&scene&&(scene.people.find(a=>a.street?.id===c.id)||
-        scene.aisles.people.find(a=>a.street?.id===c.id));
+      const actor=portrait&&faceOnly&&scene&&scene.people.find(a=>a.street?.id===c.id);
       if(actor){
         actor.head.localToWorld(target.set(0,.005,.027));actor.head.getWorldDirection(axis);
       }
@@ -104,7 +103,7 @@ export function createWatch(surface){
       s[5]=actor?Math.atan2(axis.x,axis.z):c.face;
       s[6]=target.x;s[7]=target.y;s[8]=target.z;s[9]=axis.y;s[10]=checkout.z;
       engine.follow(dt,+cut,cam.aspect,cast[c.id]?.size||1,+portrait|(front?2:0)|(full?4:0)
-        |(!full&&hasPortrait()?8:0)|(faceOnly?16:0)|(actor?32:0)|(shelf?64:0)|(pay?128:0)|(c.stage==='push'?256:0));
+        |(!full&&hasPortrait()?8:0)|(faceOnly?16:0)|(actor?32:0)|(shelf?64:0)|(pay?128:0)|(c.pushing?256:0));
       heading=s[3];orbit=s[4];
       pos.lerp(cameraGoal.fromArray(s,11),s[17]);center.lerp(target.fromArray(s,14),s[17]);
       cam.position.copy(pos);cam.lookAt(center);last=t;
@@ -118,8 +117,7 @@ export function createWatch(surface){
     if(portrait){
       // Orbit around the customer, never through them at a sudden U-turn.
       const size=cast[c.id]?.size||1,tight=!full&&hasPortrait();
-      const actor=faceOnly&&scene&&(scene.people.find(a=>a.street?.id===c.id)||
-        scene.aisles.people.find(a=>a.street?.id===c.id));
+      const actor=faceOnly&&scene&&scene.people.find(a=>a.street?.id===c.id);
       if(actor){
         // Use the animated joint instead of an assumed height. The head
         // moves forward and down when the shopper bends to pick up an item.
@@ -127,7 +125,7 @@ export function createWatch(surface){
         actor.head.getWorldDirection(axis);
       }
       const bearing=actor?Math.atan2(axis.x,axis.z):c.face;
-      const yaw=bearing+(front?0:Math.PI)+(tight?(front?.08:-.09):front?(c.stage==='push'?.46:.13):-.13);
+      const yaw=bearing+(front?0:Math.PI)+(tight?(front?.08:-.09):front?(c.pushing?.46:.13):-.13);
       orbit=cut?yaw:orbit+angleDelta(orbit,yaw)*ease(9,dt);
       // Leave room for the cap, necklace and the controls below the portrait.
       const distance=faceOnly?size*Math.max(cam.aspect<1.1?.59:.69,.30/cam.aspect):
@@ -168,8 +166,7 @@ export function createWatch(surface){
       const x=p.x-c.x,z=p.z-c.z,d=(x*dx+z*dz)/len;
       return d>.23&&d<len+.4&&Math.abs(x*dz-z*dx)/len<.46;
     };
-    for(const group of [scene.people,scene.aisles?.people||[]])
-      for(const a of group)if(a.street?.id!==c.id&&blocks(a.body.position))a.body.visible=false;
+    for(const a of scene.people)if(a.street?.id!==c.id&&blocks(a.body.position))a.body.visible=false;
     if(blocks(player))scene.player.body.visible=scene.seller.body.visible=scene.shadow.visible=false;
   }
   return {get portrait(){return portrait},get closeUp(){return !full&&hasPortrait()},

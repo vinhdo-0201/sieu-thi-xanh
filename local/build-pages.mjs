@@ -1,3 +1,4 @@
+import {driveOrigin} from '../public/ui/driveMedia3.js';
 import {mediaOrigin} from '../public/ui/r2Config3.js';
 // Run from the repository root. Rebuild the static Pages directory without
 // copying the database, local configuration or the development source archive.
@@ -50,8 +51,8 @@ const demoRules = [
 ].join('; ');
 await publishMedia();
 const revision = '20261212-2';
-const shopRevision = '20261230-rust2';
-const marketRevision = '20261230-rust2';
+const shopRevision = '20261230-tv3';
+const marketRevision = '20261230-tv3';
 function urls(s) {
   return s.replace(/(src="[^"]+\.js|from '\.\/[^']+\.js)(?:\?v=[\w-]+)?(["'])/g, (match,src,quote) => {
       // Keep the Three.js module shared with RoundedBoxGeometry's relative import.
@@ -77,7 +78,10 @@ for (const name of await readdir('public/ui')) {
 }
 for (const [source,dest] of [['index.html','index.html'],['cho-3d.html','cho-3d/index.html'],['quan-tri.html','quan-tri/index.html']]) {
   let policy=source==='cho-3d.html'?demoRules:rules(source==='index.html');
-  if(mediaOrigin&&source!=='quan-tri.html')policy=policy.replace(/(media-src|connect-src) [^;]+/g,s=>s+' '+mediaOrigin);
+  if(source!=='quan-tri.html'){
+    const origins=[mediaOrigin,driveOrigin].filter(Boolean).join(' ');
+    policy=policy.replace(/(media-src|connect-src) [^;]+/g,s=>s+' '+origins);
+  }
   const html=(await read(source))
     .replace('<link rel="canonical" href="/">','<link rel="canonical" href="'+home+'">')
     .replace('<meta charset="utf-8" />','<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="'+policy+'">\n    <meta name="referrer" content="strict-origin-when-cross-origin">');

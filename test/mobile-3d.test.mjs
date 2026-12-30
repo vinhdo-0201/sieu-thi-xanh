@@ -19,13 +19,16 @@ test('Điện thoại dựng từng phần, đủ người, áo và chỉ mục 
   }
   assert.ok(frames>=5);
   const {people,aisles,tv,draws}=step.value;
-  assert.equal(people.filter(p=>!p.employee).length,7);
-  assert.equal(aisles.people.length,3);
-  const shirts=[...people,...aisles.people].filter(p=>p.kit);
+  assert.equal(people.filter(p=>!p.employee).length,10);
+  assert.equal(aisles.people.length,2);
+  assert.deepEqual(people.filter(p=>p.trolley),aisles.people);
+  assert.equal(people.filter(p=>!p.employee&&!p.trolley&&p.carrying).length,8);
+  assert.ok(aisles.people.every(p=>p.goods.length===3));
+  const shirts=people.filter(p=>p.kit);
   assert.equal(shirts.length,4);
   assert.deepEqual(shirts.map(p=>p.kit.number).sort((a,b)=>a-b),[7,8,10,18]);
   assert.deepEqual([tv.pic.width,tv.pic.height],[640,360]);
-  const casual=[...people,...aisles.people].filter(p=>p.street?.contour);
+  const casual=people.filter(p=>p.street?.contour);
   assert.equal(casual.length,6);
   assert.ok(casual.every(p=>p.jersey.width===512&&p.jersey.height===512));
   assert.ok(shirts.every(p=>p.jersey.width===256));

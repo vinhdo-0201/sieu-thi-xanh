@@ -204,3 +204,71 @@ test('Tay chạm đúng mẫu trên kệ, khách giữ đủ ba món đến khi 
   assert.equal(model.draws.length,start+instances);
   crowd.dispose();
 });
+
+test('Xe nhận đúng mẫu từ kệ, đưa từng món qua máy quét và chở túi sau thanh toán',t=>{
+  const gradient=()=>({addColorStop(){}});
+  const ctx=new Proxy({createRadialGradient:gradient,createLinearGradient:gradient},{get:(obj,k)=>obj[k]??(()=>{})});
+  globalThis.document={createElement:()=>({getContext:()=>ctx})};
+  t.after(()=>delete globalThis.document);
+  const store=createPractice(),model=buildMarket(store.products),crowd=createCrowd(store);
+  const world=node=>node.getWorldPosition(new Vector3());
+  const data=model.aisles.walkers.map(()=>({cargo:new Set(),scanned:new Set(),paid:new Set(),grips:0}));
+  for(let i=0;i<24*130;i++){
+    crowd.step(1/24,street);
+    model.aisles.step(1/24,street,crowd.customers);
+    for(const [j,{id,actor:a}] of model.aisles.walkers.entries()){
+      const c=crowd.customers[id],result=data[j];
+      if(!c.visible||c.visit)continue;
+      a.body.position.set(c.x,0,c.z);a.body.rotation.y=c.face;
+      articulate(a,i/24,c.phase,c.anim,1.39,0,.21*c.turn,false,0,
+        {customer:c,goods:model.goods,browse:c.stage==='browse',target:c.target?.aim});
+      assert.ok(a.trolley.visible&&!a.carrying.visible);
+      assert.equal(a.goods.filter(g=>g.node.visible).length,c.packs.length);
+      const side=Math.sin(c.cartPose.angle)<0?0:1;
+      const grip=hand=>a.arms[hand].wrist.localToWorld(new Vector3(hand?-.063:.063,-.108,.006));
+      if(c.hand){
+        const slot=a.goods[c.packs.length-1];
+        assert.equal(slot.source.sku,c.hand.sku);
+        const palm=grip(c.clock-c.pause>1.69?side:1);
+        assert.ok(palm.distanceTo(world(slot.node))<.015);
+      }
+      if(c.stage==='pay'){
+        const {index,reading,progress,paid}=registerState(c);
+        if(progress>=till.grip&&progress<till.belt)assert.ok(grip(side).distanceTo(world(a.goods[index].node))<.015);
+        if(paid>1.55&&paid<2.25){
+          const hand=a.arms[side].wrist.localToWorld(new Vector3(.032,-.08317,.004));
+          const socket=a.paperBag.localToWorld(new Vector3(0,.257,0));
+          assert.ok(hand.distanceTo(socket)<.015);
+        }
+        if(reading)result.scanned.add(a.goods[index].source.sku);
+        continue;
+      }
+      if(c.cartPose.park<.01&&c.anim>.65){
+        for(const {s,wrist} of a.arms){
+          const hand=a.trolley.worldToLocal(world(wrist));
+          assert.ok(Math.abs(hand.x-s*.194)<.018&&Math.abs(hand.z-.29)<.035);
+        }
+        result.grips++;
+      }
+      const paid=['depart','exit','outside'].includes(c.stage);
+      for(const [k,item] of c.items.entries()){
+        const slot=a.goods[k],pt=a.trolley.worldToLocal(world(slot.node));
+        assert.equal(slot.source.sku,item.sku);
+        assert.ok(Math.abs(pt.x)<.27&&pt.z>.51&&pt.z<1.25&&pt.y>.43&&pt.y<.92);
+        if(paid){
+          assert.ok(a.paperBag.visible);
+          const bag=a.paperBag.worldToLocal(world(slot.node));
+          assert.ok(Math.abs(bag.x)<.115&&Math.abs(bag.z)<.11&&Math.abs(bag.y)<.13);
+        }
+        (paid?result.paid:result.cargo).add(item.sku);
+      }
+    }
+    if(model.aisles.walkers.every(w=>crowd.customers[w.id].visit>0))break;
+  }
+  for(const result of data){
+    assert.ok(result.grips>20&&result.cargo.size>0);
+    assert.deepEqual(result.scanned,result.cargo);
+    assert.deepEqual(result.paid,result.cargo);
+  }
+  crowd.dispose();
+});

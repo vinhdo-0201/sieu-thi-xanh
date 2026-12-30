@@ -194,108 +194,74 @@ pub extern "C" fn steer(dt: f64, flags: u32, n: usize, space: f64, clearance: f6
         })
     })
 }
-const R: f64 = 1.16;
-const LEN: f64 = 15.94;
-const ARC: f64 = PI * R;
-const LAP: f64 = 2. * (LEN + ARC);
-fn lane(side: f64, d: f64) -> (Point, f64) {
-    let d = (d % LAP + LAP) % LAP;
-    let (x, z, angle) = if d < LEN {
-        (-R, d, 0.)
-    } else if d < LEN + ARC {
-        let a = (d - LEN) / R;
-        (-R * a.cos(), LEN + R * a.sin(), a)
-    } else if d < 2. * LEN + ARC {
-        (R, 2. * LEN + ARC - d, PI)
-    } else {
-        let a = PI + (d - 2. * LEN - ARC) / R;
-        (-R * a.cos(), R * a.sin(), a)
-    };
-    (
-        Point {
-            x: side * (11.83 + x),
-            z: z - 4.96,
-        },
-        side * angle,
-    )
-}
+
+// Search forward, both sides and finally behind the shopper. Roll toward the
+// next safe angle instead of snapping to a new orientation on each tick.
 #[unsafe(no_mangle)]
-pub extern "C" fn track(side: f64, d: f64) {
-    IO.with_borrow_mut(|s| {
-        let (p, a) = lane(side, d);
-        s[0] = p.x;
-        s[1] = p.z;
-        s[2] = a;
-    })
-}
-// 0 = advance, 1 = request bypass, 2 = emergency brake, 3 = reached waypoint.
-#[unsafe(no_mangle)]
-pub extern "C" fn cart(dt: f64, side: f64, n: usize, path: bool) -> u32 {
-    IO.with_borrow_mut(|buf| {
-        ENGINE.with_borrow(|e| {
-            let (s, p) = buf.split_at_mut(10);
-            let people = &p[..3 * n];
-            let (sin, cos) = s[2].sin_cos();
-            if !path
-                && s[6] == 0.
-                && s[3] > 0.
-                && people.chunks_exact(3).any(|q| {
-                    let r = 1.5 + q[2];
-                    [0.62, 1.6, 2.6]
-                        .into_iter()
-                        .any(|d| sq(q[0] - s[0] - d * sin, q[1] - s[1] - d * cos) < r * r)
-                })
-            {
-                return 1;
-            }
-            let travel = (s[3] + dt * 1.22).min(if side == 1. { 0.889 } else { 0.786 }) * dt;
-            let axle = Point {
-                x: s[0] + 0.62 * sin,
-                z: s[1] + 0.62 * cos,
+pub extern "C" fn cart_pose(
+    x: f64,
+    z: f64,
+    face: f64,
+    old: f64,
+    park: f64,
+    dt: f64,
+    n: usize,
+) -> f64 {
+    let side = PI * 0.5;
+    let target = park * side;
+    IO.with_borrow(|v| {
+        ENGINE.with_borrow(|eng| {
+            let cost = |a: f64| {
+                let (si, co) = (face + a).sin_cos();
+                let pos = |r: f64| Point {
+                    x: x + r * si,
+                    z: z + r * co,
+                };
+                let mid = pos(0.685);
+                let mut score = if eng.floor.open(mid, 0., 0) && eng.floor.open(pos(0.94), 0., 0) {
+                    0.
+                } else {
+                    24.
+                };
+                for p in v[..n * 3].chunks_exact(3) {
+                    if sq(mid.x - p[0], mid.z - p[1]) < p[2] * p[2] {
+                        score += if p[2] >= 0.68 { 96. } else { 12. };
+                    }
+                }
+                score
             };
-            let (next, desired, reached) = if path {
-                let q = Point::read(s, 7);
-                let d = axle.dist(q);
-                let t = (travel / nonzero(d)).min(1.);
-                (
-                    Point {
-                        x: axle.x + (q.x - axle.x) * t,
-                        z: axle.z + (q.z - axle.z) * t,
-                    },
-                    (q.x - axle.x).atan2(q.z - axle.z),
-                    d <= travel + 0.0001,
-                )
-            } else {
-                let (p, a) = lane(side, s[4] + travel);
-                (
-                    Point {
-                        x: p.x + 0.62 * a.sin(),
-                        z: p.z + 0.62 * a.cos(),
-                    },
-                    a,
-                    false,
-                )
-            };
-            if !e.floor.open(next, 0.62, 0)
-                || people.chunks_exact(3).any(|q| {
-                    let other = Point::read(q, 0);
-                    other.dist(next) < (1.34 + q[2]).min(other.dist(axle)) - 1e-6
-                })
-            {
-                return 2;
+            let mut best = f64::INFINITY;
+            let mut yaw = old;
+            for a in [
+                target, -target, 0., 0.62, -0.62, 1.16, -1.16, side, -side, 2.14, -2.14, PI,
+            ] {
+                let score = cost(a)
+                    + (a.abs() - target).abs()
+                    + (a - old).abs() * 0.33
+                    + if a < 0. { 0.12 } else { 0. };
+                if score < best {
+                    best = score;
+                    yaw = a;
+                }
             }
-            let angle = s[2] + clamp(delta(s[2], desired), -dt * 2.25, dt * 2.25);
-            s[0] = next.x - 0.62 * angle.sin();
-            s[1] = next.z - 0.62 * angle.cos();
-            s[2] = angle;
-            s[3] = travel / dt;
-            if !path {
-                s[4] = (s[4] + travel) % LAP;
+            // Moving the body may invalidate the intermediate cart position.
+            // Rotate just far enough to clear the obstacle at the new point.
+            let proposed = old + clamp(yaw - old, -5. * dt, 5. * dt);
+            yaw = proposed;
+            best = cost(proposed);
+            for j in 1..=32 {
+                if best == 0. {
+                    break;
+                }
+                for a in [proposed + 0.1 * j as f64, proposed - 0.1 * j as f64] {
+                    let score = cost(a);
+                    if score < best {
+                        best = score;
+                        yaw = a;
+                    }
+                }
             }
-            let anim = unit(s[3] / 1.42);
-            s[5] = (s[5] + TAU * travel / (anim.max(0.14) * (0.69 + 0.84 * anim))) % TAU;
-            s[9] = anim;
-            if reached { 3 } else { 0 }
+            yaw
         })
     })
 }

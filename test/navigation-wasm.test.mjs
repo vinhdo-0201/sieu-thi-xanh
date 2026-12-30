@@ -91,21 +91,25 @@ test('Bỏ qua tọa độ và bước di chuyển không hữu hạn trên cả
   }
 });
 
-test('7 khách mua hàng và 3 xe đẩy di chuyển cùng lúc, ra vào và thanh toán',t=>{
+test('8 khách xách giỏ và 2 xe đẩy di chuyển cùng lúc, ra vào và thanh toán',t=>{
   const grad=()=>({addColorStop(){}});
   const ctx=new Proxy({createLinearGradient:grad,createRadialGradient:grad},{get:(obj,k)=>obj[k]??(()=>{})});
   globalThis.document={createElement:()=>({getContext:()=>ctx})};
   t.after(()=>delete globalThis.document);
   const s=createPractice(),crowd=createCrowd(s),aisles=createAisles(group(null));
   const travel=aisles.walkers.map(()=>0);
-  assert.equal(crowd.customers.length+aisles.walkers.length,10);
+  assert.equal(crowd.customers.length,10);
+  assert.deepEqual(aisles.walkers.map(w=>w.id),[8,9]);
   for(let i=0;i<180*30;i++){
-    aisles.step(1/30,lobby,crowd.customers);
     crowd.step(1/30,lobby);
+    aisles.step(1/30,lobby,crowd.customers);
     assert.ok(crowd.customers.every(c=>!c.visible||open(c.x,c.z)));
     aisles.walkers.forEach((w,j)=>{
-      travel[j]+=w.speed/30;
-      assert.ok(open(w.x,w.z));
+      const c=crowd.customers[w.id];
+      if(!c.visible)return;
+      travel[j]+=Math.hypot(c.vx,c.vz)/30;
+      assert.equal(c.cartPose,w.pose);
+      assert.ok(open(c.x,c.z));
     });
   }
   assert.ok(travel.every(m=>m>50),travel.join(','));

@@ -1,10 +1,10 @@
-import {walkingCast} from './cast3.js';
+import {cast} from './cast3.js';
 // One embedded glTF 2.0 per role. No remote buffers, external images or decoders.
 import {models} from './models3.js';
 import {SRGBColorSpace,LinearMipmapLinearFilter} from './lib/three.core.min.js';
 
 // This order matches the independent shoppers in plan3.js, including revisits.
-export const shopperRoles=walkingCast.map(p=>p.role);
+export const shopperRoles=cast.map(p=>p.role);
 // Keep the build manifest stable. Only roles used by the current actors
 // are requested at runtime, including the player and trolley drivers.
 const modelRoles=['female','male','mai','an','linh','minh','vy','khoa','thu'];

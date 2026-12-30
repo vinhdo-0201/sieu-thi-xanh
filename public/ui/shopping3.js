@@ -28,24 +28,26 @@ export function outfitCart(a,id){
   const palette=['#176655','#266677','#a65334','#225e4e','#245877','#774756'];
   const tint=palette[id%palette.length];
   const cream='#f9deb0',dark='#193d37';
-  // Slotted basket with a hollow interior. Offset grip leaves a free loading
-  // path on the open side and keeps the contents visible through the slats.
-  box(carrier,0,-.094,0,.389,.019,.361,tint,.008);
-  for(const s of [-1,1]){
-    for(const [y,w,c] of [[-.086,.019,tint],[.01,.013,tint],[.095,.026,tint],[.11,.009,cream]]){
-      box(carrier,0,y,s*.182,.41,w,.018,c);
-      box(carrier,s*.2,y,0,.016,w,.38,c);
+  if(!a.trolley){
+    // Slotted basket with a hollow interior. Offset grip leaves a free loading
+    // path on the open side and keeps the contents visible through the slats.
+    box(carrier,0,-.094,0,.389,.019,.361,tint,.008);
+    for(const s of [-1,1]){
+      for(const [y,w,c] of [[-.086,.019,tint],[.01,.013,tint],[.095,.026,tint],[.11,.009,cream]]){
+        box(carrier,0,y,s*.182,.41,w,.018,c);
+        box(carrier,s*.2,y,0,.016,w,.38,c);
+      }
+      for(let i=-5;i<=5;i++){
+        box(carrier,i*.038,0,s*.18,.011,.19,.012,tint);
+        box(carrier,s*.196,0,i*.035,.011,.19,.012,tint);
+      }
+      box(carrier,0,.022,s*.19,.133,.076,.009,tint);
+      for(const k of [-1,1])box(carrier,k*.012,.024,s*.196,.014,.04,.005,cream,0,0,0,-k*.63);
+      tube(carrier,-gripOffset,.085,s*.192,.019,.019,.02,dark,12,half);
+      box(carrier,-gripOffset,.176,s*.135,.014,.216,.015,dark,0,-s*.61);
     }
-    for(let i=-5;i<=5;i++){
-      box(carrier,i*.038,0,s*.18,.011,.19,.012,tint);
-      box(carrier,s*.196,0,i*.035,.011,.19,.012,tint);
-    }
-    box(carrier,0,.022,s*.19,.133,.076,.009,tint);
-    for(const k of [-1,1])box(carrier,k*.012,.024,s*.196,.014,.04,.005,cream,0,0,0,-k*.63);
-    tube(carrier,-gripOffset,.085,s*.192,.019,.019,.02,dark,12,half);
-    box(carrier,-gripOffset,.176,s*.135,.014,.216,.015,dark,0,-s*.61);
+    tube(carrier,-gripOffset,.264,0,.013,.013,.157,dark,12,half);
   }
-  tube(carrier,-gripOffset,.264,0,.013,.013,.157,dark,12,half);
   const sack=group(a.body,0,0,0,0,true);
   sack.finish='wicker';
   const paper='#d5a567';
@@ -135,10 +137,40 @@ function transform(a,obj,pt,q){
   obj.scale.setScalar(1/a.body.scale.x);
 }
 const inHolder=(holder,index,h,bag=false)=>{
+  if(holder.trolley){
+    const [x,z]=[[-.105,-.117],[.105,-.117],[0,.055]][index];
+    return offset(holder.p,holder.q,x,h-.064,z);
+  }
   const [x,z]=[[.089,.082],[-.091,.079],[.016,-.089]][index];
   return offset(holder.p,holder.q,x,(bag?-.116:-.082)+h,z);
 };
+function trolleyHolders(a,c,pay){
+  const pose=c.cartPose||{x:c.x+.685*Math.sin(c.face),z:c.z+.685*Math.cos(c.face),yaw:c.face};
+  const q=rot(pose.yaw),center=V(pose.x,0,pose.z);
+  const base=offset(center,q,0,0,-.857*.64);
+  transform(a,a.trolley,base,q);
+  a.trolley.scale.z*=.64;
+  a.carrying.visible=false;
+  const arm=Math.sin(pose.yaw-c.face)<0?0:1;
+  const basket={p:offset(center,q,0,.687,0),q,trolley:true,arm};
+  const packed=!!(c.items.length&&['depart','exit','outside'].includes(c.stage));
+  const bag={p:desk(.355,1.083,.311),q:rot(Math.PI)};
+  const home=offset(center,q,0,.758,0);
+  if(packed){bag.p.copy(home);bag.q.copy(q)}
+  if(pay){
+    // Slide the bag to the near edge first, then lift it by its handle.
+    const t=pay.paid,f=step(t,1.55,2.25),grip=band(t,1.14,1.55,2.25,till.leave);
+    const edge=desk(c.counterX+(arm?-.244:.244),1.083,.903);
+    bag.p.lerp(edge,step(t,1,1.55));
+    bag.p.copy(arc(bag.p,home,f,.136));bag.q.slerp(q,f);
+    if(grip)reach(a,arm,offset(bag.p,bag.q,0,.257,0),-.89,grip,1,true);
+  }
+  a.paperBag.visible=!!(packed||pay);
+  if(a.paperBag.visible)transform(a,a.paperBag,bag.p,bag.q);
+  return {basket,bag,packed};
+}
 function holders(a,c,pay){
+  if(a.trolley)return trolleyHolders(a,c,pay);
   const handle=a.handle;
   const grip=handle.getWorldPosition(V()),q=handle.getWorldQuaternion(new Quaternion());
   const held={p:offset(grip,q,...sockets.basketHandle.map(n=>-n)),q};
@@ -201,7 +233,8 @@ function selection(a,c,goods,basket){
   const h=source.size.y*.5,index=c.packs.length-(c.chosen?1:0);
   const shelf=source.bin.getWorldPosition(V());
   const seat=inHolder(basket,index,h);
-  const examine=a.body.localToWorld(V(.118,1.245,.381));
+  const swap=basket.trolley&&!basket.arm;
+  const examine=a.body.localToWorld(V(swap?0:.118,1.245,.381));
   const clear=offset(shelf,rot(c.shelf.angle),0,.044,(c.shelf.chilled?.659:1.091)-c.target.depth);
   const over=seat.clone();over.y=basket.p.y+.169+h;
   let pt;
@@ -213,7 +246,11 @@ function selection(a,c,goods,basket){
   const pitch=mix(-1.04-c.target.row*.563,-.28,toBasket);
   const free=step(t,take.release,take.end);
   const palm=pt.clone();palm.y+=free*.245;
-  reach(a,1,palm,pitch,band(t,0,take.contact-.025,2.77,take.end),band(t,.49,.663,2.49,2.71));
+  // If the cart is on the opposite side, pass the packet between hands
+  // at chest height instead of reaching through the torso.
+  const curl=band(t,.49,.663,2.49,2.71);
+  reach(a,1,palm,pitch,band(t,0,take.contact-.025,swap?1.72:2.77,swap?1.96:take.end),curl);
+  if(swap)reach(a,0,palm,pitch,band(t,1.38,1.61,2.77,take.end),curl);
   const q=rot(c.shelf.angle).slerp(basket.q,step(t,take.clear,take.above));
   q.multiply(new Quaternion().setFromAxisAngle(axisX,-.401*band(t,1.12,1.51,1.78,2.16)));
   return {pt,q};
@@ -224,7 +261,7 @@ function unload(a,c,i,holder,h,pay){
   const t=tillTime(c,i);
   const seat=inHolder(basket,i,h),inBag=inHolder(bag,i,h,true);
   const over=seat.clone();over.y=basket.p.y+.167+h;
-  const feed=desk(-.214+c.counterX,.959+h,.81),reader=desk(-.188,.965+h,.333);
+  const feed=desk((basket.arm===0?.214:-.214)+c.counterX,.959+h,.81),reader=desk(-.188,.965+h,.333);
   const scanned=desk(.113,1.031+h,.33);
   const top=inBag.clone();top.y=1.297+h;
   let pt,turn=0;
@@ -238,7 +275,7 @@ function unload(a,c,i,holder,h,pay){
     const u=band(t,-.13,till.grip,1.13,1.45);
     const palm=pt.clone();
     if(t>till.belt)palm.copy(feed).lerp(over,step(t,till.belt,1.55));
-    if(u)reach(a,1,palm,mix(-.29,-1.08,step(t,till.raise,till.belt)),u,band(t,.22,.37,1.07,1.3));
+    if(u)reach(a,basket.arm??1,palm,mix(-.29,-1.08,step(t,till.raise,till.belt)),u,band(t,.22,.37,1.07,1.3));
     if(pay.paid>0){
       const tap=band(pay.paid,.05,.54,.73,1.17);
       reach(a,1,desk(-.469+c.counterX,1.179,.812),-1.34,tap,tap);
@@ -319,5 +356,19 @@ export function posture(a,ctx){
     const collect=band(paid,.96,1.63,1.8,2.36);
     sway(.141+tray*.146+tap*.156+collect*.127,.109-.274*tray-.161*tap+.183*collect,
       -.195+tray*.448+tap*.531-collect*.211,.479-.158*collect,u);
+  }
+  if(a.trolley&&c?.cartPose&&(c.stage==='browse'||c.stage==='pay')){
+    const side=Math.sin(c.cartPose.angle);
+    const pay=c.stage==='pay'?registerState(c):null;
+    const t=c.clock-c.pause;
+    const load=pay?band(pay.progress,-.18,till.grip,.65,1.08):band(t,1.68,2.24,2.69,take.end);
+    const bag=pay?band(pay.paid,1.56,2.09,2.25,till.leave):0;
+    const bend=load+.72*bag;
+    a.pivot.position.x+=side*.055*bend;
+    a.pivot.position.y-=.078*load;
+    a.core.rotation.z-=side*.39*bend;
+    a.core.rotation.y+=side*.29*bend;
+    a.head.rotation.y=mix(a.head.rotation.y,side*.68,bend);
+    a.head.rotation.z+=side*.18*bend;
   }
 }

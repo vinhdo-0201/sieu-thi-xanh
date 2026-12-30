@@ -702,12 +702,13 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
     if(mobile&&stands.length%3===0){commitSection();yield 'Đang xếp hàng · '+stands.length+'/'+booths.length}
   }
   const people=[];
-  for(const [i,[x,z,yaw]] of visitors.entries()){
+  for(const [i,[x,z,yaw]] of visitors.slice(0,walkingCast.length).entries()){
     const profile=walkingCast[i];
     const shopper=person(world,x,z,yaw,{...lookFor(profile,kitFor(i)),basket:true});
     outfitCart(shopper,i);addAccessories(shopper);people.push(shopper);
-    if(mobile&&people.length%3===0){commitSection();yield 'Đang đón khách · '+people.length+'/'+visitors.length}
+    if(mobile&&people.length%3===0){commitSection();yield 'Đang đón khách · '+people.length+'/'+walkingCast.length}
   }
+  people.push(...aisles.people);
   const employee={style:'bun',shirt:'#faf9f4',pants:'#43372b',employee:true};
   const cashier=person(world,register.x,register.z,0,employee);
   people.push(cashier);
@@ -727,7 +728,7 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
   player.handle.accessory=true;
   player.role='thu';
   const trolley=buyerTrolley(world);
-  for(const a of [...people,...aisles.people,player,seller])for(const leg of a.legs){
+  for(const a of [...people,player,seller])for(const leg of a.legs){
     const disc=leg.shade=group(world,0,.002,0,0,true);
     disc.noShadow=disc.transparent=true;
     plane(disc,0,0,0,.33,.465,cloth,-half);
@@ -759,5 +760,5 @@ export function* marketSteps(products=[],photos,gpuOnly=false){
   const showSale=stands.find(b=>b.id==='pay').node.showSale;
   draws.push(...bake(world,gpuOnly,share));
   const goods=catalogue(stands,draws);
-  return {world:root,stands,people,aisles,trolley,roster:[...people,...aisles.people,player],cashier,player,seller,shadow,trail,target,scanner,changeCard,showSale,...roomParts,draws,goods,updatePrices};
+  return {world:root,stands,people,aisles,trolley,roster:[...people,player],cashier,player,seller,shadow,trail,target,scanner,changeCard,showSale,...roomParts,draws,goods,updatePrices};
 }

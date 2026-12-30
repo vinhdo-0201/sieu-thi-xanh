@@ -64,8 +64,8 @@ for(const fps of [12,24,60])test('Đẩy xe qua cửa, đủ tám quầy và tá
     let arrived=false;
     for(let i=0;i<50*fps;i++){
       const result=cart.active?cart.step(dt,0,0,0,b,cr.customers,lane):w.step(dt);
-      lane.step(dt,p,cr.customers);
       cr.step(dt,p);
+      lane.step(dt,p,cr.customers);
       assert.notEqual(result,'stop',b.id);
       assert(open(p.x,p.z,cart.padding));
       if(cart.active){

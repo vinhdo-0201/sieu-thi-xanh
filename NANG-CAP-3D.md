@@ -2,7 +2,9 @@
 
 [Mở siêu thị 3D](https://vinhdo-0201.github.io/thuc-pham-sach/cho-3d/) rồi chọn **Vào siêu thị**. Hai TV treo giữa lối đi, hướng ra cửa chính và về quầy thanh toán. Nhấn **T** để xem màn hình gần nhất và **Esc** để trở về.
 
-Chọn **Góc nhìn → 10 khách 3D** để xem từng người. Bảy mẫu được dựng theo tư liệu, gồm Ronaldo, Phú Lê, Khá Bảnh, Huấn Hoa Hồng, Trường Con và hai mẫu đặt tên theo trang phục. Ba khách còn lại mặc áo MU số 8, 10 và 18. Khách vừa ra ngoài sẽ quay lại sau vài giây.
+Chọn **Góc nhìn → 10 khách 3D** để xem từng người. Bảy mẫu được dựng theo tư liệu, gồm Ronaldo, Phú Lê, Huấn Hoa Hồng, Trường Con, Tiến Bịp và hai phiên bản Khá Bảnh. Ba khách còn lại mặc áo MU số 8, 10 và 18. Khách vừa ra ngoài sẽ quay lại sau vài giây.
+
+Cả 10 khách đều tự lấy hàng, xếp hàng và trả tiền. Tiến Bịp và Khá Bảnh áo trắng đẩy xe. Tám người khác xách giỏ. Trường Con chỉ mua một con gà luộc nguyên con mỗi lượt. Nếu hết gà, Trường Con ra về và quay lại sau.
 
 ### Kiểm tra khách
 
@@ -11,6 +13,8 @@ Chọn **Góc nhìn → 10 khách 3D** để xem từng người. Bảy mẫu đ
 | Huấn Hoa Hồng | Áo đỏ có mũ và khóa kéo trắng, tóc vuốt ngắn |
 | Trường Con | Mũ lưỡi trai trắng, áo sơ mi trắng viền sẫm, ria mảnh và hình xăm ở tay |
 | Khá Bảnh | Áo khoác đen sọc vàng, tóc mái và đuôi dài |
+| Tiến Bịp | Họa tiết khói cam, đẩy xe |
+| Khá Bảnh | Áo trắng, đeo kính, đẩy xe |
 | Phú Lê | Đầu trọc, áo đen, hình xăm hai tay và dây chuyền đại bàng |
 
 Chọn người rồi nhấn **Toàn thân** và **Xem mặt** để theo khớp đầu khi họ di chuyển. Bản trên máy tính và bản nhẹ dùng chung các thông số khuôn mặt. Mô hình được cách điệu từ ảnh và video. Tệp gốc không nằm trong gói phát hành.
@@ -44,7 +48,7 @@ Mã nguồn Rust nằm trong `local/`. Một mô-đun WebAssembly dùng chung ch
 
 JavaScript vẫn xử lý giao diện, sự kiện trình duyệt, tổ chức cảnh và một phần logic tương tác. Three.js và WebGL 2 hiển thị cảnh trên GPU. Nếu trình duyệt không nạp được Wasm, ứng dụng dùng đường xử lý JavaScript dự phòng.
 
-Đã chạy 145 bài kiểm thử ở cấu hình mặc định và lặp lại với Wasm nạp sẵn. Đã kiểm tra 10 khách trong Chromium, gồm chế độ cảm ứng 390 × 844 dựng bằng CPU và WebGL 2 qua SwiftShader trên máy tính. Chưa đo trực tiếp trên điện thoại.
+Đã chạy 150 bài kiểm thử ở cấu hình mặc định và lặp lại với Wasm nạp sẵn. Đã kiểm tra 10 khách trong Chromium, gồm chế độ cảm ứng 390 × 844 dựng bằng CPU và WebGL 2 qua SwiftShader trên máy tính. Chưa đo trực tiếp trên điện thoại.
 
 Kết quả đo cục bộ với Node 24, Canvas 640 × 360, 10 khách, dựng bằng CPU. Mỗi lần đo 36 khung sau 8 khung làm nóng. Bảng lấy trung vị của ba lượt trên cùng máy, so với bản `5f7bd26`. Không áp dụng giới hạn tần số hiển thị của trình duyệt. RAM là mức cao nhất của cả tiến trình Node.
 
@@ -62,7 +66,7 @@ Thời gian trên chưa tính tải tài nguyên qua mạng. Hiệu năng trên 
 | Trạng thái | Kết quả |
 | --- | --- |
 | [ĐÃ PHÂN TÍCH] | Đã đọc lịch sử gần nhất, mã nguồn, tệp khóa, quy trình Pages và định dạng mô hình. Ứng dụng chính dùng Vinext 1.0.0-beta.5, Vite 8.0.13, React 19.2.6, Next 16.3.4, Workers/D1. Máy chủ Node cục bộ dùng SQLite. Trình 3D dùng Three.js r180 nội bộ, WebGL2 cho cảnh, Three cho nhân vật GLB, có đường dựng CPU. |
-| [ĐÃ CHỈNH SỬA] | Mở rộng lòng nhà từ 20,24 lên 30,24 m giữa hai tường bên, sâu 23,25 m. Diện tích trong mô hình tăng từ khoảng 471 lên 703 m². Có 7 khách mua hàng, 3 khách đẩy xe bổ sung, thu ngân, bảo vệ và nhân vật điều khiển. 8 quầy thực phẩm có 72 mã hàng thử. |
+| [ĐÃ CHỈNH SỬA] | Mở rộng lòng nhà từ 20,24 lên 30,24 m giữa hai tường bên, sâu 23,25 m. Diện tích trong mô hình tăng từ khoảng 471 lên 703 m². Có 8 khách xách giỏ, 2 khách đẩy xe, thu ngân, bảo vệ và nhân vật điều khiển. 8 quầy thực phẩm và 8 tủ lạnh có 104 mã hàng thử. |
 | [ĐÃ BIÊN DỊCH] | Node 24.24.0 dựng thành công GitHub Pages và ứng dụng Vinext. Kiểm tra TypeScript bằng `tsc --noEmit` đạt. |
 | [ĐÃ KIỂM THỬ] | Đạt 111/111 bài Node. Đã kiểm tra cú pháp JavaScript, 346 tham chiếu mô-đun và worker tương đối ở nguồn và bản tĩnh cùng các liên kết nội bộ trên ba trang. Kho chưa khai báo lệnh lint riêng. |
 | [ĐÃ KIỂM THỬ] | Trong Chrome chạy không giao diện, đã lấy xe, vào cửa, thêm hai món, thanh toán, trả xe, đổi vai, kéo chuột nhìn trần, đổi camera, theo dõi áo MU và xem TV. WebGL2 qua SwiftShader tải 10 tệp GLB và vẽ tiếp sau khi khôi phục ngữ cảnh. |
@@ -91,7 +95,7 @@ Thời gian trên chưa tính tải tài nguyên qua mạng. Hiệu năng trên 
 | Dựng lại toàn bộ người bằng hình học | 3 | 4 | 3 | 3 | 3,30 |
 | Thay hệ dựng và thêm hậu kỳ toàn màn hình | 5 | 2 | 2 | 3 | 3,20 |
 
-Chọn phương án đầu. Dùng lại PMREM, RoomEnvironment, ACES, bóng có bộ đệm, bộ điều khiển xoay sẵn có, hoạt ảnh và cơ chế dự phòng. Ba khách đẩy xe dùng lại rig với màu áo riêng. Bảo vệ dùng khớp phân cấp. Không thêm gói npm hay tải tài sản 3D từ website khác.
+Chọn phương án đầu. Dùng lại PMREM, RoomEnvironment, ACES, bóng có bộ đệm, bộ điều khiển xoay sẵn có, hoạt ảnh và cơ chế dự phòng. Hai khách đẩy xe dùng chung quy trình mua hàng với khách xách giỏ. Bảo vệ dùng khớp phân cấp. Không thêm gói npm hay tải tài sản 3D từ website khác.
 
 ## 3. Thay đổi theo tệp
 
@@ -103,7 +107,7 @@ Các mô-đun 3D dưới đây ở `public/ui/`. Bản tương ứng ở `docs/u
 | `market3.js`, `storeEnvironment3.js`, `shelf3.js` | Kệ và tủ cũ → mở rộng mặt bằng, tăng tủ, cân điện tử, chân kê, nhãn, sọt và vị trí hàng. |
 | `assortment3.js`, `store3.js`, `demo3.js` | 33 mã → thêm 39 mã thử, hình minh họa nội bộ, đồng bộ chi tiết hàng và giỏ. |
 | `arrival3.js`, `street3.js` | Cửa kính và xe tĩnh → mái sọc, mặt đường, nhà phố, cây xanh, biển và xe máy. |
-| `carts3.js`, `people3.js`, `characterSystem3.js` | Giỏ xách → thêm bảo vệ ngồi, sáu xe chờ, ba khách đẩy xe với hai tay bám thanh ngang, tái sử dụng GLB. |
+| `carts3.js`, `people3.js`, `characterSystem3.js` | Giỏ xách → thêm bảo vệ ngồi, sáu xe chờ, hai khách đẩy xe với hai tay bám thanh ngang, tái sử dụng GLB. |
 | `manutdKits3.js`, `jersey3.js` | Màu áo có sẵn → bốn áo MU, sáu bộ đồ thường cùng giày và phụ kiện. |
 | `crowd3.js`, `timing3.js`, `watch3.js` | Theo dõi tuần tự → thêm hành vi đầu lượt, lọc khách MU và đảo góc quan sát. |
 | `mesh3.js`, `lighting3.js`, `render3.js` | Hai trạng thái sáng → ba thời điểm, vật liệu phố, bóng, cập nhật khung hình TV và đường dựng CPU. |
@@ -118,6 +122,12 @@ Các thay đổi tiếp theo sau `280668e` gồm `pushCart3.js` cho thao tác l�
 Trong bản hoàn thiện, `media3.js` và `market3.js` treo hai TV giữa lối đi, dời dây đèn và đèn thả chắn tầm nhìn. `views3.js` tách độ cao camera khỏi góc ngẩng. `tour3.js` và `tour3.css` nhận thao tác vuốt dọc, phím T và bộ chọn tốc độ. `watch3.js` chỉ nhân bước thời gian mô phỏng. `deviceMedia3.js` quản lý tệp cục bộ bằng IndexedDB và giải phóng địa chỉ tạm. `local/build-pages.mjs` cho phép trình phát 3D đọc tệp cục bộ. `test/camera-media.test.mjs`, `test/upgrade-3d.test.mjs` và `test/shopping.test.mjs` kiểm tra các thay đổi này.
 
 ## 4. Áo MU, video và nhạc
+
+### TV từ Google Drive
+
+Hai TV dùng chung [danh sách Drive](https://tv-sieu-thi-3d.kh-ng-gian-l-1704.chatgpt.site/playlist.json). Sau các tệp cũ là **Goku vs Jiren**, **Vegeta vs Broly** và các bản nhạc **03–05**. TV đọc từng đoạn từ tệp gốc, cho phép tua và giữ nguyên chất lượng nguồn. Video Drive không được lưu trong kho GitHub.
+
+Đặt các video MP4, M4V, MOV hoặc WebM công khai trực tiếp trong thư mục đã chia sẻ. Trang kiểm tra lại khi được chọn và mỗi hai phút khi đang mở. Dịch vụ có thể giữ danh sách cũ thêm một phút. Chỉ ba bản nhạc đã chọn được phát từ Drive. Nếu trình duyệt thiếu bộ giải mã, chẳng hạn HEVC cho **Goku vs Jiren**, chọn **Xem trên Google Drive** trong mục **TV & nhạc**.
 
 Trong **Góc nhìn → 10 khách 3D**, chọn một người rồi bấm **Mặt sau** hoặc **Toàn thân**. Với sáu khách mặc đồ thường, bấm tiếp **Xem mặt** để theo cận cảnh rồi **Nửa thân** để về góc ban đầu. Bốn [áo MU](public/ui/manutdKits3.js) có số 7, 8, 10 và 18. Chỉ áo số 7 in tên Ronaldo. Sáu [khách còn lại](public/ui/cast3.js) mặc đồ thường.
 
