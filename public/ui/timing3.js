@@ -1,3 +1,6 @@
+import {engine,exchange,disableNavigation} from './plan3.js';
+// The numeric values are shared by the visit and animation state machines.
+export const stages={stroll:1,enter:2,shop:3,align:4,browse:5,queue:6,pay:7,depart:8,exit:9,wait:10,outside:11};
 // Authoritative event times in seconds. A slow frame may cross a marker.
 // The simulation owns reservations and sales. Rendering only samples the pose.
 export const take={contact:.63,clear:1.15,examine:1.74,above:2.21,release:2.57,end:3.06};
@@ -6,6 +9,10 @@ export const till={start:.64,grip:.34,raise:.67,belt:1.13,reader:1.57,scan:1.845
 export const paymentStart=count=>till.start+till.period*count;
 export const tillTime=(c,i)=>c.clock-till.start-i*till.period;
 export function registerState(c){
+  if(engine)try{
+    const s=exchange();engine.register(c.clock,c.items.length);
+    return {paid:s[0],index:s[1],progress:s[2],reading:!!s[3]};
+  }catch(error){disableNavigation(error)}
   const paid=c.clock-paymentStart(c.items.length);
   const index=Math.max(0,Math.min(c.items.length-1,Math.floor((c.clock-till.start)/till.period)));
   const progress=tillTime(c,index);

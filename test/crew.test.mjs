@@ -17,7 +17,7 @@ import {visitors} from '../public/ui/plan3.js';
 test('Đủ 10 khách, 7 mẫu từ tư liệu, 1 áo Ronaldo số 7 và 3 xe đẩy',()=>{
   assert.equal(cast.length,10);
   assert.deepEqual(cast.filter(p=>!p.athletic).map(p=>p.name),
-    ['Phú Lê','Khá Bảnh','Áo Đỏ','Mũ Trắng','Khói Cam','Kính Đen']);
+    ['Phú Lê','Khá Bảnh','Huấn Hoa Hồng','Trường Con','Khói Cam','Kính Đen']);
   assert.deepEqual(cast.filter(p=>p.athletic).map(p=>kitFor(p.id).number).sort((a,b)=>a-b),[7,8,10,18]);
   assert.deepEqual(views.filter(v=>!v.radius).map(v=>v.id),['cast']);
   assert.equal(walkingCast.length,visitors.length);

@@ -1,5 +1,6 @@
 import {Group,Vector3,Matrix4,Matrix3,BoxGeometry,SphereGeometry,CylinderGeometry,TorusGeometry,PlaneGeometry,CapsuleGeometry} from './lib/three.core.min.js';
 import {RoundedBoxGeometry} from './lib/RoundedBoxGeometry.js';
+import {engine,exchange,disableNavigation} from './plan3.js';
 import {mobile} from './device3.js';
 export {mobile};
 const models=new Map();
@@ -86,6 +87,18 @@ function simplify(b,density){
   if(b.pic || b.idx.length<900)return;
   const src=b.data,stride=b.stride,ids=new Uint32Array(b.vertices);
   const n=density??(b.radius<.8?70:b.radius>6?9:24);
+  if(engine)try{
+    const a=src.length,beg=a+b.surface.length,end=beg+b.idx.length;
+    const s=exchange(end+1);s.set(src);s.set(b.surface,a);s.set(b.idx,beg);
+    const vertices=engine.simplify(b.vertices,b.idx.length,stride,n);
+    const result=exchange(end+1),len=result[end];
+    if(len&&len<b.idx.length*.82){
+      b.fast={...b,vertices,data:new Float32Array(result.subarray(0,vertices*stride)),
+        surface:new Uint8ClampedArray(result.subarray(a,a+8*vertices)),
+        idx:indicesFor(vertices,result.subarray(beg,beg+len))};
+    }
+    return;
+  }catch(error){disableNavigation(error)}
   const grid=new Map(),out=[],idx=[],surface=[];
   for(let i=0,v=0;i<src.length;i+=stride,v++){
     const key=(Math.round(src[i]*n)*8192+Math.round(src[i+1]*n))*8192+Math.round(src[i+2]*n);
@@ -157,6 +170,28 @@ export function bufferPool(){
     b.binding={};
   };
 }
+// Reuse one view for the transform, normals, material and pre-lit colour.
+// UVs are atlas coordinates and can go straight to the final vertex buffer.
+function bakeGeometry(b,o,kind,color,off,compact,uvEnabled){
+  const {position,normal:normalAttr,uv,color:paint}=o.geo.attributes;
+  const n=position.count,s=exchange(40+14*n),stride=b.stride,d=b.data,surface=b.surface;
+  mx.toArray(s);normal.toArray(s,16);
+  if(!compact)sunlight.toArray(s,25);
+  b.min.toArray(s,34);b.max.toArray(s,37);
+  for(let i=0,j=40;i<n;i++,j+=14){
+    s[j]=position.getX(i);s[j+1]=position.getY(i);s[j+2]=position.getZ(i);
+    s[j+3]=normalAttr.getX(i);s[j+4]=normalAttr.getY(i);s[j+5]=normalAttr.getZ(i);
+    if(paint){s[j+10]=paint.getX(i);s[j+11]=paint.getY(i);s[j+12]=paint.getZ(i)}
+  }
+  engine.bake(n,kind,color,+compact,+!!o.unlit,+!!paint);
+  b.min.fromArray(s,34);b.max.fromArray(s,37);
+  for(let i=0,j=40,p=off*stride,attr=8*off;i<n;i++,j+=14,p+=stride,attr+=8){
+    d[p]=s[j];d[p+1]=s[j+1];d[p+2]=s[j+2];
+    if(!compact){d[p+3]=s[j+3];d[p+4]=s[j+4];d[p+5]=s[j+5]}
+    if(uvEnabled){d[p+stride-2]=uv.getX(i);d[p+stride-1]=1-uv.getY(i)}
+    for(let k=0;k<8;k++)surface[attr+k]=s[j+6+k];
+  }
+}
 // Bake each static subscene into one draw per texture. Moving limbs keep
 // their own transforms, so the renderer need not traverse the whole scene.
 export function bake(root,gpuOnly=false,share=null){
@@ -206,7 +241,9 @@ export function bake(root,gpuOnly=false,share=null){
         }
         normal.getNormalMatrix(mx);
         if(!compact)sunlight.getNormalMatrix(o.matrixWorld);
-        for(let i=0;i<position.count;i++){
+        if(engine)try{bakeGeometry(b,o,kind,color,off,compact,!stamp||o.pic)}
+        catch(error){disableNavigation(error)}
+        if(!engine)for(let i=0;i<position.count;i++){
           V.fromBufferAttribute(position,i).applyMatrix4(mx);b.min.min(V);b.max.max(V);
           N.fromBufferAttribute(norm,i);
           localNormal.copy(N).applyNormalMatrix(normal);

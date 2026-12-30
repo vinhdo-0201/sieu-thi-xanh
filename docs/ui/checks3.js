@@ -1,8 +1,13 @@
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-rust2';
 // All quantities use the catalogue's sale unit, including cartons and trays.
 export const valid=(n,max=9999)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
 export const reasons=['Đếm lại tại quầy','Bao bì hỏng','Hao hụt','Tìm thấy hàng','Sai số khi xếp hàng'];
 export function reconcile(expected,actual,damaged){
   if(!valid(expected)||!expected||!valid(actual)||!valid(damaged,actual))return null;
+  if(engine)try{
+    const s=exchange();engine.reconcile(expected,actual,damaged);
+    return {expected,actual,damaged,qty:s[0],short:s[1],extra:s[2]};
+  }catch(error){disableNavigation(error)}
   const good=actual-damaged,qty=Math.min(expected,good);
   return {expected,actual,damaged,qty,short:Math.max(0,expected-actual),extra:good-qty};
 }

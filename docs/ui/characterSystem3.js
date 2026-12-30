@@ -1,10 +1,10 @@
 import {AnimationMixer,Group,Vector3,Quaternion,Euler,LoopOnce,Box3,Frustum,Matrix4,Sphere} from './lib/three.core.min.js';
-import {dressSupporter} from './jersey3.js?v=20261229-cast10b';
-import {AssetLoader,shopperRoles} from './assetLoader3.js?v=20261229-cast10b';
-import {models} from './models3.js?v=20261229-cast10b';
-import {createLighting} from './lighting3.js?v=20261229-cast10b';
-import {registerState,till,take} from './timing3.js?v=20261229-cast10b';
-import {ground} from './life3.js?v=20261229-cast10b';
+import {dressSupporter} from './jersey3.js?v=20261230-rust2';
+import {AssetLoader,shopperRoles} from './assetLoader3.js?v=20261230-rust2';
+import {models} from './models3.js?v=20261230-rust2';
+import {createLighting} from './lighting3.js?v=20261230-rust2';
+import {stages,registerState,till,take} from './timing3.js?v=20261230-rust2';
+import {ground} from './life3.js?v=20261230-rust2';
 
 // +Z forward means anatomical right at -X. Hand space is fingers down,
 // thumb towards +Z. Correct different local bind axes here, in XYZ radians.
@@ -21,9 +21,14 @@ export const boneMap={
   ]
 };
 const canonical=s=>s.replace(/^mixamorig[:_]?/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase();
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-rust2';
+const clips=['idle','scan_item','reach_pick','carry_bag','pay','place_on_counter','walk','hold_basket'];
 export function motionState(c,cashier=false,wasWalking=false){
-  if(cashier)return c?.stage==='pay'&&registerState(c).paid<0?'scan_item':'idle';
   if(!c)return 'idle';
+  if(engine)try{
+    return clips[engine.clip_state(stages[c.stage]||0,+cashier,+wasWalking,c.clock,c.pause,c.items?.length||0,c.anim)];
+  }catch(error){disableNavigation(error)}
+  if(cashier)return c?.stage==='pay'&&registerState(c).paid<0?'scan_item':'idle';
   if(c.stage==='browse'&&c.clock>=c.pause)return 'reach_pick';
   if(c.stage==='pay'){
     const {paid}=registerState(c);
@@ -49,12 +54,21 @@ export function solveArm(chain,guide){
   const a=upper.getWorldPosition(v()),b=lower.getWorldPosition(v()),d=hand.getWorldPosition(v());
   const L=a.distanceTo(b),R=b.distanceTo(d);
   const end=guide.wrist.getWorldPosition(v()),axis=end.clone().sub(a);
-  const dist=Math.max(Math.abs(L-R)+1e-5,Math.min(L+R-1e-5,axis.length()));
-  axis.normalize();
-  const pole=guide.elbow.getWorldPosition(v()).sub(a);
-  pole.addScaledVector(axis,-pole.dot(axis)).normalize();
-  const along=(dist*dist+L*L-R*R)/(2*dist);
-  const elbow=a.clone().addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(Math.max(0,L*L-along*along)));
+  let elbow;
+  if(engine)try{
+    const s=exchange();
+    axis.toArray(s);guide.elbow.getWorldPosition(v()).sub(a).toArray(s,3);
+    engine.arm(L,R,Math.abs(L-R)+1e-5,L+R-1e-5);
+    elbow=v().fromArray(s).add(a);
+  }catch(error){disableNavigation(error)}
+  if(!engine){
+    const dist=Math.max(Math.abs(L-R)+1e-5,Math.min(L+R-1e-5,axis.length()));
+    axis.normalize();
+    const pole=guide.elbow.getWorldPosition(v()).sub(a);
+    pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+    const along=(dist*dist+L*L-R*R)/(2*dist);
+    elbow=a.clone().addScaledVector(axis,along).addScaledVector(pole,Math.sqrt(Math.max(0,L*L-along*along)));
+  }
   aim(upper,lower,elbow);
   aim(lower,hand,end);
   hand.quaternion.copy(hand.parent.getWorldQuaternion(q()).invert())

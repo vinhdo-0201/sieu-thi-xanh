@@ -1,8 +1,8 @@
-import {cast} from './cast3.js?v=20261229-cast10b';
+import {cast} from './cast3.js?v=20261230-rust2';
 import {Vector3} from './lib/three.core.min.js';
-import {booths,frontZ,backZ,local} from './plan3.js?v=20261229-cast10b';
-import {tvFacing} from './media3.js?v=20261229-cast10b';
-import {ease} from './motion3.js?v=20261229-cast10b';
+import {engine,exchange,disableNavigation,booths,frontZ,backZ,local} from './plan3.js?v=20261230-rust2';
+import {tvFacing} from './media3.js?v=20261230-rust2';
+import {ease} from './motion3.js?v=20261230-rust2';
 
 const atBooth=(id,label,radius,tilt,offset)=>{
   const b=booths.find(s=>s.id===id);
@@ -26,6 +26,10 @@ const smooth=n=>{const a=clamp(n,0,1);return a*a*(3-2*a)};
 // so an upward drag never takes the follow camera through the floor.
 export const limitTilt=(tilt,first)=>clamp(tilt,-1.45,first?1.27:.89);
 export function playerView({first,tilt,yaw,zoom,cart,aspect,framing,facade,x,z}){
+  if(engine)try{
+    const s=exchange();engine.camera(+!!first,tilt,yaw,zoom,+!!cart,aspect,framing,facade,x,z);
+    return {pitch:s[0],orbit:s[1],r:s[2],height:s[3],fov:s[4]};
+  }catch(error){disableNavigation(error)}
   if(first)return {pitch:tilt,orbit:yaw,r:0,height:1.61,fov:Math.min(83,Math.max(63,76/aspect))};
   const narrow=aspect<1.1;
   const normal=smooth(tilt/.257);
@@ -58,6 +62,13 @@ export function createViews(){
     last=0;
   }
   function frame(cam,t){
+    if(engine)try{
+      const s=exchange();
+      s[0]=az;s[1]=tilt;s[2]=zoom;s[3]=locked.az;s[4]=locked.tilt;s[5]=locked.zoom;
+      focus.toArray(s,6);
+      engine.orbit(last?t-last:-1,target.radius,cam.fov,cam.aspect,frontZ,backZ,+(target.id==='tv'),+(target.id==='gate'),target.w||0);
+      az=s[0];tilt=s[1];zoom=s[2];last=t;cam.position.fromArray(s,3);cam.lookAt(focus);return;
+    }catch(error){disableNavigation(error)}
     const u=last?ease(19,clamp(t-last,0,.1)):1;last=t;
     az+=(locked.az-az)*u;tilt+=(locked.tilt-tilt)*u;zoom+=(locked.zoom-zoom)*u;
     const exterior=target.z>frontZ,tv=target.id==='tv';

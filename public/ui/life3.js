@@ -1,4 +1,5 @@
 // Metres, radians, seconds. The simulation owns no DOM or renderer resources.
+import {engine,exchange,disableNavigation} from './plan3.js';
 import {Euler,Quaternion,Vector3} from './lib/three.core.min.js';
 import {angleDelta,strideMetres} from './motion3.js';
 
@@ -9,6 +10,7 @@ export const smooth=x=>{x=sat(x);return x*x*(3-2*x)};
 const mix=(a,b,t)=>a+(b-a)*t;
 export const mats=[[0,4.55,3.68,2.36],[0,-2.97,4.45,1.62],[0,8.09,3.17,3.85]];
 export function ground(x,z){
+  if(engine)try{return engine.ground(x,z)}catch(error){disableNavigation(error)}
   if(Math.abs(x)<1.815&&Math.abs(z-16.109)<1.1675)return .012;
   if(z>20.28&&Math.abs(x)<6.5)return .022;
   for(const [cx,cz,w,d] of mats){
@@ -20,6 +22,9 @@ export function ground(x,z){
 // Exact critically damped solution for a constant target over a time slice.
 export function damp(state,key,goal,freq,dt){
   const c=state[key]??={x:goal,v:0};
+  if(engine)try{
+    const s=exchange();c.x=engine.spring(c.x,c.v,goal,freq,dt);c.v=s[0];return c.x;
+  }catch(error){disableNavigation(error)}
   const d=c.x-goal,b=(c.v+freq*d)*dt,e=Math.exp(-freq*dt);
   c.x=goal+(d+b)*e;c.v=(c.v-freq*b)*e;
   return c.x;
@@ -31,6 +36,7 @@ function routine(a,t,seed){
     blink:t+.7+3*rand(),scan:t+.35+rand(),focus:rand()-.5,fix:0,shift:t+4*rand(),side:seed%2>1?-1:1,
     gesture:t-4*rand(),greet:-20,near:false,saccade:t,dx:0,dy:0};
 }
+const gazeKeys=['browse','load','reach','look','down','pivot','eyeX','eyeY'];
 export function behaviour(a,t,seed,ctx,amount,lean){
   if(!a.life||t<a.life.last){
     a.life=routine(a,t,seed);
@@ -50,29 +56,51 @@ export function behaviour(a,t,seed,ctx,amount,lean){
   if(t>=r.saccade){r.saccade=t+.24+rand()*.85;r.dx=(rand()-.5)*.096;r.dy=(rand()-.5)*.047}
   if(t-r.blink>.22)r.blink+=2.5+rand()*3.5;
   if(t-r.gesture>3.2)r.gesture=t+1.8+rand()*4.6;
-  const b=t-r.blink,u=t-r.gesture;
-  const shut=smooth(b/.063)*smooth((.193-b)/.13);
-  const inspect=a.walking?spring('browse',ctx?.browse?.84:0,7):npc?smooth(u/.82)*smooth((3.2-u)/1.13):0;
-  const weight=spring('load',r.side,4);
-  const reach=spring('reach',a.player&&ctx?.inspect?1:0,11);
-  const turn=clamp(ctx?.turn||0,.85);
-  const {x,z}=a.body.position;
-  const target=ctx?.target,dist=target?Math.hypot(target.x-x,target.z-z):Infinity;
-  const facing=target?angleDelta(a.body.rotation.y,Math.atan2(target.x-x,target.z-z)):pi;
-  const attend=Math.abs(facing)<(npc?.79:1.41)&&dist<(a.employee?4:3.5);
-  if(a.employee&&attend&&dist<3.2&&!r.near){r.near=true;r.greet=t}
-  if(dist>3.8)r.near=false;
-  const nod=t-r.greet;
-  const greeting=.132*smooth(nod/.29)*smooth((.81-nod)/.46);
-  const search=npc?r.focus*.9:r.focus*.38;
-  const look=attend?clamp(facing,.65):search;
-  const headYaw=spring('look',mix(look,0,amount)+turn*.63+.18*lean,24);
-  const pitch=npc?(a.walking?.045+.15*inspect:.215)+.1*r.fix+.119*inspect:.014+.055*r.fix+reach*.21;
-  const down=spring('down',pitch,7);
-  const swivel=spring('pivot',npc?r.focus*.43+.064*weight:0,3.7);
-  if(npc&&!a.walking)a.body.rotation.y=r.base+swivel;
-  const eyeX=spring('eyeX',clamp((pitch-down)+.047*r.fix+r.dy,.14),53);
-  const eyeY=spring('eyeY',clamp((look*(1-amount)+turn*.93-headYaw)*.64+.16*look+r.dx,.29),53);
+  let shut,inspect,weight,reach,turn,headYaw,down,eyeX,eyeY;
+  if(engine)try{
+    const f=exchange();
+    f[0]=r.blink;f[1]=r.gesture;f[2]=r.side;f[3]=ctx?.turn||0;
+    f[4]=ctx?.target?.x;f[5]=ctx?.target?.z;
+    f[6]=a.body.position.x;f[7]=a.body.position.z;f[8]=a.body.rotation.y;
+    f[9]=+r.near;f[10]=r.greet;f[11]=r.focus;f[12]=r.fix;f[13]=r.dx;f[14]=r.dy;
+    for(let i=0;i<gazeKeys.length;i++){
+      const d=s[gazeKeys[i]];f[32+i*2]=d?.x;f[33+i*2]=d?.v;
+    }
+    engine.gaze(t,dt,amount,lean,+!!a.player,+!!a.employee,+!!a.walking,+!!ctx?.browse,+!!ctx?.inspect);
+    shut=f[0];inspect=f[1];weight=f[2];reach=f[3];turn=f[4];headYaw=f[5];
+    down=f[6];eyeX=f[7];eyeY=f[8];r.near=!!f[9];r.greet=f[10];
+    if(npc&&!a.walking)a.body.rotation.y=r.base+f[11];
+    for(let i=0;i<gazeKeys.length;i++){
+      if(!i&&!a.walking)continue;
+      const d=s[gazeKeys[i]]??={};d.x=f[32+i*2];d.v=f[33+i*2];
+    }
+  }catch(error){disableNavigation(error)}
+  if(!engine){
+    const b=t-r.blink,u=t-r.gesture;
+    shut=smooth(b/.063)*smooth((.193-b)/.13);
+    inspect=a.walking?spring('browse',ctx?.browse?.84:0,7):npc?smooth(u/.82)*smooth((3.2-u)/1.13):0;
+    weight=spring('load',r.side,4);
+    reach=spring('reach',a.player&&ctx?.inspect?1:0,11);
+    turn=clamp(ctx?.turn||0,.85);
+    const {x,z}=a.body.position;
+    const target=ctx?.target,dist=target?Math.hypot(target.x-x,target.z-z):Infinity;
+    const facing=target?angleDelta(a.body.rotation.y,Math.atan2(target.x-x,target.z-z)):pi;
+    const attend=Math.abs(facing)<(npc?.79:1.41)&&dist<(a.employee?4:3.5);
+    if(a.employee&&attend&&dist<3.2&&!r.near){r.near=true;r.greet=t}
+    if(dist>3.8)r.near=false;
+    const nod=t-r.greet;
+    const greeting=.132*smooth(nod/.29)*smooth((.81-nod)/.46);
+    const search=npc?r.focus*.9:r.focus*.38;
+    const look=attend?clamp(facing,.65):search;
+    headYaw=spring('look',mix(look,0,amount)+turn*.63+.18*lean,24);
+    const pitch=npc?(a.walking?.045+.15*inspect:.215)+.1*r.fix+.119*inspect:.014+.055*r.fix+reach*.21;
+    down=spring('down',pitch,7);
+    const swivel=spring('pivot',npc?r.focus*.43+.064*weight:0,3.7);
+    if(npc&&!a.walking)a.body.rotation.y=r.base+swivel;
+    eyeX=spring('eyeX',clamp((pitch-down)+.047*r.fix+r.dy,.14),53);
+    eyeY=spring('eyeY',clamp((look*(1-amount)+turn*.93-headYaw)*.64+.16*look+r.dx,.29),53);
+    down+=greeting;
+  }
   for(const eye of a.eyes){
     eye.rotation.set(eyeX,eyeY,0,'YXZ');
     // Keep the catchlight behind the corneal edge of the closing lid.
@@ -80,7 +108,7 @@ export function behaviour(a,t,seed,ctx,amount,lean){
     eye.lid.rotation.x=shut*.526;
     eye.lower.rotation.x=-shut*.154;
   }
-  return {spring,dt,weight,reach,inspect,turn,headYaw,down:down+greeting,
+  return {spring,dt,weight,reach,inspect,turn,headYaw,down,
     breath:Math.sin(t*1.5*r.tempo+seed),time:t*r.tempo+seed};
 }
 
@@ -126,6 +154,29 @@ function plant(a,l,ctx,x,z,yaw,stance,swing,rest,amount){
   return {x:dx*co-dz*si,z:dz*co+dx*si,yaw:angleDelta(angle,p.yaw),extra};
 }
 function contact(a,leg,phase,amount,run,ctx){
+  if(engine)try{
+    const f=exchange(),{body,legs}=a,p=leg.anchor,r=leg.replant,start=r?.start,rel=leg.release;
+    f[0]=body.position.x;f[1]=body.position.z;f[2]=body.rotation.y;f[3]=body.scale.x;
+    f[4]=+!!leg.stance;f[5]=+!!legs[leg.s<0?1:0].replant;
+    f[6]=p?.x;f[7]=p?.z;f[8]=p?.yaw;
+    f[9]=start?.x;f[10]=start?.z;f[11]=start?.yaw;f[12]=r?.age||0;f[13]=r?.duration||0;
+    f[14]=rel?.dx||0;f[15]=rel?.dz||0;f[16]=rel?.da||0;
+    engine.foot(phase,amount,run,leg.s,+!!ctx,ctx?.dt||0);
+    if(ctx){
+      leg.stance=!!f[4];
+      if(!p||p.x!==f[6]||p.z!==f[7]||p.yaw!==f[8])leg.anchor={x:f[6],z:f[7],yaw:f[8]};
+      leg.replant=f[13]?{start:{x:f[9],z:f[10],yaw:f[11]},age:f[12],duration:f[13]}:null;
+      leg.release={dx:f[14],dz:f[15],da:f[16]};
+      if(leg.shade){
+        const g=leg.shade,h=sat(f[22]/.14);
+        g.position.set(f[24],f[25]+body.position.y,f[26]);
+        g.rotation.y=body.rotation.y+f[20];g.scale.setScalar(body.scale.x*(1+.48*h));
+        g.opacity=.94-.86*h;g.visible=body.visible;
+      }
+    }
+    if(leg.toe)leg.toe.rotation.x=-f[23];
+    return {x:f[17],y:f[18],z:f[19],yaw:f[20],roll:f[21],height:f[22]};
+  }catch(error){disableNavigation(error)}
   const {s}=leg,u=(phase/tau+(s===1?0:.5))%1;
   const length=strideMetres(amount,run),supportTime=Math.min(.555,.756/length);
   const planted=u<supportTime,rest=amount<.055;
@@ -176,12 +227,18 @@ export function placeFeet(a,phase,amount,run,ctx){
   inv.copy(pivot.quaternion).invert();
   for(const {hip,knee,foot,goal} of legs){
     local.set(goal.x,goal.y,goal.z).sub(pivot.position).applyQuaternion(inv).sub(hip.position);
-    const dy=-local.y,down=Math.hypot(dy,local.x),f=local.z;
-    const upper=.406,lower=.396;
-    const bend=Math.acos(Math.max(-1,Math.min(.99998,(down*down+f*f-upper*upper-lower*lower)/(2*upper*lower))));
-    hip.rotation.x=-Math.atan2(f,down)-Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
-    hip.rotation.z=Math.atan2(local.x,dy);
-    knee.rotation.x=bend;
+    if(engine)try{
+      const s=exchange();engine.leg(local.x,local.y,local.z);
+      hip.rotation.x=s[0];hip.rotation.z=s[1];knee.rotation.x=s[2];
+    }catch(error){disableNavigation(error)}
+    if(!engine){
+      const dy=-local.y,down=Math.hypot(dy,local.x),f=local.z;
+      const upper=.406,lower=.396;
+      const bend=Math.acos(Math.max(-1,Math.min(.99998,(down*down+f*f-upper*upper-lower*lower)/(2*upper*lower))));
+      hip.rotation.x=-Math.atan2(f,down)-Math.atan2(lower*Math.sin(bend),upper+lower*Math.cos(bend));
+      hip.rotation.z=Math.atan2(local.x,dy);
+      knee.rotation.x=bend;
+    }
     sole.setFromEuler(angles.set(goal.roll,goal.yaw,0,'YXZ'));
     foot.quaternion.copy(knee.quaternion).premultiply(hip.quaternion).premultiply(pivot.quaternion).invert().multiply(sole);
   }

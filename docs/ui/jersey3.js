@@ -1,8 +1,8 @@
-import {cast} from './cast3.js?v=20261229-cast10b';
-import {fieldGeometry,fitProfile} from './squad3.js?v=20261229-cast10b';
+import {cast} from './cast3.js?v=20261230-rust2';
+import {fieldGeometry,fitProfile} from './squad3.js?v=20261230-rust2';
 import {CanvasTexture,MeshStandardMaterial,SRGBColorSpace,RepeatWrapping,
   LinearMipmapLinearFilter} from './lib/three.core.min.js';
-import {mobile,image,group,box,tube,hoop,half} from './mesh3.js?v=20261229-cast10b';
+import {mobile,image,group,box,tube,hoop,half} from './mesh3.js?v=20261230-rust2';
 
 const gold='#ffcc54',navy='#191e2b',cream='#fff6de';
 const face='px "DejaVu Sans",Arial,sans-serif';
@@ -72,8 +72,8 @@ function referencePrint(c,k,back){
     c.fillStyle=trim;c.beginPath();c.moveTo(-260,149);c.lineTo(0,240);c.lineTo(260,149);
     c.lineTo(260,272);c.lineTo(0,350);c.lineTo(-260,272);c.fill();
     for(const y of [153,271])stroke(c,'#ffe193',3,[[-256,y],[0,y+83],[256,y]]);
-    c.fillStyle='#172942';c.fillRect(-256,533,512,90);
-    for(let i=-253;i<256;i+=8)stroke(c,'#091323',2,[[i,532],[i,613]]);
+    c.fillStyle='#17181d';c.fillRect(-256,533,512,90);
+    for(let i=-253;i<256;i+=8)stroke(c,'#090a0c',2,[[i,532],[i,613]]);
     if(!back){
       c.save();c.beginPath();c.moveTo(-73,34);c.lineTo(72,34);c.lineTo(39,591);c.lineTo(-47,591);c.clip();
       c.fillStyle=cream;c.fillRect(-77,0,156,616);
@@ -82,7 +82,7 @@ function referencePrint(c,k,back){
       }
       c.restore();
       for(const s of [-1,1]){
-        stroke(c,'#071122',14,[[s*77,30],[s*48,600]]);
+        stroke(c,'#090a0d',14,[[s*77,30],[s*48,600]]);
         stroke(c,'#a3a9ad',4,[[s*74,30],[s*45,600]]);
         for(let y=75;y<570;y+=9)c.fillRect(s*(75-.05*y)-3,y,6,3);
       }

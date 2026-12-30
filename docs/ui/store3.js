@@ -1,6 +1,7 @@
-import {createChecks,restoreLog,valid} from './checks3.js?v=20261229-cast10b';
-import { samples as basics } from './sample3.js?v=20261229-cast10b';
-import {range} from './assortment3.js?v=20261229-cast10b';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-rust2';
+import {createChecks,restoreLog,valid} from './checks3.js?v=20261230-rust2';
+import { samples as basics } from './sample3.js?v=20261230-rust2';
+import {range} from './assortment3.js?v=20261230-rust2';
 const samples=[...basics,...range];
 
 // This session has no connection to shop accounts, payment, or the order API.
@@ -58,7 +59,28 @@ export function createPractice(storage) {
     try { storage?.setItem(key,JSON.stringify({items,role:state.role,orders:state.orders,ledger:state.ledger,book:state.book,serial:state.serial,sales:state.sales,revenue:state.revenue})); }
     catch { /* Private browsing may only allow in-memory play. */ }
   };
-  const product = sku => state.catalog.find(p => p.sku === sku);
+  let lookup;
+  const product = sku => (lookup??=new Map(state.catalog.map(p=>[p.sku,p]))).get(sku);
+  // Work on a copy. Commit only when all rows pass, so a bad line or a trap
+  // cannot double-apply an earlier item when switching to the fallback.
+  function transact(action,items,lines){
+    if(!engine)return;
+    try{
+      const s=exchange(4*items.length);
+      for(let i=0;i<items.length;i++){
+        const p=items[i],j=4*i;
+        s[j]=p.available;s[j+1]=lines?lines[i].qty:p.qty;s[j+2]=p.price;s[j+3]=p.picked;
+      }
+      const total=engine.transact(action,items.length);
+      if(total<0)return null;
+      for(let i=0;i<items.length;i++){
+        const p=items[i],j=4*i;
+        p.available=s[j];p.picked=s[j+3];
+        if(action===0)p.qty=s[j+1];
+      }
+      return total;
+    }catch(error){disableNavigation(error)}
+  }
   const cart = () => state.catalog.filter(p => p.qty);
   const room = sku => {
     const p=product(sku);
@@ -92,27 +114,32 @@ export function createPractice(storage) {
     get revenue(){return state.revenue},
     pick(customer,sku){
       const p=product(sku);
-      if(!p||p.available<=p.qty)return false;
+      if(!p)return false;
       const bag=baskets.get(customer)||new Set();
       if(bag.has(sku))return false;
-      p.available--;p.picked++;
+      const result=transact(3,[p]);
+      if(result===null)return false;
+      if(result===undefined){if(p.available<=p.qty)return false;p.available--;p.picked++}
       bag.add(sku);baskets.set(customer,bag);
       return true;
     },
     drop(customer){
-      for(const sku of baskets.get(customer)||[]){
-        const p=product(sku);p.available++;p.picked--;
-      }
+      const items=Array.from(baskets.get(customer)||[],product);
+      if(transact(4,items)===undefined)for(const p of items){p.available++;p.picked--}
       baskets.delete(customer);
     },
     pay(customer){
       const bag=baskets.get(customer);
       if(!bag?.size)return null;
-      const lines=Array.from(bag,sku=>{
-        const p=product(sku),before=p.available+p.picked;
-        p.picked--;state.revenue+=p.price;
-        return {sku,qty:1,before,after:before-1};
+      const items=Array.from(bag,product);
+      const lines=items.map(p=>{
+        const before=p.available+p.picked;
+        return {sku:p.sku,qty:1,before,after:before-1};
       });
+      const total=transact(5,items);
+      if(total===null)return null;
+      if(total===undefined)for(const p of items){p.picked--;state.revenue+=p.price}
+      else state.revenue+=total;
       baskets.delete(customer);
       state.sales++;
       return record('sale',lines);
@@ -130,17 +157,25 @@ export function createPractice(storage) {
     },
     change(sku,delta) {
       const p = product(sku);
-      if (!p || state.role !== 'buyer' || !Number.isInteger(delta) || !valid(p.qty+delta,p.available)) return false;
-      p.qty += delta;
+      if(!p||!Number.isInteger(delta))return false;
+      let qty;
+      if(engine)try{
+        qty=engine.change_quantity(p.qty,p.available,delta,+(state.role==='buyer'));
+        if(qty<0)return false;
+      }catch(error){disableNavigation(error)}
+      if(!engine&&(state.role!=='buyer'||!valid(p.qty+delta,p.available)))return false;
+      p.qty=qty??p.qty+delta;
       save();
       return true;
     },
     receive(lines){
       if(!canReceive(lines))return false;
-      return record('in',lines.map(({sku,qty})=>{
-        const p=product(sku),before=p.available;
-        p.available+=qty;
-        return {sku,qty,before,after:before+qty};
+      const items=lines.map(l=>product(l.sku)),before=items.map(p=>p.available);
+      const result=transact(1,items,lines);
+      if(result===null)return false;
+      return record('in',lines.map(({sku,qty},i)=>{
+        if(result===undefined)items[i].available+=qty;
+        return {sku,qty,before:before[i],after:items[i].available};
       }));
     },
     checkout(payment) {
@@ -148,8 +183,10 @@ export function createPractice(storage) {
       if (state.role !== 'buyer' || !items.length || !['cash','card'].includes(payment) ||
           items.some(p => p.qty > p.available)) return null;
       const lines = items.map(({sku,qty,price}) => ({sku,qty,price}));
-      const order = {id:state.orders.length+1, status:'pending', lines, payment, total:sum(lines)};
-      for (const p of items) {
+      const total=transact(0,items);
+      if(total===null)return null;
+      const order = {id:state.orders.length+1, status:'pending', lines, payment, total:total??sum(lines)};
+      if(total===undefined)for (const p of items) {
         p.available -= p.qty;
         p.qty = 0;
       }
@@ -159,9 +196,14 @@ export function createPractice(storage) {
     },
     process(id,status) {
       const order = state.orders.find(o => o.id === id);
-      if (state.role !== 'seller' || !next[order?.status]?.includes(status)) return false;
+      if(engine)try{
+        if(!engine.order_state(+(state.role==='seller'),statuses.indexOf(order?.status),statuses.indexOf(status)))return false;
+      }catch(error){disableNavigation(error)}
+      if(!engine&&(state.role!=='seller'||!next[order?.status]?.includes(status)))return false;
       if (status === 'cancelled') {
-        for (const {sku,qty} of order.lines) {
+        const result=transact(2,order.lines.map(l=>product(l.sku)),order.lines);
+        if(result===null)return false;
+        if(result===undefined)for (const {sku,qty} of order.lines) {
           const p = product(sku);
           p.available = Math.min(9999,p.available+qty);
         }
@@ -172,7 +214,7 @@ export function createPractice(storage) {
     },
     reset() {
       baskets.clear();
-      state = empty();
+      state = empty();lookup=null;
       save();
     },
   };

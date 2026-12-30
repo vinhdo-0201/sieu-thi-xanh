@@ -61,8 +61,8 @@ function haircut(head,p,cut,stroke,surface){
   const point=(j,a,offset=0)=>{
     const [h,w,l,z=0,x=0]=profile[j],s=Math.sin(a),c=Math.cos(a),t=j/(profile.length-1);
     const lock=1+offset+(.003+.005*t)*Math.sin(43*a+t*(fringe?1.1:4));
-    const lift=side?d*.023*s-.011*c+.016*Math.exp(-(((s*d-.54)/.16)**2)):fringe?.012*s*s-.002*Math.cos(a*4)+.002*c:.004*c+.012*Math.sin(a*2)**2-.02*s**8;
-    const jag=(style==='spikes'?.0056:.0018)*Math.sin(37*a+j*.62)*Math.sin(Math.PI*t);
+    const lift=side?d*.023*s-.011*c+.016*Math.exp(-(((s*d-.54)/.16)**2)):fringe?.009*s+.012*s*s-.002*Math.cos(a*4)+.002*c:.004*c+.012*Math.sin(a*2)**2-.02*s**8;
+    const jag=(style==='spikes'?.0042:.0018)*Math.sin(37*a+j*.62)*Math.sin(Math.PI*t);
     const crestWave=crest?.004*Math.sin(a*5+.21)*Math.sin(Math.PI*t):0;
     return [x+w*s*lock+crestWave,h+t*(lift+.002*Math.sin(8*a))+jag+crestWave,z+l*c*lock];
   };
@@ -70,7 +70,7 @@ function haircut(head,p,cut,stroke,surface){
   ball(g,profile[0][4]||0,profile[0][0]-.004,profile[0][3]||0,.025,.005,.034,hair,15);
   if(crest||style==='spikes'){
     for(let i=-8;i<=8;i++){
-      const x=i*.0055,h=(crest?.156:.167)-.017*(i/8)**2+.002*Math.cos(i*5.5);
+      const x=i*.0055,h=(crest?.156:.156)-.017*(i/8)**2+.002*Math.cos(i*5.5);
       const tip=crest?-.012:.008;
       stroke(g,[[x*.96,.08,.11-.022*(i/8)**2],[x+.003,.118,.1-.014*(i/8)**2],
         [x+tip,h-.003,.05],[x+.5*tip,h-.017,-.02]],.0021,shade(hair,2+Math.abs(i%5)*3),12,5);
@@ -85,7 +85,7 @@ function haircut(head,p,cut,stroke,surface){
       const x=u*(fringe?.078:side?.073:.064);
       const end=point(profile.length-2,Math.asin(u*.88),.012);
       const top=style==='spikes';
-      const tip=top?[x+.007*wave,.168-.031*u*u+.008*wave,.055+.024*Math.cos(2*i)]:
+      const tip=top?[x+.007*wave,.158-.024*u*u+.005*wave,.055+.024*Math.cos(2*i)]:
         [end[0]-.004*sweep+.002*wave,end[1]-(fringe?.003:.002)+.002*wave,end[2]+.001];
       const start=top?[x,.084-.017*u*u,.105-.032*u*u]:
         [x*.74+.026*sweep,.129-.028*u*u,.061-.027*u*u];
@@ -227,9 +227,9 @@ export function streetGear(a,cut,stroke,surface){
   }
   if(type==='western'){
     for(const s of [-1,1]){
-      for(let i=0;i<3;i++)
+      for(let i=0;i<2;i++)
         stroke(head,[[0,-.060+.001*i,.112],[s*.011,-.061+.002*i,.114],
-          [s*.022,-.066+.002*i,.111],[s*.031,-.076+.002*i,.102]],.0012,shade('#3e2924',i*4));
+          [s*.020,-.064+.002*i,.111],[s*.025,-.068+.002*i,.107]],.00082,shade('#523b33',i*5));
       const collar=group(g,.06*s,.497,.071,.32*s);collar.rotation.z=s*.52;
       box(collar,0,0,0,.048,.092,.01,'#fdf8ed',.004,-.72);
       box(g,s*.142,.48,.051,.062,.025,.026,'#ede8dd',.006,0,0,-s*.28);
@@ -241,7 +241,7 @@ export function streetGear(a,cut,stroke,surface){
     }
   }
   if(type==='zip'||jacket){
-    const c=jacket?'#111b2e':'#c72220';g.finish='cloth';
+    const c=jacket?'#111216':'#c72220';g.finish='cloth';
     cut(g,[[.561,.087,.083,-.009],[.539,.103,.097,-.01],[.474,.108,.097,-.008]],c,.014,22);
     if(!jacket){
       for(const s of [-1,1]){
@@ -258,7 +258,7 @@ export function streetGear(a,cut,stroke,surface){
     }else{
       for(const s of [-1,1]){
         stroke(g,[[s*.039,.549,.071],[s*.047,.512,.084],[s*.047,.466,.101],[s*.045,.422,.113]],.0035,'#b4b7b5');
-        stroke(g,[[s*.053,.546,.068],[s*.061,.511,.078],[s*.06,.467,.093]],.005,'#263b58');
+        stroke(g,[[s*.053,.546,.068],[s*.061,.511,.078],[s*.06,.467,.093]],.005,'#26282b');
       }
     }
   }

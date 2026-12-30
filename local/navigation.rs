@@ -1,4 +1,5 @@
-//! WebAssembly navigation for the shop. All distances are in metres.
+//! Runtime for the 3D store. Shared across storefront and standalone builds.
+//! Positions use metres, angles use radians and simulation time uses seconds.
 //! plan3.js supplies both floor plans once. Only moving obstacles change per route.
 use std::cell::RefCell;
 
@@ -461,3 +462,32 @@ pub extern "C" fn slide(x: f64, z: f64, dx: f64, dz: f64, role: usize, pad: f64)
 pub extern "C" fn position_z() -> f64 {
     ENGINE.with_borrow(|e| e.position.z)
 }
+
+// Wasm ABI 2. Callers borrow this scratch space for a single synchronous
+// operation. No JS pointers are stored, and no application data is imported.
+thread_local! {static IO:RefCell<Vec<f64>>=const {RefCell::new(Vec::new())};}
+#[unsafe(no_mangle)]
+pub extern "C" fn version() -> u32 {
+    2
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn exchange(n: usize) -> *mut f64 {
+    IO.with_borrow_mut(|v| {
+        if v.len() < n {
+            v.resize(n, 0.);
+        }
+        v.as_mut_ptr()
+    })
+}
+mod controls;
+mod frame;
+mod gpu;
+mod mesh;
+mod motion;
+mod portrait;
+mod pose;
+mod raster;
+mod shop;
+mod traffic;
+mod visibility;
+mod world;

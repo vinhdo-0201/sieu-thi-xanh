@@ -1,4 +1,4 @@
-import {checkout,slide,open,frontZ} from './plan3.js';
+import {engine,exchange,disableNavigation,checkout,slide,open,frontZ} from './plan3.js';
 import {angleDelta,ease,strideMetres} from './motion3.js';
 
 export const queuePitch=1.34, clearance=1.04, playerSpace=.82;
@@ -65,6 +65,29 @@ export function steer(c,dt,player,customers){
   c.replanIn=Math.max(0,(c.replanIn||0)-dt);
   const doorLane=c.wideDoor&&((c.stage==='enter'&&oz>frontZ-.6)||(c.stage==='outside'&&oz<frontZ+.6));
   if(c.blocked>.23&&!planted&&!occupied&&!c.replanIn)replan(c,player,customers);
+  if(engine&&customers.length<32)try{
+    const s=exchange(22+7*(customers.length+1));
+    s[0]=ox;s[1]=oz;s[2]=c.vx;s[3]=c.vz;s[4]=c.face;s[5]=c.turn;s[6]=c.anim;s[7]=c.phase;
+    s[8]=c.delay;s[9]=c.pace;s[10]=c.blocked||0;s[11]=c.passSide||0;
+    s[12]=p.x;s[13]=p.z;s[14]=p.face;s[15]=c.goal.x;s[16]=c.goal.z;
+    s[17]=c.index;s[18]=c.id;s[19]=c.replanIn;s[20]=player?.x;
+    let j=22;
+    for(let i=0;i<=customers.length;i++){
+      const o=i===customers.length?player:customers[i];
+      if(!o||o===c||o.visible===false)continue;
+      s[j++]=o.x;s[j++]=o.z;s[j++]=o.vx||0;s[j++]=o.vz||0;s[j++]=o.index;s[j++]=o.id;
+      s[j++]=+queued(o)|(o.stage==='browse'?2:0)|(o===player?4:0);
+    }
+    const flags=+queued(c)|(planted?2:0)|(c.stage==='outside'?8:0)|(c.walker.walkingTo?16:0)
+      |(doorLane?32:0)|(occupied?64:0)|(c.stage==='queue'?128:0);
+    // A detour can allocate a route and overwrite the shared exchange.
+    const detour=engine.steer(dt,flags,(j-22)/7,space,clearance);
+    const out=detour?s.slice(0,12):s;
+    if(detour)replan(c,player,customers);
+    c.x=out[0];c.z=out[1];c.vx=out[2];c.vz=out[3];c.face=out[4];c.turn=out[5];
+    c.anim=out[6];c.phase=out[7];c.delay=out[8];c.pace=out[9];c.blocked=out[10];c.passSide=out[11];
+    return;
+  }catch(error){disableNavigation(error)}
   const dx=p.x-ox,dz=p.z-oz,lag=Math.hypot(dx,dz);
   const distance=Math.hypot(c.goal.x-ox,c.goal.z-oz);
   const gain=Math.min(8.6,1.76/(lag||1));

@@ -1,3 +1,4 @@
+import {engine,disableNavigation} from './plan3.js';
 import {mobile,group,box,plane,image} from './mesh3.js';
 import {speakerGain,soundLevel} from './roomSound3.js';
 import {playlist,readFolder,onPages,withCompat} from './githubMedia3.js';
@@ -72,6 +73,8 @@ export function mountTV(world){
 // Only the outward surface on the viewer's side accepts a tap.
 export function tvDistance(eye,ray){
   const {x,y,z,w,h,side}=tvFacing(eye.z);
+  if(engine)try{return engine.tv_ray(eye.x,eye.y,eye.z,ray.x,ray.y,ray.z,x,y,z,w,h,side)}
+  catch(error){disableNavigation(error)}
   if(ray.z*side>=-.0001)return Infinity;
   const t=(z-eye.z)/ray.z;
   if(t<0||Math.abs(eye.y+ray.y*t-y)>h/2)return Infinity;
@@ -80,6 +83,8 @@ export function tvDistance(eye,ray){
 // Cut away the mount only when a raised follow camera would look through it.
 export function tvObstructs(eye,player){
   const {x,y,z,w,h,side}=tvFacing(eye.z);
+  if(engine)try{return !!engine.tv_hidden(eye.x,eye.y,eye.z,player.x,player.z,x,y,z,w,h,side)}
+  catch(error){disableNavigation(error)}
   const bottom=y-h/2-.08;
   if(eye.y<bottom)return false;
   const depth=(eye.z-z)*side;

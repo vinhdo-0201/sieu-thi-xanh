@@ -1,12 +1,12 @@
 // Articulated adults. The local frame of each limb starts at its joint, in metres.
-import {streetGear} from './accessories3.js?v=20261229-cast10b';
-import {sculptFace} from './squad3.js?v=20261229-cast10b';
-import {jerseyCanvas,projectKit,outfitFor} from './jersey3.js?v=20261229-cast10b';
-import {posture,supportBasket,shopPose,cashierPose} from './shopping3.js?v=20261229-cast10b';
-import {behaviour,placeFeet,followLoad,smooth,ground} from './life3.js?v=20261229-cast10b';
+import {streetGear} from './accessories3.js?v=20261230-rust2';
+import {sculptFace} from './squad3.js?v=20261230-rust2';
+import {jerseyCanvas,projectKit,outfitFor} from './jersey3.js?v=20261230-rust2';
+import {posture,supportBasket,shopPose,cashierPose} from './shopping3.js?v=20261230-rust2';
+import {behaviour,placeFeet,followLoad,smooth,ground} from './life3.js?v=20261230-rust2';
 import {Quaternion,BufferGeometry,Float32BufferAttribute,Vector3,CatmullRomCurve3,TubeGeometry} from './lib/three.core.min.js';
 import {parts} from './lib/portrait.js';
-import {mobile,group,shape,box,ball,tube,hoop,shade,tau,half} from './mesh3.js?v=20261229-cast10b';
+import {mobile,group,shape,box,ball,tube,hoop,shade,tau,half} from './mesh3.js?v=20261230-rust2';
 const PI=Math.PI,cream='#fff2d6',seam='#eacb94',brass='#dda759',ink='#2b2221';
 const models=new Map();
 function geometry(p,index,colors){

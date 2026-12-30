@@ -1,5 +1,5 @@
 import {cartCast,lookFor} from './cast3.js';
-import {pathTo,open} from './plan3.js';
+import {engine,exchange,disableNavigation,pathTo,open} from './plan3.js';
 import {group,box,ball,tube,plane,half,image,hoop,tau} from './mesh3.js';
 import {person,articulate,pushHandle} from './people3.js';
 import {ground} from './life3.js';
@@ -144,6 +144,10 @@ export function entranceStaff(root){
 // sets the heading and the travelled distance drives the foot cycle.
 const r=1.16,len=15.94,arc=Math.PI*r,lap=2*(len+arc);
 export function lane(side,d){
+  if(engine)try{
+    const s=exchange();engine.track(side,d);
+    return {x:s[0],z:s[1],yaw:s[2]};
+  }catch(error){disableNavigation(error)}
   d=(d%lap+lap)%lap;
   let x,z,yaw;
   if(d<len){x=-r;z=d;yaw=0}
@@ -184,6 +188,27 @@ export function createAisles(world){
   function advance(w,dt,people){
     const cruise=w.side===1?.889:.786;
     w.cooldown=Math.max(0,(w.cooldown||0)-dt);
+    if(engine)try{
+      for(;;){
+        const s=exchange(10+people.length*3);
+        s[0]=w.pos.x;s[1]=w.pos.z;s[2]=w.pos.yaw;s[3]=w.speed;s[4]=w.distance;
+        s[5]=w.phase;s[6]=w.cooldown;s[7]=w.path?.[0]?.x;s[8]=w.path?.[0]?.z;
+        let j=10;
+        for(const p of people){s[j++]=p.x;s[j++]=p.z;s[j++]=p.extraSpace||0}
+        const result=engine.cart(dt,w.side,people.length,+!!w.path);
+        if(result===1){bypass(w,people);w.cooldown=.46;continue}
+        if(result===2){
+          if(!w.cooldown){bypass(w,people,true);w.cooldown=.29}
+          w.speed=0;w.anim=0;return;
+        }
+        w.pos={x:s[0],z:s[1],yaw:s[2]};w.speed=s[3];w.distance=s[4];w.phase=s[5];w.anim=s[9];
+        if(result===3){
+          w.path.shift();
+          if(!w.path.length){w.path=null;w.distance=w.merge}
+        }
+        return;
+      }
+    }catch(error){disableNavigation(error)}
     const sin=Math.sin(w.pos.yaw),cos=Math.cos(w.pos.yaw);
     if(!w.path&&!w.cooldown&&w.speed>0&&people.some(p=>{
       const x=p.x-w.pos.x,z=p.z-w.pos.z,r=1.5+(p.extraSpace||0);

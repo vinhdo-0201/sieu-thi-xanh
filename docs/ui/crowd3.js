@@ -1,11 +1,11 @@
 // Separate shopping lists, baskets and a FIFO queue. Sales use the tab's practice store.
-import {kitFor} from './manutdKits3.js?v=20261229-cast10b';
-import {booths,checkout,visitors,slide,open,frontZ,bounds} from './plan3.js?v=20261229-cast10b';
-import {steer,queuePoint,clearance,route,playerSpace} from './navigation3.js?v=20261229-cast10b';
-import {createWalker,angleDelta} from './motion3.js?v=20261229-cast10b';
-import {pickupSpot} from './shelf3.js?v=20261229-cast10b';
-import {take,till,paymentStart,registerState} from './timing3.js?v=20261229-cast10b';
-import {seeded} from './mesh3.js?v=20261229-cast10b';
+import {kitFor} from './manutdKits3.js?v=20261230-rust2';
+import {engine,exchange,disableNavigation,booths,checkout,visitors,slide,open,frontZ,bounds} from './plan3.js?v=20261230-rust2';
+import {steer,queuePoint,clearance,route,playerSpace} from './navigation3.js?v=20261230-rust2';
+import {createWalker,angleDelta} from './motion3.js?v=20261230-rust2';
+import {pickupSpot} from './shelf3.js?v=20261230-rust2';
+import {stages,take,till,paymentStart,registerState} from './timing3.js?v=20261230-rust2';
+import {seeded} from './mesh3.js?v=20261230-rust2';
 const pi=Math.PI, distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const shelves=booths.filter(b=>b.category);
 const entrance={x:-.79,z:13.13},outward={x:.8,z:13.18};
@@ -112,7 +112,11 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
   function advance(c,dt,locked,player){
     const w=c.walker;
     c.wideDoor=player&&player.visible!==false&&Math.abs(player.z-frontZ)<1.36&&Math.abs(player.x)<.45;
-    if(c.stage==='pay'){
+    if(c.stage==='pay'&&engine)try{
+      const prompt=pending();
+      dt=engine.cashier(c.clock,dt,c.items.length,queue.length,+!!attended(),prompt?.index??-1);
+    }catch(error){disableNavigation(error)}
+    if(c.stage==='pay'&&!engine){
       // Speed up automatic scanning under load. Keep manual approvals
       // and the payment / bag handoff on their original clocks.
       if(!attended()&&queue.length>=3&&c.clock<paymentStart(c.items.length))
@@ -165,23 +169,32 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
       c.lane=-c.lane;
       return go(c,'depart',checkout.spot(c.lane*2.06,1.48));
     }
-    if(w.walkingTo){
+    const aim=c.stage==='align'?c.shelf.angle+pi:c.stage==='queue'?pi:null;
+    if(aim!==null&&!w.walkingTo)w.face(aim,dt);
+    let action,output;
+    if(engine)try{
+      const s=exchange();
+      s[0]=c.pace;s[1]=c.x;s[2]=c.z;s[3]=c.goal?distance(c,c.goal):0;
+      s[4]=c.clock;s[5]=c.pause;s[6]=c.face;s[7]=aim;s[8]=frontZ;s[9]=c.index;
+      s[10]=c.goal?.z;s[11]=checkout.z;s[12]=c.items.length;s[13]=c.scanned;s[14]=outward.z;
+      action=engine.visit(stages[c.stage]||0,dt,+!!w.walkingTo);output=s[0];
+    }catch(error){disableNavigation(error)}
+    if(action===0)return;
+    if(action===1){w.step(output);return}
+    if(!engine&&w.walkingTo){
       // A clear exit allows a slightly brisker pace once the bag is secure.
       const stride=c.stage==='exit'||c.stage==='outside'?1.065:1;
       w.step(dt*c.pace*stride*(c.stage==='stroll'?.57:1));
       return;
     }
-    // The guide may already be at the door while the shopper waits behind
-    // someone else. Never advance to a new target through a wall or a queue.
-    if(c.stage==='shop'&&distance(c,c.goal)>.35)return;
-    if(c.stage==='depart'&&Math.abs(c.x)<1.08)return;
-    if(c.stage==='enter'&&c.z>frontZ-.48)return;
-    if(c.stage==='exit'&&(c.z<outward.z-1.1||Math.abs(c.x)>1.65))return;
-    const aim=c.stage==='align'?c.shelf.angle+pi:c.stage==='queue'?pi:null;
-    if(aim!==null){
-      w.face(aim,dt);
-      if(Math.abs(angleDelta(c.face,aim))>.08)return;
+    if(!engine){
+      if(c.stage==='shop'&&distance(c,c.goal)>.35)return;
+      if(c.stage==='depart'&&Math.abs(c.x)<1.08)return;
+      if(c.stage==='enter'&&c.z>frontZ-.48)return;
+      if(c.stage==='exit'&&(c.z<outward.z-1.1||Math.abs(c.x)>1.65))return;
+      if(aim!==null&&Math.abs(angleDelta(c.face,aim))>.08)return;
     }
+    // Apply the approved transition to the live scene and SKU objects.
     switch(c.stage){
       case 'stroll':return go(c,'enter',entrance);
       case 'enter':return next(c,locked);
@@ -192,12 +205,13 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
         return go(c,'align',spot.stance);
       }
       case 'align':
-        if(distance(c,c.goal)>.035)break;
+        if(!engine&&distance(c,c.goal)>.035)break;
         c.stage='browse';c.clock=0;c.pause=.61+c.random()*.87+(c.kit?.style==='retro'&&c.shelf.id==='fish'?1.65:c.kit?.style==='home'?1:0);c.chosen=false;c.hand=null;
         break;
       case 'browse':{
         const t=c.clock-c.pause;
-        if(t>=take.contact&&!c.chosen){
+        const events=action??((t>=take.contact?1:0)|(t>.94?2:0)|(t>=take.release?4:0)|(t>=take.end?8:0));
+        if((events&1)&&!c.chosen){
           c.chosen=true;
           // Stock may change between approaching the shelf and closing the hand.
           const p=c.item,spot=pickupSpot(c.shelf,p);
@@ -206,25 +220,28 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
             c.hand=p;c.packs.push(spot);onChange('pick',p);
           }else return next(c,locked);
         }
-        if(c.hand&&t>.94){
-          const f=Math.min(1,(t-.94)/.596),u=f*f*(3-2*f);
+        if(c.hand&&(events&2)){
+          const f=Math.min(1,(t-.94)/.596),u=output??f*f*(3-2*f);
           const {stance,back}=c.target;
           const x=stance.x+(back.x-stance.x)*u,z=stance.z+(back.z-stance.z)*u;
           slide(w.p,x-w.p.x,z-w.p.z);
         }
-        if(t>=take.release&&c.hand){c.items.push(c.hand);c.hand=null}
-        if(t>=take.end)next(c,locked);
+        if((events&4)&&c.hand){c.items.push(c.hand);c.hand=null}
+        if(events&8)next(c,locked);
         break;
       }
       case 'queue':
-        if(!c.index&&c.goal.z<checkout.z+1.6&&distance(c,c.goal)<.04){
-          c.counterX=c.goal.x-.008;c.stage='pay';c.clock=0;c.scanned=0;c.approved=-1;c.pause=paymentStart(c.items.length)+till.leave;
+        if(action===6||!c.index&&c.goal.z<checkout.z+1.6&&distance(c,c.goal)<.04){
+          c.counterX=c.goal.x-.008;c.stage='pay';c.clock=0;c.scanned=0;c.approved=-1;c.pause=output??paymentStart(c.items.length)+till.leave;
         }
         break;
       case 'pay':{
-        const {index,progress}=registerState(c);
-        if(progress>=till.scan&&c.scanned===index)c.scanned++;
-        if(c.clock>=c.pause&&c.scanned===c.items.length){
+        if(engine)c.scanned=output;
+        else{
+          const {index,progress}=registerState(c);
+          if(progress>=till.scan&&c.scanned===index)c.scanned++;
+        }
+        if(action===8||!engine&&c.clock>=c.pause&&c.scanned===c.items.length){
           const receipt=store.pay(c);
           queue.shift();
           if(receipt)onChange('sale',receipt);
@@ -235,7 +252,7 @@ export function createCrowd(store,onChange=()=>{},atCounter=()=>false){
       }
       case 'depart':return go(c,'exit',outward);
       case 'exit':return go(c,'outside',{x:.98+c.random()*3.34,z:bounds.bottom});
-      case 'wait':if(c.clock>=c.pause)arrive(c,player,locked);break;
+      case 'wait':if(action===11||c.clock>=c.pause)arrive(c,player,locked);break;
     }
   }
   return {customers,queue,pending,confirm,

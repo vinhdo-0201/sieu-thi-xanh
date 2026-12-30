@@ -1,4 +1,4 @@
-import { backZ, line, pathTo, slide, open, checkout, register } from './plan3.js';
+import { engine, exchange, disableNavigation, backZ, line, pathTo, slide, open, checkout, register } from './plan3.js';
 
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
@@ -13,6 +13,15 @@ export const strideMetres=(weight,run)=>.69+.84*weight+1.01*run;
 
 // Quadratic fillets, reduced until the entire polyline fits in the aisle.
 export function roundRoute(start,waypoints,staff=false,extra=0){
+  if(engine&&waypoints.length>1)try{
+    const n=waypoints.length,offset=2*(n+1),data=exchange(offset+18*(n-1));
+    data[0]=start.x;data[1]=start.z;
+    for(let i=0;i<n;i++){data[2*i+2]=waypoints[i].x;data[2*i+3]=waypoints[i].z}
+    const count=engine.bends(n,+!!staff,extra),out=[];
+    for(let i=offset;i<offset+2*count;i+=2)out.push({x:data[i],z:data[i+1]});
+    out.push(waypoints.at(-1)); // Identity matters at the register.
+    return out;
+  }catch(error){disableNavigation(error)}
   const nodes=[{x:start.x,z:start.z},...waypoints],points=[nodes[0]];
   for(let i=1;i<nodes.length-1;i++){
     const a=nodes[i-1],b=nodes[i],c=nodes[i+1];
@@ -109,6 +118,13 @@ export function createWalker(pace=3.15){
     if(px||pz||vx||vz)slide(p,(px+vx)*dt*.5,(pz+vz)*dt*.5,staff,extra);
   }
   function face(target,dt){
+    if(engine)try{
+      const s=exchange();
+      s[2]=p.face;s[3]=p.phase;s[6]=p.lean;s[8]=p.anim;
+      const ready=!!engine.face(target,dt);
+      p.face=s[2];p.phase=s[3];p.turn=s[5];p.lean=s[6];p.anim=s[8];
+      return ready;
+    }catch(error){disableNavigation(error)}
     const delta=angleDelta(p.face,target);
     p.turn=delta;
     const rotation=clamp(delta*ease(15,dt),-6.2*dt,6.2*dt);
@@ -120,8 +136,19 @@ export function createWalker(pace=3.15){
     return Math.abs(angleDelta(p.face,target))<.042;
   }
   function step(dt,x=0,z=0,yaw=0,sprint=false){
-    if(dt<=0)return;
+    if(!(dt>0&&Number.isFinite(dt+x+z+yaw)))return;
     if(Math.hypot(x,z)>.085)cancel();
+    if(engine)try{
+      const s=exchange(14+2*route.length);
+      s[0]=p.x;s[1]=p.z;s[2]=p.face;s[3]=p.phase;s[4]=p.speed;s[5]=p.turn;s[6]=p.lean;
+      s[7]=p.brake;s[8]=p.anim;s[9]=p.run;s[10]=vx;s[11]=vz;s[12]=remaining;s[13]=cruise;
+      for(let i=0;i<route.length;i++){s[14+2*i]=route[i].x;s[15+2*i]=route[i].z}
+      const used=engine.advance(dt,x,z,yaw,+!!sprint,pace,+!!staff,extra,+loaded,+(route.at(-1)===register),route.length);
+      if(used)route.splice(0,used);
+      p.x=s[0];p.z=s[1];p.face=s[2];p.phase=s[3];p.speed=s[4];p.turn=s[5];p.lean=s[6];
+      p.brake=s[7];p.anim=s[8];p.run=s[9];vx=s[10];vz=s[11];remaining=s[12];cruise=s[13];
+      return;
+    }catch(error){disableNavigation(error)}
     const count=Math.ceil(dt*120),h=dt/count;
     for(let i=0;i<count;i++){
       const x0=p.x,z0=p.z,prev=p.speed,guided=route.length>0;

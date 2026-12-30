@@ -1,12 +1,12 @@
 // All animation targets below are world positions in metres. Products use the
 // exact baked surfaces from the shelf, including their individual colour, UVs
 // and orientation. No new meshes or texture uploads when a visit starts.
-import {sockets} from './characterSystem3.js?v=20261229-cast10b';
+import {engine,exchange,disableNavigation,checkout} from './plan3.js?v=20261230-rust2';
+import {sockets} from './characterSystem3.js?v=20261230-rust2';
 import {Vector3,Quaternion} from './lib/three.core.min.js';
-import {group,box,tube,hoop,half} from './mesh3.js?v=20261229-cast10b';
-import {smooth} from './life3.js?v=20261229-cast10b';
-import {checkout} from './plan3.js?v=20261229-cast10b';
-import {take,till,tillTime,registerState} from './timing3.js?v=20261229-cast10b';
+import {group,box,tube,hoop,half} from './mesh3.js?v=20261230-rust2';
+import {smooth} from './life3.js?v=20261230-rust2';
+import {take,till,tillTime,registerState} from './timing3.js?v=20261230-rust2';
 
 const gripOffset=-sockets.basketHandle[0];
 const V=(x=0,y=0,z=0)=>new Vector3(x,y,z);
@@ -106,12 +106,21 @@ function reach(a,index,point,pitch,weight,curl=0,handle=false){
   const localHand=handle?V(...sockets.basket):V(-s*.063,...sockets.product.slice(1));
   const wristTarget=point.clone().sub(localHand.applyQuaternion(handRot).multiplyScalar(a.body.scale.x));
   const delta=a.core.worldToLocal(wristTarget).sub(arm.position);
-  const d=Math.min(.54495,Math.max(.021,delta.length()));
-  const along=(d*d+.28**2-.265**2)/(2*d),dir=delta.normalize();
-  const pole=V(s*.79,-1,-.27);
-  pole.addScaledVector(dir,-pole.dot(dir)).normalize();
-  const upper=dir.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,.28**2-along**2)));
-  const lower=dir.clone().multiplyScalar(d).sub(upper);
+  let upper,lower;
+  if(engine)try{
+    const coords=exchange();
+    delta.toArray(coords);coords[3]=s*.79;coords[4]=-1;coords[5]=-.27;
+    engine.arm(.28,.265,.021,.54495);
+    upper=V().fromArray(coords);lower=V().fromArray(coords,3);
+  }catch(error){disableNavigation(error)}
+  if(!engine){
+    const d=Math.min(.54495,Math.max(.021,delta.length()));
+    const along=(d*d+.28**2-.265**2)/(2*d),dir=delta.normalize();
+    const pole=V(s*.79,-1,-.27);
+    pole.addScaledVector(dir,-pole.dot(dir)).normalize();
+    upper=dir.clone().multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,.28**2-along**2)));
+    lower=dir.clone().multiplyScalar(d).sub(upper);
+  }
   const q1=new Quaternion().setFromUnitVectors(down,upper.normalize());
   const q2=new Quaternion().setFromUnitVectors(down,lower.normalize());
   const inv=a.core.getWorldQuaternion(new Quaternion()).invert();

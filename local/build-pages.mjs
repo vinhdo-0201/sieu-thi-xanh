@@ -50,10 +50,10 @@ const demoRules = [
 ].join('; ');
 await publishMedia();
 const revision = '20261212-2';
-const shopRevision = '20261229-cast10b';
-const marketRevision = '20261229-cast10b';
+const shopRevision = '20261230-rust2';
+const marketRevision = '20261230-rust2';
 function urls(s) {
-  return s.replace(/(src="[^"]+\.js|from '\.\/[^']+\.js)(["'])/g, (match,src,quote) => {
+  return s.replace(/(src="[^"]+\.js|from '\.\/[^']+\.js)(?:\?v=[\w-]+)?(["'])/g, (match,src,quote) => {
       // Keep the Three.js module shared with RoundedBoxGeometry's relative import.
       if (src.includes('./lib/')) return match;
       const version = src.endsWith('/ui/shop.js') ? shopRevision : src.endsWith('3.js') ? marketRevision : revision;

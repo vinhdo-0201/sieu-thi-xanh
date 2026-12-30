@@ -1,8 +1,10 @@
-import {frontZ,backZ} from './plan3.js?v=20261229-cast10b';
+import {engine,disableNavigation,frontZ,backZ} from './plan3.js?v=20261230-rust2';
 
 // Measure at the shopper's feet, never at the orbit camera or the guest being watched.
 export function speakerGain(listener,speaker){
   if(!listener||!Number.isFinite(listener.x)||!Number.isFinite(listener.z))return 0;
+  if(engine)try{return engine.sound(listener.x,listener.z,speaker.x,speaker.z,frontZ,backZ)}
+  catch(error){disableNavigation(error)}
   const depth=Math.min(frontZ-listener.z,listener.z-backZ,15.12-Math.abs(listener.x));
   if(depth<=0)return 0;
   const inside=Math.min(1,depth/1.35);

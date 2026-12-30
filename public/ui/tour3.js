@@ -17,7 +17,7 @@ import {PerspectiveCamera,Vector3} from './lib/three.core.min.js';
 import {shelfProducts} from './shelf3.js';
 import {marketSteps} from './market3.js';
 import {renderer} from './render3.js';
-import {startNavigation,booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js';
+import {engine,exchange,disableNavigation,startNavigation,booths,visitors,bounds,floorTarget,local,checkout,register,frontZ,backZ,entry,exit,street,dock,destinations} from './plan3.js';
 import {angleDelta,createWalker,ease} from './motion3.js';
 import {ico} from './kit.js';
 
@@ -117,7 +117,7 @@ export function tourView(standalone){
 }
 
 export function createTour({displayed,practice,products,close,interact,cartCount,popup,role}){
-  startNavigation();
+  const ready=startNavigation();
   const area=document.querySelector('#tour'),surface=area.querySelector('#viewport');
   const cn=area.querySelector('canvas'),hint=area.querySelector('#interact'),notice=area.querySelector('.tour-status');
   const station=area.querySelector('#station');
@@ -377,16 +377,59 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     btn.innerHTML=on?svg('<path d="M20 9h-5V4M4 15h5v5M15 9l6-6M9 15l-6 6"/>'):icon('expand');
     dirty=true;
   }
-  function toggle(action){
-    if(action==='overview'&&area.querySelector('.panel-map[open]'))close();
-    if(document.querySelector('dialog[open]'))return;
-    if(action==='tv'){
-      if(media.open)media.show(false);
-      if(angles.current?.id==='tv')return leaveView();
-      return selectView('tv');
+  // controls.rs owns input priority. The host applies the resulting effects
+  // to DOM panels, camera objects, and the active checkout or delivery job.
+  const commands=['','tv','views','night','zoom-guest','reverse','player','watch','next',
+    'return','use','overview','expand','abort','resume','trolley','street','dock',
+    'camera','help','quality','map','reset','basket-check','item-check','station',
+    'cart-stop','enter','exit','leave-till','stop','exit-overview'];
+  function resolveCommand(action){
+    const id=commands.indexOf(action);
+    if(id<1)return '';
+    if(engine)try{
+      const flags=(angles.current?1:0)|(angles.current?.id==='tv'?2:0)|(watch.portrait?4:0)|
+        (watch.current?8:0)|(delivery.current?16:0)|(scene?32:0)|(staff()?64:0)|
+        (aerial?128:0)|(goal===cartBay?256:0)|(player.z>frontZ?512:0)|
+        (serving()?1024:0)|(goal?.id==='pay'?2048:0);
+      const result=engine.command(id,flags);
+      if((result&1024)&&media.open)media.show(false);
+      if(result&256)leaveView();
+      if(result&512){watch.set(null);dirty=true}
+      return commands[result&255];
+    }catch(error){disableNavigation(error)}
+    if((action==='tv'||action==='views')&&media.open)media.show(false);
+    if(action==='tv'&&angles.current?.id==='tv'){leaveView();return ''}
+    if(['tv','views','night'].includes(action))return action;
+    if(watch.portrait&&['zoom-guest','reverse'].includes(action))return action;
+    const keep=['quality','expand','help'].includes(action);
+    if(angles.current&&!keep)leaveView();
+    if(action==='player')return '';
+    if(action==='watch'||action==='next'){
+      if(delivery.current||!scene)return '';
+      if(watch.current&&action==='watch'){watch.set(null);dirty=true;return ''}
+      return 'next';
     }
+    if(watch.current&&!keep){
+      watch.set(null);dirty=true;
+      if(action==='return'||action==='use')return '';
+    }
+    if(action==='overview'||action==='expand')return action;
+    if(delivery.current)return action==='abort'?'abort':action==='resume'||action==='use'?'resume':'';
+    if(action==='trolley')return staff()?'':goal===cartBay?'cart-stop':'trolley';
+    if(action==='street')return player.z>frontZ?'enter':'exit';
+    if(action==='dock'&&!staff())return '';
+    if(action==='camera'&&aerial)return 'exit-overview';
+    if(action==='station')return !staff()?'':serving()?'leave-till':goal?.id==='pay'?'stop':'station';
+    if(action==='use'&&serving())return 'item-check';
+    return ['zoom-guest','reverse','return','abort','resume'].includes(action)?'':action;
+  }
+  function toggle(input){
+    if(input==='overview'&&area.querySelector('.panel-map[open]'))close();
+    if(document.querySelector('dialog[open]'))return;
+    const action=resolveCommand(input);
+    if(!action)return;
+    if(action==='tv')return selectView('tv');
     if(action==='views'){
-      if(media.open)media.show(false);
       return popup('views','Góc nhìn nhanh',`<div class="view-list">${views.map(v=>
         `<button data-view="${v.id}" aria-pressed="${v.id===angles.current?.id||(v.id==='cast'&&watch.portrait)}">${v.label}</button>`).join('')}</div>`);
     }
@@ -394,40 +437,25 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       return popup('time','Thời điểm trong ngày',`<div class="view-list">${times.map((label,i)=>
         `<button data-time="${i}" aria-pressed="${period===i}">${label}</button>`).join('')}</div>`);
     }
-    if(action==='zoom-guest'&&watch.portrait){watch.zoom();dirty=true;return}
-    if(action==='reverse'&&watch.portrait){watch.reverse();dirty=true;return}
-    if(angles.current&&!['quality','expand','help'].includes(action))leaveView();
-    if(action==='player')return;
-    if(action==='watch'||action==='next'){
-      if(delivery.current||!scene)return;
-      const old=watch.current;
-      if(old&&action==='watch'){watch.set(null);dirty=true;return}
-      const selected=subject(allCustomers(),old);
+    if(action==='zoom-guest'){watch.zoom();dirty=true;return}
+    if(action==='reverse'){watch.reverse();dirty=true;return}
+    if(action==='next'){
+      const selected=subject(allCustomers(),watch.current);
       if(!selected)return message('Đang chờ khách mới từ cửa trước.');
       stop();setOverview(false);watch.set(selected,watch.portrait);dirty=true;return;
     }
-    if(watch.current){
-      if(!['expand','night','quality','help'].includes(action)){
-        watch.set(null);dirty=true;
-        if(action==='return'||action==='use')return;
-      }
-    }
     if(action==='overview')return setOverview(!aerial);
     if(action==='expand')return expanded(!document.body.classList.contains('tour-expanded'));
-    if(delivery.current){
-      if(action==='abort'){
-        delivery.clear();refreshTrip();dirty=true;return message('Đã hủy chuyến · Tồn kho giữ nguyên');
-      }
-      if(action==='resume'||action==='use')return delivery.guide();
-      if(action!=='night')return;
+    if(action==='abort'){
+      delivery.clear();refreshTrip();dirty=true;return message('Đã hủy chuyến · Tồn kho giữ nguyên');
     }
-    if(action==='trolley'&&!staff()){
-      if(goal===cartBay){stop();return message('Đã dừng đi đến bãi xe')}
-      return visit(cartBay);
-    }
-    if(action==='street')return visit(player.z>frontZ?entry:exit);
-    if(action==='dock'&&staff())return visit(dock);
-    if(action==='camera'&&aerial)return setOverview(false);
+    if(action==='resume')return delivery.guide();
+    if(action==='cart-stop'){stop();return message('Đã dừng đi đến bãi xe')}
+    if(action==='trolley')return visit(cartBay);
+    if(action==='enter')return visit(entry);
+    if(action==='exit')return visit(exit);
+    if(action==='dock')return visit(dock);
+    if(action==='exit-overview')return setOverview(false);
     if(action==='help')return help();
     if(action==='quality'){
       return popup('quality','Chất lượng hình ảnh',`<div class="quality-list">${qualityOptions.map(([value,title,summary])=>`<button data-quality="${value}" aria-pressed="${quality===value}"><b>${title}</b><span>${summary}</span></button>`).join('')}</div>`);
@@ -436,11 +464,9 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     if(action==='reset')return reset();
     if(action==='basket-check')return counter.expand();
     if(action==='item-check')return counter.advance();
-    if(action==='station'&&staff()){
-      if(serving())return leave();
-      if(goal?.id==='pay')return stop();
-      return visit(checkout);
-    }
+    if(action==='leave-till')return leave();
+    if(action==='stop')return stop();
+    if(action==='station')return visit(checkout);
     if(action==='camera'){
       if(serving()){
         look.yaw=yaw=first?0:pi;
@@ -451,7 +477,6 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       message(first?'Góc nhìn thứ nhất':'Góc nhìn thứ ba');
     }
     if(action==='use'){
-      if(serving())return counter.advance();
       if(near)return visit(near);
       message('Đến gần quầy hoặc chạm trực tiếp vào quầy hàng.');
     }
@@ -508,16 +533,25 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     const x=down('d','arrowright')-down('a','arrowleft')+stickX;
     const z=down('s','arrowdown')-down('w','arrowup')+stickY;
     const rotate=down('j')-down('l'),vertical=down('pagedown')-down('pageup');
-    if(vertical)look.tilt=limitTilt(look.tilt+vertical*realDt*1.65,first);
     if(Math.hypot(x,z)>.085&&goal){
       goal=null;notice.hidden=true;look.yaw=yaw;stationState();
     }
-    look.yaw+=rotate*realDt*2.7;
-    const turning=angleDelta(yaw,look.yaw);
-    const limit=realDt*(drag?16:4.8);
-    yaw+=clamp(turning*ease(drag?35:11,realDt),-limit,limit);
-    tilt+=(look.tilt-tilt)*ease(26,realDt);
-    zoom+=(look.zoom-zoom)*ease(14,realDt);
+    let turning;
+    if(engine)try{
+      const s=exchange();
+      s[0]=yaw;s[1]=tilt;s[2]=zoom;s[3]=look.yaw;s[4]=look.tilt;s[5]=look.zoom;
+      turning=engine.look(realDt,+!!drag,rotate,vertical,+!!first);
+      yaw=s[0];tilt=s[1];zoom=s[2];look.yaw=s[3];look.tilt=s[4];
+    }catch(error){disableNavigation(error)}
+    if(!engine){
+      if(vertical)look.tilt=limitTilt(look.tilt+vertical*realDt*1.65,first);
+      look.yaw+=rotate*realDt*2.7;
+      turning=angleDelta(yaw,look.yaw);
+      const limit=realDt*(drag?16:4.8);
+      yaw+=clamp(turning*ease(drag?35:11,realDt),-limit,limit);
+      tilt+=(look.tilt-tilt)*ease(26,realDt);
+      zoom+=(look.zoom-zoom)*ease(14,realDt);
+    }
     const moving=walker.active||x||z;
     const wasServing=serving();
     if(delivery.current){
@@ -538,25 +572,34 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       atRoad=true;
       message(delivery.current?'Đã đến mép đường · Chọn Tự đi để về quầy':'Đã đến mép đường · Chọn Vào siêu thị để quay lại',2350);
     }else if(player.z<bounds.bottom-.35)atRoad=false;
-    const towardBay=!first&&staff()&&player.z<backZ+.6?clamp((-player.z-7.7)/3.85,0,1):0;
-    const towardFront=!first?clamp((player.z-frontZ+.45)/3.62,0,1):0;
-    bay+=(towardBay-bay)*ease(8,dt);
-    facade+=(towardFront-facade)*ease(8,dt);
+    if(engine)try{
+      const s=exchange();
+      s[0]=bay;s[1]=facade;s[2]=serviceView;s[3]=look.x;s[4]=look.z;
+      s[5]=player.x;s[6]=player.z;s[7]=frontZ;s[8]=backZ;s[9]=register.x;s[10]=register.z;
+      if(engine.chase(dt,+!!first,+staff(),+!!delivery.current,+(goal?.id==='pay'),+!!reduced))dirty=true;
+      bay=s[0];facade=s[1];serviceView=s[2];look.x=s[3];look.z=s[4];
+    }catch(error){disableNavigation(error)}
+    if(!engine){
+      const towardBay=!first&&staff()&&player.z<backZ+.6?clamp((-player.z-7.7)/3.85,0,1):0;
+      const towardFront=!first?clamp((player.z-frontZ+.45)/3.62,0,1):0;
+      bay+=(towardBay-bay)*ease(8,dt);
+      facade+=(towardFront-facade)*ease(8,dt);
+      // Follow the last metres into the aisle, staying below the canopy.
+      const inBay=staff()&&!first&&Math.abs(player.z-register.z)<.68&&Math.abs(player.x)<2.57;
+      const into=staff()&&!first&&!delivery.current&&(goal?.id==='pay'||inBay)?clamp(1-dist(player,register)/3.35,0,1):0;
+      serviceView+=(into-serviceView)*(reduced?1:ease(6.5,dt));
+      if(Math.abs(into-serviceView)>.001)dirty=true;
+      const damp=first||reduced?1:ease(18,dt);
+      look.x+=(player.x-look.x)*damp;
+      look.z+=(player.z-look.z)*damp;
+    }
     const inside=player.z<=frontZ;
     if(streetButton.dataset.place!==String(inside)){
       streetButton.dataset.place=inside;
       streetButton.lastChild.textContent=inside?'Ra cửa trước':'Vào siêu thị';
     }
     if(wasServing!==serving()){stationState();notice.hidden=true}
-    // Follow the last metres into the aisle, staying below the canopy.
-    const inBay=staff()&&!first&&Math.abs(player.z-register.z)<.68&&Math.abs(player.x)<2.57;
-    const into=staff()&&!first&&!delivery.current&&(goal?.id==='pay'||inBay)?clamp(1-dist(player,register)/3.35,0,1):0;
-    serviceView+=(into-serviceView)*(reduced?1:ease(6.5,dt));
-    if(Math.abs(into-serviceView)>.001)dirty=true;
     for(const [key,end] of taps)if(time>=end)taps.delete(key);
-    const damp=first||reduced?1:ease(18,dt);
-    look.x+=(player.x-look.x)*damp;
-    look.z+=(player.z-look.z)*damp;
     if(moving||rotate||vertical||Math.abs(turning)>.0005||Math.abs(look.tilt-tilt)>.0005||
         Math.abs(look.zoom-zoom)>.001||dist(look,player)>.001){
       dirty=true;settle=time+.13;
@@ -592,6 +635,17 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       target.position.set(finish.x,.031,finish.z);
       target.scale.setScalar(reduced?1:1+.072*Math.sin(7*time));
     }
+    if(engine)try{
+      const path=walker.waypoints,n=path.length,s=exchange(n*2+trail.length*3);
+      for(let j=0;j<n;j++){s[2*j]=path[j].x;s[2*j+1]=path[j].z}
+      const count=engine.trail(n,trail.length,player.x,player.z,finish?.x||0,finish?.z||0);
+      for(let i=0;i<trail.length;i++){
+        const dot=trail[i],j=n*2+i*3;
+        dot.visible=i<count&&!!s[j+2];
+        if(dot.visible)dot.position.set(s[j],.029,s[j+1]);
+      }
+      return;
+    }catch(error){disableNavigation(error)}
     let from=player,at=0,offset=.52;
     for(const q of walker.waypoints){
       if(at===trail.length)break;
@@ -674,30 +728,41 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     }
     const narrow=surface.clientWidth/surface.clientHeight<1.1;
     const {pitch,orbit,r,height}=view;
-    camera.position.set(look.x+Math.sin(orbit)*r,height,look.z+Math.cos(orbit)*r);
-    camera.rotation.set(-pitch,orbit,0,'YXZ');
-    if(first&&cart.active){
-      camera.position.x=feet.x;camera.position.z=feet.z;
-    }
-    // Use a side view of the truck so the crate and employee stay in frame.
-    if(bay>.001&&!first){
-      const u=bay*bay*(3-2*bay)*clamp(1-Math.abs(tilt-.257)*3.88,0,1);
-      const aim=.29;
-      const x=-4.41,z=-9.72;
-      camera.position.lerp(focus.set(x,2.39,z),u);
-      camera.rotation.set(-pitch*(1-u)-.18*u,yaw+angleDelta(yaw,Math.atan2(x-aim,3.88))*u,0,'YXZ');
-    }
-    if(facade>.001&&!first){
-      const u=facade*facade*(3-2*facade)*clamp(1+tilt,0,1);
-      camera.position.y+=(3.55-camera.position.y)*u;
-      camera.position.z+=Math.cos(yaw)*4.46*u;
-      camera.position.x+=Math.sin(yaw)*4.46*u;
-      camera.rotation.x+=(-limitTilt(tilt-.134,false)-camera.rotation.x)*u;
+    if(engine)try{
+      const s=exchange();
+      s[0]=pitch;s[1]=orbit;s[2]=r;s[3]=height;s[4]=look.x;s[5]=look.z;
+      s[6]=feet.x;s[7]=feet.z;s[8]=bay;s[9]=facade;s[10]=yaw;s[11]=tilt;
+      engine.view_pose(+!!first,+cart.active,+!!atCounter);
+      camera.position.fromArray(s);camera.rotation.set(s[3],s[4],0,'YXZ');
+    }catch(error){disableNavigation(error)}
+    if(!engine){
+      camera.position.set(look.x+Math.sin(orbit)*r,height,look.z+Math.cos(orbit)*r);
+      camera.rotation.set(-pitch,orbit,0,'YXZ');
+      if(first&&cart.active){
+        camera.position.x=feet.x;camera.position.z=feet.z;
+      }
+      // Use a side view of the truck so the crate and employee stay in frame.
+      if(bay>.001&&!first){
+        const u=bay*bay*(3-2*bay)*clamp(1-Math.abs(tilt-.257)*3.88,0,1);
+        const aim=.29;
+        const x=-4.41,z=-9.72;
+        camera.position.lerp(focus.set(x,2.39,z),u);
+        camera.rotation.set(-pitch*(1-u)-.18*u,yaw+angleDelta(yaw,Math.atan2(x-aim,3.88))*u,0,'YXZ');
+      }
+      if(facade>.001&&!first){
+        const u=facade*facade*(3-2*facade)*clamp(1+tilt,0,1);
+        camera.position.y+=(3.55-camera.position.y)*u;
+        camera.position.z+=Math.cos(yaw)*4.46*u;
+        camera.position.x+=Math.sin(yaw)*4.46*u;
+        camera.rotation.x+=(-limitTilt(tilt-.134,false)-camera.rotation.x)*u;
+      }
     }
     // In conversation, frame the cashier beside the dialog.
     if(atCounter){
-      camera.position.set(-.32,1.597,-3.57);
-      camera.rotation.set(-.106,-.247,0,'YXZ');
+      if(!engine){
+        camera.position.set(-.32,1.597,-3.57);
+        camera.rotation.set(-.106,-.247,0,'YXZ');
+      }
       camera.setViewOffset(surface.clientWidth,surface.clientHeight,-surface.clientWidth*.319,0,surface.clientWidth,surface.clientHeight);
     }else if(serving()&&surface.clientWidth>960&&area.querySelector('.panel-orders[open]')){
       camera.setViewOffset(surface.clientWidth,surface.clientHeight,226,0,surface.clientWidth,surface.clientHeight);
@@ -778,6 +843,20 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     }
     scene.world.updateMatrixWorld(true);
   }
+  // Mesh handles remain in the browser. Queries return an index into this
+  // exact frame's stand list or one of the five special destinations.
+  function queryScene(point,dir,tv){
+    const n=scene.stands.length,s=exchange(6+n*6);
+    s[0]=point.x;s[1]=point.y||0;s[2]=point.z;
+    s[3]=dir?.x||0;s[4]=dir?.y||0;s[5]=dir?.z||0;
+    for(let i=0;i<n;i++){
+      const b=scene.stands[i],j=6+i*6;
+      s[j]=b.x;s[j+1]=b.z;s[j+2]=b.co;s[j+3]=b.si;
+      s[j+4]=b.node.visible?b.w:0;s[j+5]=+!!b.chilled;
+    }
+    const id=engine.pick(n,+!dir,+staff(),+!!aerial,player.z,frontZ,backZ,tv);
+    return id>=6?scene.stands[id-6]:[null,scene.tv,cartBay,entry,exit,dock][id];
+  }
   function updateHint(){
     let best=1.72;near=null;
     if(aerial||watch.current||angles.current||delivery.current){hint.hidden=true;return}
@@ -794,7 +873,8 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       hint.style.left=surface.clientWidth>650?'68%':'50%';hint.style.top='46%';return;
     }
     if(serving()){near=checkout;hint.hidden=true;return}
-    for(const b of scene.stands){
+    if(engine)try{near=queryScene(player,null,Infinity)}catch(error){disableNavigation(error)}
+    if(!engine)for(const b of scene.stands){
       if(!b.node.visible)continue;
       const [u,d]=local(b,player.x,player.z);
       if(d<.51||Math.abs(u)>b.w/2+1.07)continue;
@@ -811,6 +891,11 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     hint.hidden=false;
     const w=surface.clientWidth,h=surface.clientHeight;
     const half=hint.offsetWidth/2;
+    if(engine)try{
+      const s=exchange();
+      engine.hint_xy(w,h,half,uv.x,uv.y,+!!first);
+      hint.style.left=s[0]+'px';hint.style.top=s[1]+'px';return;
+    }catch(error){disableNavigation(error)}
     let x=(1+uv.x)*.5*w,y=(1-uv.y)*.5*h;
     if(!first && Math.abs(x-w/2)<half+h*.126){
       if(w>640)x=w/2+(x<w/2?-1:1)*(half+h*.115);
@@ -823,6 +908,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     ray.set((cx-rect.left)/rect.width*2-1,1-(cy-rect.top)/rect.height*2,.6).unproject(camera).sub(camera.position).normalize();
     const p=camera.position;
     let best=scene.tv.node.visible&&p.z<frontZ?tvDistance(p,ray):Infinity;
+    if(engine)try{return queryScene(p,ray,best)}catch(error){disableNavigation(error)}
     let hit=Number.isFinite(best)?scene.tv:null;
     if(!staff()&&(p.z>frontZ||aerial)){
       // Ray vs. bay, including the sign and the handles behind the rail.
@@ -878,12 +964,20 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     const density=window.devicePixelRatio||1;
     // Supersample just the close portrait on phones. Keep walking at the selected preset.
     const portrait=mobile&&ren.gpu&&lite&&!safeStart&&watch.closeUp;
-    const pixelBudget=portrait?480000:ren.gpu?Math.min(presets[quality].pixels,mobile?950000:Infinity):
-      mobile?(high?270000:175000):high?(sharp?1950000:lite?490000:925000):(sharp?975000:lite?280000:525000);
-    const ratio=portrait?Math.min(1.6,Math.max(1,density)):ren.gpu?Math.min(presets[quality].dpr,Math.max(lite?1:sharp?1.5:1.2,density)):
-      high?(sharp?2.35:lite?1.2:1.9):(sharp?1.32:1);
-    const motionScale=watch.current?Math.max(scale,ren.gpu?.69:watch.rate<1?1:.85):scale;
-    const dpr=Math.min(ratio,2,Math.sqrt(pixelBudget/(w*h)))*(quality==='auto'&&!high?motionScale:1);
+    let dpr;
+    if(engine)try{
+      const flags=+mobile|(+ren.gpu<<1)|(+high<<2)|(portrait?8:0)|(lite?16:0)|(sharp?32:0)|(watch.current?64:0);
+      const preset=presets[quality];
+      dpr=engine.resolution(w,h,density,preset.pixels,preset.dpr,scale,watch.rate,flags);
+    }catch(error){disableNavigation(error)}
+    if(!engine){
+      const pixelBudget=portrait?480000:ren.gpu?Math.min(presets[quality].pixels,mobile?950000:Infinity):
+        mobile?(high?270000:175000):high?(sharp?1950000:lite?490000:925000):(sharp?975000:lite?280000:525000);
+      const ratio=portrait?Math.min(1.6,Math.max(1,density)):ren.gpu?Math.min(presets[quality].dpr,Math.max(lite?1:sharp?1.5:1.2,density)):
+        high?(sharp?2.35:lite?1.2:1.9):(sharp?1.32:1);
+      const motionScale=watch.current?Math.max(scale,ren.gpu?.69:watch.rate<1?1:.85):scale;
+      dpr=Math.min(ratio,2,Math.sqrt(pixelBudget/(w*h)))*(quality==='auto'&&!high?motionScale:1);
+    }
     const nw=Math.round(w*dpr),nh=Math.round(h*dpr);
     if(cn.width!==nw||cn.height!==nh){cn.width=nw;cn.height=nh}
     hires=high;
@@ -906,17 +1000,28 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     // Software renderers can take several hundred ms per frame. Keep guided
     // trips in real time while bounding individual steps at the doors and racks.
     const guided=(goal||delivery.current&&!delivery.current.manual)&&!keys.size&&joyId===null&&!drag;
-    const elapsed=clamp((stamp-(old||stamp-16))/1000,.001,guided?1:.32);
-    // Only the simulated world advances faster. Camera input, rendering
-    // budgets and HTML media keep their own real-time clocks.
-    const dt=simulationTime(watch.current?Math.min(.21,elapsed):elapsed,watch.rate);
+    let elapsed,dt,steps,part;
+    if(engine)try{
+      const s=exchange();
+      engine.begin_frame(stamp,old,+!!guided,+!!watch.current,watch.rate,+!!dialog,+!!browsing);
+      elapsed=s[0];dt=s[1];
+    }catch(error){disableNavigation(error)}
+    if(!engine){
+      elapsed=clamp((stamp-(old||stamp-16))/1000,.001,guided?1:.32);
+      dt=simulationTime(watch.current?Math.min(.21,elapsed):elapsed,watch.rate);
+      steps=Math.ceil(dt/.09);part=dt/steps;
+    }
     old=stamp;
-    const steps=Math.ceil(dt/.09),part=dt/steps;
-    for(let i=0;i<steps;i++){
+    // Consume time slices without advancing audio or video clocks.
+    for(;;){
+      let action;
+      if(engine){action=engine.next_step();part=exchange()[0]}
+      else action=steps-- > 0?(!dialog?3:browsing?2:1):0;
+      if(!action)break;
       time+=part;
-      if(dialog&&!browsing)continue;
+      if(action===1)continue;
       const px=player.x,pz=player.z;
-      if(!dialog)walk(part,part/watch.rate);
+      if(action===3)walk(part,part/watch.rate);
       if(!cart.active&&!scene.aisles.free(player)){
         player.x=px;player.z=pz;
         // Detour instead of dropping the selected destination on contact.
@@ -937,33 +1042,50 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     if(watch.current&&!watch.current.visible)watch.set(subject(allCustomers(),watch.current),watch.portrait);
     counter.refresh();
     const working=Number(serving());
-    reach+=(working-reach)*ease(9.5,dt);
-    if(Math.abs(reach-working)<.002)reach=working;
-    const active=!!(watch.current||delivery.current||drag||goal||walker.active||time<settle||time<inspectUntil+.42||reach!==working);
-    const high=!active;
-    if(stamp<nextDraw&&high===hires&&(!dirty||mobile&&quality==='low'&&ren.gpu))return;
-
+    const busy=!!(watch.current||delivery.current||drag||goal||walker.active||time<settle||time<inspectUntil+.42);
+    const lightMobile=mobile&&quality==='low'&&ren.gpu;
+    let active,high;
+    if(engine)try{
+      const s=exchange();s[0]=reach;
+      const mode=engine.draw_frame(dt,working,+busy,+(stamp<nextDraw),+!!hires,+!!dirty,+!!lightMobile);
+      reach=s[0];
+      if(!mode)return;
+      high=mode===2;active=!high;
+    }catch(error){disableNavigation(error)}
+    if(!engine){
+      reach+=(working-reach)*ease(9.5,dt);
+      if(Math.abs(reach-working)<.002)reach=working;
+      active=busy||reach!==working;high=!active;
+      if(stamp<nextDraw&&high===hires&&(!dirty||lightMobile))return;
+    }
     resize(high);
     pose(atCounter);
     updateHint();locate();
     ren.draw(camera,scene.draws,night,lightMotion&&active&&!watch.current?'low':quality,!hires,period===1,watch.closeUp&&!safeStart);
-    // Keep the full still-frame resolution and tune only the moving viewport.
-    if(quality==='auto'&&active&&dt>0){
-      perfTotal+=elapsed;perfCount++;
-      if(perfCount>=25||perfTotal>.45&&perfCount>=4){
-        const rate=perfCount/perfTotal;
-        if(rate<14&&scale<.85)lightMotion=true;
-        if(rate>(mobile?26:46)&&scale>=.98)lightMotion=false;
-        if(rate<19)scale=Math.max(.58,scale-.2);
-        else if(rate<(mobile?23:ren.gpu?42:26))scale=Math.max(.58,scale-.1);
-        else if(rate>(mobile?27:ren.gpu?55:38))scale=Math.min(1,scale+.075);
-        perfCount=0;perfTotal=0;
-      }
-    }
-    // Watching the aisle with a stationary camera is still an animated
-    // view. Cap lightweight phone rendering at about 30 Hz during foot traffic.
     const traffic=ren.gpu&&crowd.customers.some(c=>c.visible&&c.anim>.06);
-    nextDraw=stamp+(browsing?100:mobile?(ren.gpu?32:80):active?0:traffic?16:ren.gpu?33:130);
+    if(engine)try{
+      const s=exchange();
+      s[0]=perfTotal;s[1]=perfCount;s[2]=scale;s[3]=+lightMotion;
+      nextDraw=engine.finish_frame(stamp,elapsed,+mobile,+ren.gpu,+active,+(quality==='auto'),+!!browsing,+traffic);
+      perfTotal=s[0];perfCount=s[1];scale=s[2];lightMotion=!!s[3];
+    }catch(error){disableNavigation(error)}
+    if(!engine){
+      // Keep the full still-frame resolution and tune only the moving viewport.
+      if(quality==='auto'&&active&&dt>0){
+        perfTotal+=elapsed;perfCount++;
+        if(perfCount>=25||perfTotal>.45&&perfCount>=4){
+          const rate=perfCount/perfTotal;
+          if(rate<14&&scale<.85)lightMotion=true;
+          if(rate>(mobile?26:46)&&scale>=.98)lightMotion=false;
+          if(rate<19)scale=Math.max(.58,scale-.2);
+          else if(rate<(mobile?23:ren.gpu?42:26))scale=Math.max(.58,scale-.1);
+          else if(rate>(mobile?27:ren.gpu?55:38))scale=Math.min(1,scale+.075);
+          perfCount=0;perfTotal=0;
+        }
+      }
+      // A stationary camera still shows foot traffic.
+      nextDraw=stamp+(browsing?100:mobile?(ren.gpu?32:80):active?0:traffic?16:ren.gpu?33:130);
+    }
     dirty=false;
   }
   listen(surface.querySelector('[data-sim-speed]'),'change',e=>{
@@ -1159,6 +1281,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     photo.src=productPhoto(id.toUpperCase());
   }));
   Promise.all([
+    Promise.race([ready,new Promise(done=>setTimeout(done,1200))]),
     Promise.race([Promise.all(posters),new Promise(done=>setTimeout(done,1000))]),
     Promise.race([Promise.all(fonts),new Promise(done=>setTimeout(done,mobile?900:3500))])
   ])

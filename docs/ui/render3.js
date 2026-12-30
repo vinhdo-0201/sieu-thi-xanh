@@ -1,19 +1,51 @@
 // WebGL uses packed surfaces and XYZ/UV. The CPU path also needs pre-lit RGB.
-import {mobile} from './mesh3.js?v=20261229-cast10b';
-import {backdrop} from './backdrop3.js?v=20261229-cast10b';
-import {characterSystem} from './characterSystem3.js?v=20261229-cast10b';
-import {presets,interiorGLSL} from './lighting3.js?v=20261229-cast10b';
-import {floorRelief} from './storeEnvironment3.js?v=20261229-cast10b';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-rust2';
+import {mobile} from './mesh3.js?v=20261230-rust2';
+import {backdrop} from './backdrop3.js?v=20261230-rust2';
+import {characterSystem} from './characterSystem3.js?v=20261230-rust2';
+import {presets,interiorGLSL} from './lighting3.js?v=20261230-rust2';
+import {floorRelief} from './storeEnvironment3.js?v=20261230-rust2';
 import {Matrix4, Vector3, Frustum, OrthographicCamera} from './lib/three.core.min.js';
 const mvp=new Matrix4(),clip=new Matrix4(),frustum=new Frustum(),center=new Vector3();
-function prepare(cam,draws,lightweight=false,balanced=false,height=0) {
+function project(out,a,b){
+  if(engine)try{
+    const m=exchange();
+    m.set(a.elements);m.set(b.elements,16);
+    engine.project();return out.fromArray(m,32);
+  }catch(error){disableNavigation(error)}
+  return out.multiplyMatrices(a,b);
+}
+function prepare(cam,draws,lightweight=false,balanced=false,height=0,cpu=false) {
   cam.updateMatrixWorld();
-  clip.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse);
+  project(clip,cam.projectionMatrix,cam.matrixWorldInverse);
   frustum.setFromProjectionMatrix(clip);
   const visible=[];
   // The mobile mesh combines vertices in 1/120 m cells. Switch only once a
   // cell is smaller than a pixel, including high-density portrait views.
   const limit=mobile?Math.max(5,height*cam.projectionMatrix.elements[5]/240+1)**2:0;
+  if(engine)try{
+    const size=27+6*draws.length,s=exchange(size);
+    let i=0;
+    for(const plane of frustum.planes){
+      s[i++]=plane.normal.x;s[i++]=plane.normal.y;s[i++]=plane.normal.z;s[i++]=plane.constant;
+    }
+    s[i++]=cam.position.x;s[i++]=cam.position.y;s[i++]=cam.position.z;
+    for(let index=0;index<draws.length;index++){
+      const b=draws[index],node=b.node;
+      if((b.avatar&&b.gate?.rigged)||!node.visible||(b.gate&&!b.gate.visible)||cpu&&(node.pane||node.sky))continue;
+      center.copy(b.center).applyMatrix4(node.matrixWorld);
+      s[i++]=center.x;s[i++]=center.y;s[i++]=center.z;s[i++]=b.radius;
+      s[i++]=(b.gate?.character?1:0)|(b.pic?2:0)|(b.fast?4:0)|(node.transparent?8:0)|(node.floor?16:0)|(node.sky?32:0);
+      s[i++]=index;
+    }
+    const count=engine.visible((i-27)/6,limit,+lightweight,+balanced,+cpu);
+    const out=exchange(size);
+    for(let j=0;j<count;j++){
+      const key=out[2*j],b=draws[key>>>1],mesh=key&1?b.fast:b;
+      mesh.sortKey=out[2*j+1];visible.push(mesh);
+    }
+    return visible;
+  }catch(error){visible.length=0;disableNavigation(error)}
   for(const b of draws){
     if((b.avatar&&b.gate?.rigged)||!b.node.visible || (b.gate&&!b.gate.visible))continue;
     center.copy(b.center).applyMatrix4(b.node.matrixWorld);
@@ -387,7 +419,7 @@ function hardware(canvas,gl) {
     shadowPeriod=golden;cachedDraws=null;
     sun.position.set(-13,golden?8:21,7.5).normalize().multiplyScalar(34);
     sun.position.z+=5.9;sun.lookAt(0,0,5.9);sun.updateMatrixWorld();
-    sunClip.multiplyMatrices(sun.projectionMatrix,sun.matrixWorldInverse);
+    project(sunClip,sun.projectionMatrix,sun.matrixWorldInverse);
   }
   const maxSize=gl.getParameter(gl.MAX_TEXTURE_SIZE);
   // Keep the fixed stall shadows in a depth renderbuffer on desktop.
@@ -558,10 +590,46 @@ function hardware(canvas,gl) {
   // A batch is built after visibility, stock and LOD selection. The per-item
   // node survives for pickup, IK, and the CPU path. Each SKU occupies a single
   // oriented stand so instance translations can stay in its local axes.
-  const layer=mobile?backdrop(gl,link):null;
+  const layer=backdrop(gl,link);
   const still=[],live=[],dayLight=[1,1,1],goldenLight=[1.067,.926,.776];
   const rackBuffer=allocate();
-  const batches=new Map();
+  const batches=new Map(),skuIds=new Map(),casters=[];
+  // Host-side ids are scoped to this GL context. Do not persist an index on
+  // a mesh across context restoration or a second view of the same store.
+  const packet={locations:null,start:0,count:0};
+  function submit(items,n,draw){
+    if(!n)return;
+    if(engine){
+      let count,list;
+      try{
+        const size=48+4*n,s=exchange(size);
+        for(let i=0;i<n;i++){
+          const b=items[i],j=48+i*4;
+          if(!b.node.repeatSku){s[j]=0;continue}
+          const key=b.batchKey??=b.node.repeatSku+'/'+b.idx.length;
+          let id=skuIds.get(key);
+          if(!id){id=skuIds.size+1;skuIds.set(key,id)}
+          const p=b.node.rackPosition;
+          s[j]=id;s[j+1]=p.x;s[j+2]=p.y;s[j+3]=p.z;
+        }
+        count=engine.packets(n,skuIds.size);
+        list=exchange(size);
+        packet.locations=new Float32Array(engine.memory.buffer,engine.translations(),engine.translation_count());
+      }catch(error){disableNavigation(error)}
+      if(engine){
+        // project() only writes the first 48 doubles. GPU submission never
+        // mutates the command list or the buffer of per-instance offsets.
+        for(let i=0;i<count;i++){
+          const j=48+3*i;
+          packet.start=list[j+1];packet.count=list[j+2];
+          draw(items[list[j]],packet.count?packet:null);
+        }
+        return;
+      }
+    }
+    for(let j=0;j<n;j++)if(!collect(items[j]))draw(items[j]);
+    for(const batch of batches.values())if(batch.count)draw(batch.first,batch);
+  }
   function collect(b){
     if(!b.node.repeatSku)return false;
     const key=b.batchKey??=b.node.repeatSku+'/'+b.idx.length;
@@ -584,7 +652,7 @@ function hardware(canvas,gl) {
     const type=b.idx.BYTES_PER_ELEMENT===2?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT;
     if(!batch)return gl.drawElements(gl.TRIANGLES,b.idx.length,type,0);
     gl.bindBuffer(gl.ARRAY_BUFFER,rackBuffer);
-    gl.bufferData(gl.ARRAY_BUFFER,batch.locations,gl.STREAM_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER,batch.locations,gl.STREAM_DRAW,batch.start||0,batch.count*3);
     gl.enableVertexAttribArray(5);gl.vertexAttribPointer(5,3,gl.FLOAT,false,12,0);
     gl.vertexAttribDivisor(5,1);
     gl.drawElementsInstanced(gl.TRIANGLES,b.idx.length,type,0,batch.count);
@@ -605,36 +673,58 @@ function hardware(canvas,gl) {
     if(actors.length&&!rigsStarted&&!mobile){
       rigsStarted=true;rigs=characterSystem(canvas,gl,actors,maxAniso);
     }
-    const fast=quality==='low'||(moving&&quality==='auto');
     filtering(quality);positionSun(golden);
-    const sunOn=shadows&&!night&&presets[quality].shadow>0;
-    const desktop=!mobile&&canvas.clientWidth>=768;
-    if(mobile&&!sunOn&&shadowSize>1){
-      resizeShadow(1);gl.activeTexture(gl.TEXTURE0);
-    }
-    if(shadowSize>2048&&(quality!=='ultra'||!desktop)){
-      resizeShadow(2048);gl.activeTexture(gl.TEXTURE0);
-    }
-    if(saved&&(quality!=='auto'||!desktop))releaseCache();
-    if(sunOn){
-      resizeShadow(mobile?1024:desktop?presets[quality].shadow:2048);
+    let fast,sunOn,cacheDepth,cacheColor,useExtended;
+    if(engine)try{
+      const s=exchange();
+      const mode=engine.passes(quality==='low'?0:quality==='auto'?1:2,+mobile,canvas.clientWidth,
+        +moving,+portrait,+(shadows&&!night),presets[quality].shadow,shadowSize);
+      fast=!!(mode&1);sunOn=!!(mode&2);cacheDepth=!!(mode&4);
+      useExtended=!!(mode&8);cacheColor=!!(mode&16);
+      resizeShadow(s[0]);gl.activeTexture(gl.TEXTURE0);
+    }catch(error){disableNavigation(error)}
+    if(!engine){
+      const desktop=!mobile&&canvas.clientWidth>=768;
+      fast=quality==='low'||(moving&&quality==='auto');
+      sunOn=shadows&&!night&&presets[quality].shadow>0;
+      cacheDepth=desktop&&quality==='auto';cacheColor=quality==='low'&&!moving&&!sunOn;
+      useExtended=mobile&&(portrait||quality!=='low');
+      if(mobile&&!sunOn&&shadowSize>1)resizeShadow(1);
+      if(shadowSize>2048&&(quality!=='ultra'||!desktop))resizeShadow(2048);
+      if(sunOn)resizeShadow(mobile?1024:desktop?presets[quality].shadow:2048);
       gl.activeTexture(gl.TEXTURE0);
-      if(desktop&&quality==='auto')prepareCache();
+    }
+    if(saved&&!cacheDepth)releaseCache();
+    if(sunOn){
+      if(cacheDepth)prepareCache();
       gl.useProgram(caster);
       gl.viewport(0,0,shadowSize,shadowSize);
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.34,1.1);
       function shadowDraw(b,batch){
-        bind(b);gl.uniformMatrix4fv(toSun,false,mvp.multiplyMatrices(sunClip,b.node.matrixWorld).elements);
+        bind(b);gl.uniformMatrix4fv(toSun,false,project(mvp,sunClip,b.node.matrixWorld).elements);
         send(b,batch);
       }
       function cast(dynamic){
-        for(const full of draws){
+        casters.length=0;
+        if(engine)try{
+          const s=exchange(draws.length);
+          for(let i=0;i<draws.length;i++){
+            const {gate,node,fast}=draws[i];
+            s[i]=!gate?.visible||!node.visible||gate.noShadow||node.noShadow||node.transparent
+              ?0:(gate.character?2:1)|(fast?4:0);
+          }
+          const count=engine.casters(draws.length,+dynamic,+(quality==='ultra'));
+          for(let i=0;i<count;i++){
+            const id=s[i],b=draws[id>>>1];
+            casters.push(id&1?b.fast:b);
+          }
+        }catch(error){casters.length=0;disableNavigation(error)}
+        if(!engine)for(const full of draws){
           const gate=full.gate;
           if(!gate||!!gate.character!==dynamic||!gate.visible||!full.node.visible||gate.noShadow||full.node.noShadow||full.node.transparent)continue;
-          const b=dynamic&&quality==='ultra'?full:full.fast||full;
-          if(!collect(b))shadowDraw(b);
+          casters.push(dynamic&&quality==='ultra'?full:full.fast||full);
         }
-        for(const batch of batches.values())if(batch.count)shadowDraw(batch.first,batch);
+        submit(casters,casters.length,shadowDraw);
       }
       let visibleMask=0;
       if(saved){
@@ -655,7 +745,7 @@ function hardware(canvas,gl) {
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     }
     const {program,proj,light,shadowMat,weight,rackLight,bagCenter,model,eye,nightMode,
-      goldenMode,detail,opacity,jaw}=mobile&&(portrait||quality!=='low')?(extended??=surfaceProgram(false)):standard;
+      goldenMode,detail,opacity,jaw}=useExtended?(extended??=surfaceProgram(false)):standard;
     gl.useProgram(program);
     gl.uniform1i(nightMode,night?1:0);gl.uniform1i(goldenMode,golden?1:0);
     const bag=actors.find(a=>a.body.visible&&a.subject?.stage==='pay'&&a.paperBag?.visible);
@@ -685,7 +775,7 @@ function hardware(canvas,gl) {
       if(!ok)gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     }
     const visible=prepare(cam,draws,fast,quality==='auto',canvas.height);
-    visible.sort((a,b)=>a.sortKey-b.sortKey);
+    if(!engine)visible.sort((a,b)=>a.sortKey-b.sortKey);
     gl.disable(gl.BLEND);
     // Reset on every frame, after the rig renderer restores our GL state.
     // Adjacent packets often share their texture, transform and lighting.
@@ -706,23 +796,20 @@ function hardware(canvas,gl) {
       if(node!==lastNode){
         lastNode=node;
         gl.uniformMatrix4fv(model,false,node.matrixWorld.elements);
-        gl.uniformMatrix4fv(proj,false,mvp.multiplyMatrices(clip,node.matrixWorld).elements);
+        gl.uniformMatrix4fv(proj,false,project(mvp,clip,node.matrixWorld).elements);
         if(sunOn){
           gl.uniform1f(weight,node.floor?.83:b.gate?.character?.54:b.gate?.75:0);
-          gl.uniformMatrix4fv(shadowMat,false,mvp.multiplyMatrices(sunClip,node.matrixWorld).elements);
+          gl.uniformMatrix4fv(shadowMat,false,project(mvp,sunClip,node.matrixWorld).elements);
         }
       }
       const tone=night?b.dark:golden?goldenLight:dayLight;
       if(lastLight!==tone)gl.uniform3fv(light,lastLight=tone);
       send(b,batch);
     }
-    function opaque(items,n=items.length){
-      for(let j=0;j<n;j++)if(!collect(items[j]))paint(items[j]);
-      for(const batch of batches.values())if(batch.count)paint(batch.first,batch);
-    }
+    function opaque(items,n=items.length){submit(items,n,paint)}
     let i=0;
     while(i<visible.length&&!visible[i].node.transparent)i++;
-    if(layer&&quality==='low'&&!moving&&!sunOn){
+    if(layer&&cacheColor){
       still.length=live.length=0;
       for(let j=0;j<i;j++){
         const b=visible[j],node=b.node;
@@ -747,12 +834,15 @@ function hardware(canvas,gl) {
     for(const t of [...texes.values(),noise,relief,depth])gl.deleteTexture(t);
     gl.deleteFramebuffer(fb);gl.deleteProgram(standard.program);gl.deleteProgram(caster);
     if(extended)gl.deleteProgram(extended.program);
-    batches.clear();buffers.clear();objects.length=0;texes.clear();
+    batches.clear();skuIds.clear();casters.length=0;packet.locations=null;buffers.clear();objects.length=0;texes.clear();
   }};
 }
 
 // Z-buffer rasterizer. Static models are lit once in world space. Textures use
 // perspective-correct interpolation, with a bilinear sample for signs and tiles.
+// Wasm owns the software framebuffer. Only one renderer draws synchronously,
+// including when the browser replaces a lost GL context with a 2D canvas.
+let surfaceOwner;
 function software(canvas){
   const ctx=canvas.getContext('2d');
   let W,H,frame,zbuf,rgba,fastSurface,opacity=1;
@@ -783,6 +873,77 @@ function software(canvas){
       if(source!==c)source.width=0;
     }
     return pics.get(c);
+  }
+  const textures=new Map(),invalid=new Set();
+  let vertices,indices;
+  function upload(c){
+    if(!c)return 0;
+    let id=textures.get(c);
+    const update=c.sample?.();
+    if(!id||update||invalid.has(c)){
+      if(!id){id=textures.size+1;textures.set(c,id)}
+      invalid.delete(c);
+      const source=c.rasterize?.()||c,w=source.width,h=source.height;
+      const data=source.getContext('2d').getImageData(0,0,w,h).data;
+      const ptr=engine.texture(id,w,h);
+      new Uint8Array(engine.memory.buffer,ptr,data.length).set(data);
+      if(source!==c)source.width=0;
+    }
+    return id;
+  }
+  const stationary=[],dynamic=[],saved=[],matrix=new Float64Array(16);
+  let cached=false,cacheW,cacheH,period,mode;
+  function drawSurface(visible,fast,quality,night,golden,moving){
+    if(surfaceOwner!==textures){
+      cached=false;engine.free_surface();surfaceOwner=textures;textures.clear();vertices=indices=null;
+    }
+    // Retain depth along with colour. Never cache a moving camera, people,
+    // glass, the till or the two video panels. Cap scratch storage at 8 MiB.
+    const hold=!moving&&W*H<=1048576;
+    const lightId=night?2:golden?1:0;
+    let same=hold&&cached&&cacheW===W&&cacheH===H&&period===lightId&&mode===quality;
+    if(hold){
+      stationary.length=dynamic.length=0;
+      for(const b of visible){
+        const fixed=(b.node.scenery||b.gate?.fixedRack)&&!b.node.transparent&&!b.pic?.stream;
+        (fixed?stationary:dynamic).push(b);
+      }
+      if(same)for(let i=0;i<16;i++)if(matrix[i]!==clip.elements[i]){same=false;break}
+      if(same)same=saved.length===stationary.length&&saved.every((b,i)=>stationary[i]===b);
+    }
+    const ptr=engine.surface(W,H,+same);
+    if(hold){
+      if(!same){
+        paintSurface(stationary,fast,quality,night,golden);
+        engine.save_background();
+        saved.length=0;for(const b of stationary)saved.push(b);
+        matrix.set(clip.elements);period=lightId;mode=quality;cacheW=W;cacheH=H;cached=true;
+      }
+      paintSurface(dynamic,fast,quality,night,golden);
+    }else{
+      cached=false;
+      paintSurface(visible,fast,quality,night,golden);
+    }
+    frame.data.set(new Uint8Array(engine.memory.buffer,ptr,W*H*4));
+    ctx.putImageData(frame,0,0);
+  }
+  function paintSurface(visible,fast,quality,night,golden){
+    const day=golden?[1.067,.926,.776]:[1,1,1];
+    for(const b of visible){
+      if(b.node.pane||b.node.sky)continue;
+      const t=cpuVertices(b),ix=b.idx,tex=upload(b.pic),light=night?b.dark:day;
+      const n=t.length/8,m=ix.length;
+      if(vertices?.buffer!==engine.memory.buffer||vertices.length<t.length||indices.length<m){
+        const cap=Math.max(n,vertices?.length/8||4096),count=Math.max(m,indices?.length||12288);
+        const pos=engine.geometry(cap,count),index=engine.elements();
+        vertices=new Float32Array(engine.memory.buffer,pos,8*cap);
+        indices=new Uint32Array(engine.memory.buffer,index,count);
+      }
+      vertices.set(t);indices.set(ix);
+      exchange().set(project(mvp,clip,b.node.matrixWorld).elements);
+      engine.triangles(n,m,tex,+(fast&&quality!=='ultra'&&!!b.node.floor),b.node.opacity??1,
+        b.node.jaw||0,light[0],light[1],light[2]);
+    }
   }
   const near=.095;
   function vertex(v,i,x,y,z,r,g,b,u,t){
@@ -870,20 +1031,27 @@ function software(canvas){
     if(n>=24)tri(tmp,0,8,16,tex);
     if(n===32)tri(tmp,0,16,24,tex);
   }
-  return {gpu:false,invalidate(pic){pics.delete(pic)},dispose(){pics.clear()},draw(cam,draws,night,quality='auto',moving=false,golden=false){
+  return {gpu:false,invalidate(pic){pics.delete(pic);if(!pic?.displayOnly)cached=false;if(textures.has(pic))invalid.add(pic)},dispose(){
+    if(surfaceOwner===textures){engine?.free_surface();surfaceOwner=null}
+    textures.clear();invalid.clear();pics.clear();vertices=indices=frame=rgba=zbuf=null;
+  },draw(cam,draws,night,quality='auto',moving=false,golden=false){
     const fast=moving||quality==='low';
     if(W!==canvas.width||H!==canvas.height){
-      W=canvas.width;H=canvas.height;frame=ctx.createImageData(W,H);rgba=frame.data;zbuf=new Float32Array(W*H);
-    }else{zbuf.fill(0);rgba.fill(0)}
-    const visible=prepare(cam,draws,fast,quality==='auto',canvas.height);
+      W=canvas.width;H=canvas.height;frame=ctx.createImageData(W,H);rgba=frame.data;zbuf=null;
+    }
+    const visible=prepare(cam,draws,fast,quality==='auto',canvas.height,true);
     // Hide the floor behind foreground geometry before sampling the large tile texture.
     const rank=b=>b.node.transparent?4:b.node.floor?3:b.radius>6?2:b.gate?.character?0:1;
-    visible.sort((a,b)=>rank(a)-rank(b));
+    if(!engine)visible.sort((a,b)=>rank(a)-rank(b));
+    if(engine)try{return drawSurface(visible,fast,quality,night,golden,moving)}
+    catch(error){disableNavigation(error)}
+    if(!zbuf)zbuf=new Float32Array(W*H);else zbuf.fill(0);
+    rgba.fill(0);
     for(const b of visible){
       if(b.node.pane||b.node.sky)continue;
       opacity=b.node.opacity??1;
       fastSurface=!!(fast&&quality!=='ultra'&&b.node.floor);
-      const e=mvp.multiplyMatrices(clip,b.node.matrixWorld).elements;
+      const e=project(mvp,clip,b.node.matrixWorld).elements;
       const t=cpuVertices(b),ix=b.idx,tex=picture(b.pic),light=night?b.dark:golden?[1.067,.926,.776]:[1,1,1];
       if(screen.length<t.length)screen=new Float32Array(t.length);
       const v=screen;

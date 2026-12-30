@@ -1,4 +1,4 @@
-import {open,checkout} from './plan3.js';
+import {engine,exchange as scratch,disableNavigation,open,checkout} from './plan3.js';
 import {playerSpace} from './navigation3.js';
 
 // The walker steers the midpoint between the buyer and the front axle.
@@ -81,10 +81,18 @@ export function createPushCart(walker){
     const before={x:p.x,z:p.z,face:p.face,phase:p.phase};
     const guided=!!walker.walkingTo;
     walker.step(dt,x,z,yaw);
-    const collision=customers.some(c=>c.visible!==false&&gap(p,c)<Math.min(buffer,gap(before,c))-1e-7)
+    let clearance;
+    if(engine)try{
+      const s=scratch(4+2*customers.length);
+      s[0]=p.x;s[1]=p.z;s[2]=before.x;s[3]=before.z;
+      let j=4;
+      for(const c of customers)if(c.visible!==false){s[j++]=c.x;s[j++]=c.z}
+      clearance=engine.push_cart((j-4)/2,buffer,blocked,+!!aisles.free(p));
+    }catch(error){disableNavigation(error)}
+    const collision=engine?clearance<0:customers.some(c=>c.visible!==false&&gap(p,c)<Math.min(buffer,gap(before,c))-1e-7)
       ||!aisles.free(p);
     if(!collision){
-      blocked=Math.max(0,blocked-gap(p,before)*2);
+      blocked=clearance??Math.max(0,blocked-gap(p,before)*2);
       return;
     }
     Object.assign(p,before);

@@ -1,7 +1,7 @@
 // Street, glazed entrance and receiving bay. All dimensions use the floor plan in metres.
 import {group,box,tube,ball,plane,hoop,image,half,tau,seeded,shade} from './mesh3.js';
 import {awning,buildStreet} from './street3.js';
-import {frontZ,backZ,bounds} from './plan3.js';
+import {engine,exchange,disableNavigation,frontZ,backZ,bounds} from './plan3.js';
 const green='#124a3c',teal='#216958',mint='#9bc997',brass='#eabb6e',ivory='#fff4d6',iron='#253f40',copper='#ac643a';
 const light=[1,.94,.77];
 function emissive(o){o.unlit=true;o.tone=light;return o}
@@ -286,6 +286,15 @@ export function buildExterior(world,wood,plant,photos){
   const doors=[front,rear];
   function update(dt,player,visitors,staff){
     for(const d of doors){
+      if(engine)try{
+        const s=exchange(2*(1+visitors.length));
+        let j=0;
+        if(player.visible!==false){s[j++]=player.x;s[j++]=player.z}
+        if(d===front)for(const p of visitors)if(p.visible!==false){s[j++]=p.x;s[j++]=p.z}
+        d.amount=engine.doorway(dt,d.z,d.span,d.amount,+(d===front),+!!staff,j/2);
+        for(const {leaf,side} of d.leaves)leaf.position.x=side*s[0];
+        continue;
+      }catch(error){disableNavigation(error)}
       const near=p=>p.visible!==false&&Math.abs(p.x)<d.span+1.1&&Math.abs(p.z-d.z)<2.24;
       const open=d===front?near(player)||visitors.some(near):staff&&near(player);
       const delta=Math.min(dt*(open?3.54:1.91),1);

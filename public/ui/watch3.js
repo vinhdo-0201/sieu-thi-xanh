@@ -1,8 +1,8 @@
 import {cast} from './cast3.js';
 import {kitFor} from './manutdKits3.js';
 import {Vector3} from './lib/three.core.min.js';
-import {activity,registerState,scannedAmount,till} from './timing3.js';
-import {checkout,local,frontZ,backZ} from './plan3.js';
+import {activity,registerState,scannedAmount,till,stages} from './timing3.js';
+import {engine,exchange,disableNavigation,checkout,local,frontZ,backZ} from './plan3.js';
 import {ease,angleDelta} from './motion3.js';
 import {ico} from './kit.js';
 
@@ -28,6 +28,13 @@ export function watchView(){
     </div>`;
 }
 export function subject(customers,after){
+  if(engine)try{
+    const s=exchange(customers.length*2);
+    for(let i=0;i<customers.length;i++){
+      const c=customers[i];s[2*i]=c.visible?c.id:-1;s[2*i+1]=stages[c.stage]||0;
+    }
+    return customers[engine.subject(customers.length,after?.id??-1)]??null;
+  }catch(error){disableNavigation(error)}
   const visible=customers.filter(c=>c.visible);
   if(!visible.length)return null;
   if(after)return visible.find(c=>c.id>after.id)||visible[0];
@@ -86,6 +93,23 @@ export function createWatch(surface){
     const c=chosen;
     const dt=t-last,cut=last<0||dt>.5;
     const shelf=c.stage==='browse'||c.stage==='align',pay=c.stage==='pay';
+    if(engine)try{
+      const actor=portrait&&faceOnly&&scene&&(scene.people.find(a=>a.street?.id===c.id)||
+        scene.aisles.people.find(a=>a.street?.id===c.id));
+      if(actor){
+        actor.head.localToWorld(target.set(0,.005,.027));actor.head.getWorldDirection(axis);
+      }
+      const s=exchange();
+      s[0]=c.x;s[1]=c.z;s[2]=shelf?c.shelf.angle:c.face-Math.PI;s[3]=heading;s[4]=orbit;
+      s[5]=actor?Math.atan2(axis.x,axis.z):c.face;
+      s[6]=target.x;s[7]=target.y;s[8]=target.z;s[9]=axis.y;s[10]=checkout.z;
+      engine.follow(dt,+cut,cam.aspect,cast[c.id]?.size||1,+portrait|(front?2:0)|(full?4:0)
+        |(!full&&hasPortrait()?8:0)|(faceOnly?16:0)|(actor?32:0)|(shelf?64:0)|(pay?128:0)|(c.stage==='push'?256:0));
+      heading=s[3];orbit=s[4];
+      pos.lerp(cameraGoal.fromArray(s,11),s[17]);center.lerp(target.fromArray(s,14),s[17]);
+      cam.position.copy(pos);cam.lookAt(center);last=t;
+      describe(c,summary,portrait);return;
+    }catch(error){disableNavigation(error)}
     const scale=Math.max(1,Math.min(1.7,1/Math.max(.42,cam.aspect)));
     const yaw=shelf?c.shelf.angle:c.face-Math.PI;
     heading=cut?yaw:heading+angleDelta(heading,yaw)*ease(shelf?10:3.6,dt);

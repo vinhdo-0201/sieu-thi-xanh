@@ -2,7 +2,18 @@
 
 [Mở siêu thị 3D](https://vinhdo-0201.github.io/thuc-pham-sach/cho-3d/) rồi chọn **Vào siêu thị**. Hai TV treo giữa lối đi, hướng ra cửa chính và về quầy thanh toán. Nhấn **T** để xem màn hình gần nhất và **Esc** để trở về.
 
-Chọn **Góc nhìn → 10 khách 3D** để xem từng người. Bảy mẫu được dựng theo tư liệu, gồm Ronaldo, Phú Lê, Khá Bảnh và bốn mẫu đặt tên theo trang phục. Ba khách còn lại mặc áo MU số 8, 10 và 18. Khách vừa ra ngoài sẽ quay lại sau vài giây.
+Chọn **Góc nhìn → 10 khách 3D** để xem từng người. Bảy mẫu được dựng theo tư liệu, gồm Ronaldo, Phú Lê, Khá Bảnh, Huấn Hoa Hồng, Trường Con và hai mẫu đặt tên theo trang phục. Ba khách còn lại mặc áo MU số 8, 10 và 18. Khách vừa ra ngoài sẽ quay lại sau vài giây.
+
+### Kiểm tra khách
+
+| Khách | Chi tiết đối chiếu |
+| --- | --- |
+| Huấn Hoa Hồng | Áo đỏ có mũ và khóa kéo trắng, tóc vuốt ngắn |
+| Trường Con | Mũ lưỡi trai trắng, áo sơ mi trắng viền sẫm, ria mảnh và hình xăm ở tay |
+| Khá Bảnh | Áo khoác đen sọc vàng, tóc mái và đuôi dài |
+| Phú Lê | Đầu trọc, áo đen, hình xăm hai tay và dây chuyền đại bàng |
+
+Chọn người rồi nhấn **Toàn thân** và **Xem mặt** để theo khớp đầu khi họ di chuyển. Bản trên máy tính và bản nhẹ dùng chung các thông số khuôn mặt. Mô hình được cách điệu từ ảnh và video. Tệp gốc không nằm trong gói phát hành.
 
 ## Điều khiển và tốc độ
 
@@ -17,7 +28,36 @@ Chọn **Góc nhìn → 10 khách 3D** để xem từng người. Bảy mẫu đ
 3. Chọn món rồi mở **Giỏ thử**. Xe dùng lại mô hình từng mã từ kệ, hiển thị tối đa 24 đơn vị trên hai lớp. Giỏ thử vẫn tính đủ mọi món. Mua hàng, bớt món hoặc đặt đơn sẽ cập nhật hình trong xe.
 4. Nhấn **G** hoặc **Trả xe** để tự đưa xe về bãi. Nhấn **Esc** dừng tự đi. Đổi vai hoặc nhấn **R** tự trả xe, giữ các món trong giỏ. Chỉ đặt đơn mới trừ tồn của người chơi trong kho mô phỏng.
 
-## 1. Kết quả và mức xác minh
+## Bộ xử lý 3D Rust và WebAssembly
+
+Mã nguồn Rust nằm trong `local/`. Một mô-đun WebAssembly dùng chung cho trang riêng và bản nhúng. Dữ liệu trao đổi trong các mảng số được tái sử dụng. Sau khi bộ nhớ Wasm tăng, mã gọi lấy lại vùng nhớ trước khi đọc kết quả.
+
+| Mô-đun | Nhiệm vụ |
+| --- | --- |
+| `navigation.rs`, `motion.rs`, `traffic.rs` | Tìm đường, bo góc, va chạm, bước đi, tránh khách và lái xe đẩy |
+| `frame.rs`, `world.rs` | Thời gian mô phỏng, camera, độ phân giải, cửa, hướng TV và âm lượng theo khoảng cách |
+| `controls.rs` | Chọn quầy theo tia nhìn, tìm khách, đổi góc nhìn, điều khiển chuyến nhập hàng, hiển thị đường đi |
+| `shop.rs` | Các mốc lấy hàng và thanh toán, giao nhận, cập nhật giỏ, đơn thử và tồn kho |
+| `portrait.rs`, `pose.rs` | Biến dạng lưới mặt, sắc độ da, chớp mắt, hướng nhìn, khớp tay, chân và tiếp xúc với sàn |
+| `gpu.rs` | Chọn chế độ đổ bóng, gộp vật thể cùng mã, tính ma trận và lập danh sách lệnh vẽ WebGL 2 |
+| `mesh.rs`, `visibility.rs`, `raster.rs` | Hình học, ánh sáng, mức chi tiết, lọc và sắp xếp vật thể, vẽ bằng CPU khi không có WebGL 2 |
+
+JavaScript vẫn xử lý giao diện, sự kiện trình duyệt, tổ chức cảnh và một phần logic tương tác. Three.js và WebGL 2 hiển thị cảnh trên GPU. Nếu trình duyệt không nạp được Wasm, ứng dụng dùng đường xử lý JavaScript dự phòng.
+
+Đã chạy 145 bài kiểm thử ở cấu hình mặc định và lặp lại với Wasm nạp sẵn. Đã kiểm tra 10 khách trong Chromium, gồm chế độ cảm ứng 390 × 844 dựng bằng CPU và WebGL 2 qua SwiftShader trên máy tính. Chưa đo trực tiếp trên điện thoại.
+
+Kết quả đo cục bộ với Node 24, Canvas 640 × 360, 10 khách, dựng bằng CPU. Mỗi lần đo 36 khung sau 8 khung làm nóng. Bảng lấy trung vị của ba lượt trên cùng máy, so với bản `5f7bd26`. Không áp dụng giới hạn tần số hiển thị của trình duyệt. RAM là mức cao nhất của cả tiến trình Node.
+
+| Phép đo | Trước | Sau |
+| --- | ---: | ---: |
+| Dựng khi di chuyển | 37,5 FPS | 46,0 FPS |
+| Camera đứng yên, khách vẫn đi | 30,7 FPS | 114,1 FPS |
+| Đến khung đầu, khi đo di chuyển | 1,79 giây | 1,41 giây |
+| RAM đỉnh, khi đo di chuyển | 435,2 MiB | 432,1 MiB |
+
+Thời gian trên chưa tính tải tài nguyên qua mạng. Hiệu năng trên thiết bị thực còn phụ thuộc GPU, độ phân giải và mức chi tiết đã chọn.
+
+## 1. Kết quả và mức xác minh của phiên bản trước
 
 | Trạng thái | Kết quả |
 | --- | --- |
@@ -146,9 +186,9 @@ cd thuc-pham-sach
 node local/server.mjs
 ```
 
-Mở [trang thử cục bộ](http://localhost:3000/cho-3d.html). Máy chủ này không yêu cầu cài thêm gói. Trình duyệt tải `public/ui/navigation3.wasm` để tìm đường và xử lý va chạm. Nếu tải lỗi hoặc WebAssembly bị chặn, siêu thị tự dùng JavaScript.
+Mở [trang thử cục bộ](http://localhost:3000/cho-3d.html). Máy chủ này không yêu cầu cài thêm gói. Trình duyệt tải `public/ui/navigation3.wasm` để chạy bộ xử lý 3D. Nếu tải lỗi hoặc WebAssembly bị chặn, siêu thị tự dùng JavaScript.
 
-Chỉ khi sửa `local/navigation.rs` mới cần biên dịch lại bằng Rust 1.85 trở lên. Chạy tại thư mục gốc trước khi dựng Pages.
+Biên dịch lại bằng Rust 1.85 trở lên khi thay đổi bất kỳ tệp `.rs` nào trong `local/`. Chạy tại thư mục gốc trước khi dựng Pages.
 
 ```bash
 rustup target add wasm32-unknown-unknown

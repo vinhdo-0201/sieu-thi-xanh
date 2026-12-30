@@ -1,5 +1,5 @@
-import {loadNavigationModule} from './wasm3.js?v=20261229-cast10b';
-import {cabinets} from './chilled3.js?v=20261229-cast10b';
+import {loadNavigationModule} from './wasm3.js?v=20261230-rust2';
+import {cabinets} from './chilled3.js?v=20261230-rust2';
 // Shop coordinates in metres. Front faces local +Z.
 export const booths=[
  ['veg','Rau củ','Rau củ',-5.82,1.05,0,'#287450','carrot'],
@@ -61,7 +61,17 @@ const radius=.345;
 const circles=plants.map(([x,z])=>({x,z,r:.78}));
 // Load in parallel with the scene. Keep JS available for restricted browsers,
 // offline requests, old cached binaries and any runtime trap.
-let engine=null, loading;
+export let engine=null;
+let loading,view;
+// A call may grow memory, invalidating previous typed arrays. Do not hold a
+// view across commands that may allocate (notably route and screen resize).
+export function exchange(n=64){
+  if(view?.buffer!==engine.memory.buffer||view.length<n){
+    const length=Math.max(n,256),ptr=engine.exchange(length);
+    view=new Float64Array(engine.memory.buffer,ptr,length);
+  }
+  return view;
+}
 export function startNavigation(){
   return loading??=loadNavigation();
 }
@@ -69,6 +79,7 @@ async function loadNavigation(){
   if(typeof WebAssembly==='undefined')return false;
   try{
     const api=await loadNavigationModule();
+    if(api.version?.()!==2)throw Error('ABI');
     api.setup(bounds.left,bounds.right,bounds.top,bounds.bottom,radius);
     for(const role of [0,1])for(const b of obstacles(role))
       api.wall(role,b.x,b.z,b.w/2,b.depth,b.co,b.si);
@@ -78,13 +89,14 @@ async function loadNavigation(){
     return true;
   }catch(error){disableNavigation(error);return false}
 }
-function disableNavigation(error){
-  engine=null;
-  console.warn('Chuyển sang tìm đường bằng JavaScript.',error.message);
+export function disableNavigation(error){
+  engine=null;view=null;
+  console.warn('Chuyển sang chế độ dự phòng JavaScript.',error.message);
 }
 const limit=(n,l,h)=>Math.max(l,Math.min(h,n));
 export function open(x,z,extra=0,staff=false){
   if(!Number.isFinite(x+z+extra)||extra<0)return false;
+  if(engine)try{return !!engine.walkable(x,z,extra,+!!staff)}catch(error){disableNavigation(error)}
   if(x<bounds.left+extra||x>bounds.right-extra||z<bounds.top+extra||z>bounds.bottom-extra)return false;
   for(const b of obstacles(staff)){
     const a=x-b.x,c=z-b.z;
@@ -157,6 +169,9 @@ function clipsDisk(x,z,vx,vz,inv,r){
 }
 // Continuous segment checks prevent cutting through a stall between grid points.
 export function line(a,b,pad=0,staff=false){
+  if(engine&&pad>=0&&Number.isFinite(a.x+a.z+b.x+b.z+pad)){
+    try{return !!engine.segment(a.x,a.z,b.x,b.z,pad,+!!staff)}catch(error){disableNavigation(error)}
+  }
   if(!open(b.x,b.z,pad,staff))return false;
   const dx=b.x-a.x,dz=b.z-a.z;
   const inv=1/(dx*dx+dz*dz||1);

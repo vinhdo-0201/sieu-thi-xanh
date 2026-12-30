@@ -1,7 +1,8 @@
 // Bind-space tailoring for the shop's adult skeleton, in metres. All panels,
 // skin, boots and trim share a single draw and the existing matrix palette.
 import {BufferGeometry,Color,Float32BufferAttribute,Uint16BufferAttribute} from './lib/three.core.min.js';
-import {mobile} from './device3.js?v=20261229-cast10b';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-rust2';
+import {mobile} from './device3.js?v=20261230-rust2';
 const clamp=x=>Math.min(1,Math.max(0,x));
 const tau=Math.PI*2;
 const white='#ffffff',sole='#24222a';
@@ -65,7 +66,7 @@ export function fieldGeometry(skeleton,p,k){
       loft(shoulderX,sleeve([[1.216,.065,.075],[1.161,.068,.072],[1.109,.062,.068],[1.045,.058,.066],
         [1.025,.065,.07],[.996,.065,.069],[.965,.061,.063],[.892,.051,.055],[.841,.052,.054],
         [.809,.04,.046],[.771,.033,.038],[.758,.026,.03]]),fabric,arm,{...shift,fold:.034});
-      loft(shoulderX,[[.816,.044,.05],[.764,.035,.04]],cap?k.trim:p.accent==='zip'?'#c82b25':'#14223a',fore);
+      loft(shoulderX,[[.816,.044,.05],[.764,.035,.04]],cap?k.trim:p.accent==='zip'?'#c82b25':'#18191c',fore);
       if(p.accent==='chevron')
         loft(shoulderX,[[1.261,.075,.083],[1.17,.071,.08]],p.gold,arm);
     }else{
@@ -172,6 +173,33 @@ function updateSurface(g){
 const bell=(x,w)=>Math.exp(-((x/w)**2));
 export function sculptFace(g,p,local=false){
   const {position:a,color:c}=g.attributes;
+  if(engine)try{
+    // Only copy the head region. The full rig also contains the body and fingers.
+    const detail=p.contour,s=exchange(20+6*a.count);
+    s.set([p.jaw,p.cheek||1,p.nose||1,p.chin??((p.variant??p.id)%4-1)*.002,p.brow||0,
+      p.lips,p.angle,p.temple,p.smile,p.lipLift,p.tip,p.base,p.bridge,p.malar,detail?.chinWidth,
+      detail?.lipDepth,detail?.beard??(p.captain?.082:.025)]);
+    const offset=local?0:1.58,paint=!!(c&&p.reference);
+    let cursor=20;
+    for(let i=0;i<a.count;i++){
+      const y=a.getY(i),h=y-offset;if(h<-.159||h>.15)continue;
+      s[cursor]=a.getX(i);s[cursor+1]=y;s[cursor+2]=a.getZ(i);
+      if(paint){s[cursor+3]=c.getX(i);s[cursor+4]=c.getY(i);s[cursor+5]=c.getZ(i)}
+      cursor+=6;
+    }
+    const flags=+local|(p.reference?2:0)|(detail?4:0)|(paint?8:0)|(p.style==='bald'?16:0)
+      |(p.style==='cap'?32:0)|(p.style==='spikes'?64:0)|(p.style==='part'?128:0)|(p.captain?256:0)|(p.woman?512:0);
+    engine.sculpt((cursor-20)/6,flags);
+    cursor=20;
+    for(let i=0;i<a.count;i++){
+      const h=a.getY(i)-offset;if(h<-.159||h>.15)continue;
+      a.setXYZ(i,s[cursor],s[cursor+1],s[cursor+2]);
+      if(paint)c.setXYZ(i,s[cursor+3],s[cursor+4],s[cursor+5]);
+      cursor+=6;
+    }
+    updateSurface(g);
+    return g;
+  }catch(error){disableNavigation(error)}
   for(let i=0;i<a.count;i++){
     const x=a.getX(i),y=a.getY(i),z=a.getZ(i),u=Math.abs(x);
     const h=local?y:y-1.58,f=local?z:z-.029;
@@ -197,8 +225,8 @@ export function sculptFace(g,p,local=false){
       dz+=p.bridge*ridge+.003*lower+p.malar*cheek*forward-.0025*corner;
       // Round the scalp along the skull and soften the cheek furrow.
       if(p.style==='bald'){
-        dy-=.016*crown+.003*crown*bell(u,.038);
-        w+=.042*crown;
+        dy-=.007*crown+.004*crown*clamp((u-.022)/.041);
+        w+=.025*crown;
       }
       // Shape the eye sockets and cheek transitions in the same coordinate
       // frame on the phone mesh and the GLB. Keep a shallow fold at each lip.
@@ -250,7 +278,7 @@ export function sculptFace(g,p,local=false){
           if(p.style==='cap'){
             const hair=forward*bell(h+.058+.017*(u/.035)**2,.005)*clamp((.04-u)/.013);
             const soul=forward*bell(h+.096,.008)*bell(u,.011);
-            r*=1-.57*hair-.36*soul;gr*=1-.56*hair-.38*soul;b*=1-.46*hair-.33*soul;
+            r*=1-.32*hair-.28*soul;gr*=1-.33*hair-.28*soul;b*=1-.29*hair-.25*soul;
           }
           if(p.style==='bald'){
             const marks=forward*(bell(x+.012,.0027)*bell(h-.041,.0024)+bell(x-.045,.0025)*bell(h-.044,.0032));
@@ -265,6 +293,12 @@ export function sculptFace(g,p,local=false){
         }
         c.setXYZ(i,clamp(r),clamp(gr),clamp(b));
       }
+    }
+    // Keep the scalp under the moving hair cards, including the fringe.
+    if(!local&&p.woman&&!p.reference){
+      const hairline=clamp((h-.049)/.050)*clamp((.121-f)/.038);
+      dy-=.009*hairline;
+      dz-=.006*hairline*clamp(f/.078);
     }
     a.setXYZ(i,x*w,y+dy,z+dz);
   }
@@ -336,12 +370,12 @@ export function fitProfile(root,p,owned){
       for(let i=0;i<a.count;i++){
         const x=a.getX(i),y=a.getY(i),z=a.getZ(i);
         const top=clamp((y-1.607)/.096),sweep=top*clamp((z+.076)/.16);
-        const lift=((p.variant??p.id)%5)*.004;
+        const lift=((p.variant??p.id)%5)*.004+(p.woman?.006:0);
         // Sweep the long fringe above the eyes under the visor.
         const fringe=p.accent==='visor'?clamp((z-.075)/.04)*clamp((.092-Math.abs(x))/.035):0;
         a.setXYZ(i,x+.005*((p.variant??p.id)%3-1)*sweep,
           y+top*lift*(.4+.6*sweep)+.002*top*Math.sin(x*290+z*58)+fringe*.53*Math.max(0,1.68-y),
-          z-.012*sweep-fringe*.009);
+          z-(p.woman?.003:.012)*sweep-fringe*.004);
       }
       updateSurface(g);
     }

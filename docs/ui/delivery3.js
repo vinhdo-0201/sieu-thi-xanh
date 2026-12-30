@@ -1,5 +1,5 @@
-import {booths,unloading,open,pathTo} from './plan3.js?v=20261229-cast10b';
-import {smooth} from './life3.js?v=20261229-cast10b';
+import {engine,exchange,disableNavigation,booths,unloading,open,pathTo} from './plan3.js?v=20261230-rust2';
+import {smooth} from './life3.js?v=20261230-rust2';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const atShelf=b=>[1.55,1.69,1.82,2.07].map(z=>b.spot(0,z)).find(q=>open(q.x,q.z,.04,true));
 export function createDelivery(walker,getStore,finish){
@@ -31,6 +31,22 @@ export function createDelivery(walker,getStore,finish){
     if(!j)return;
     if(getStore().role!=='seller'){clear();return}
     j.age+=dt;
+    if(engine&&j.stage!=='carry'){
+      let done;
+      try{
+        const s=exchange();done=!!engine.delivery(j.age,+(j.stage==='lift'));
+        j.weight=s[0];j.extend=s[1];j.lower=s[2];
+      }catch(error){disableNavigation(error)}
+      if(engine){
+        if(!done)return;
+        if(j.stage==='lift'){
+          j.stage='carry';j.age=0;walker.setLoaded(true);guide();
+        }else{
+          clear();finish(j.ticket?getStore().accept(j.ticket):getStore().receive(j.lines),j.target);
+        }
+        return;
+      }
+    }
     if(j.stage==='lift'){
       j.weight=smooth(j.age/.49);
       j.extend=1-smooth((j.age-.61)/.63);
