@@ -2,7 +2,15 @@ import {mediaName} from './videoFormats3.js';
 
 // The public relay resolves short keys against the current folder. Ignore any
 // URL sent in the response. Neither downloads nor Drive credentials live here.
-export const driveOrigin='https://tv-sieu-thi-3d.kh-ng-gian-l-1704.chatgpt.site';
+export const driveOrigin='https://tv-drive-sieu-thi-3d.kh-ng-gian-l-1704.chatgpt.site';
+export const driveRefreshMs=30000;
+// A cached Pages manifest (or an old GitHub listing) must never resurrect
+// retired films. The original local music still comes before the Drive set.
+export function driveChannel(kind,local,drive){
+  if(kind==='tv')return drive.tv;
+  const names=new Set(local.map(e=>e.name.toLowerCase()));
+  return [...local,...drive.music.filter(e=>!names.has(e.name.toLowerCase()))];
+}
 export function drivePlaylist(data){
   if(!Array.isArray(data?.tv)||!Array.isArray(data.music))return null;
   const out={tv:[],music:[]};

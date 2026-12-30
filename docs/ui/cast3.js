@@ -1,4 +1,4 @@
-import {kitFor} from './manutdKits3.js?v=20261230-tv3';
+import {kitFor} from './manutdKits3.js?v=20261230-drive1';
 // Keep the original appearance seed separate from the contiguous customer ID.
 // The final two profiles use trolleys. Every slot belongs to one fixed person.
 const rows=[

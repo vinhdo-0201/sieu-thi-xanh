@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {library,publishMedia,mediaRange} from '../local/media.mjs';
 import {fitVideo,playlist,mediaView,createMedia,tvDistance,television,mountTV,tvObstructs} from '../public/ui/media3.js';
+import {drivePlaylist} from '../public/ui/driveMedia3.js';
 import {PerspectiveCamera,Vector3} from '../public/ui/lib/three.core.min.js';
 import {createViews,views} from '../public/ui/views3.js';
 import {createCrowd} from '../public/ui/crowd3.js';
@@ -55,11 +56,25 @@ test('Video ngang, dọc, vuông không bị cắt. Tua đoạn cuối và phạ
   assert.deepEqual(mediaRange('bytes=0-19',size),{status:206,start:0,end:19});
   for(const h of ['bytes=-0','bytes=8-5','bytes=1-2,3-4','bytes='+size+'-'])assert.equal(mediaRange(h,size),null);
 });
-test('Hai kênh độc lập, lặp tệp và danh sách, tua qua mốc giờ, bỏ qua tệp lỗi và giải phóng khi thoát',async t=>{
+test('Hai phim Drive vừa khung máy tính, điện thoại ngang và dọc, không mất cạnh',async()=>{
+  for(const folder of ['public','docs']){
+    const css=await readFile(folder+'/ui/tour3.css','utf8');
+    assert.match(css,/\.tv-view \.tv-picture\s*\{[^}]*width:100%;height:100%[^}]*object-fit:contain;object-position:center/);
+  }
+  for(const [w,h] of [[1660,808],[1920,1080],[390,844],[844,390],[360,640]]){
+    for(const [vw,vh] of [[1920,1080],[1428,720],[1080,1920],[720,720]]){
+      const [x,y,a,b]=fitVideo(w,h,vw,vh);
+      assert.ok(x>=-1e-6&&y>=-1e-6&&Math.abs(a/b-vw/vh)<1e-6);
+      assert.ok(Math.abs(a-w)<1e-6||Math.abs(b-h)<1e-6);
+      assert.ok(Math.abs(a+2*x-w)<1e-6&&Math.abs(b+2*y-h)<1e-6);
+    }
+  }
+});
+async function mockPlayer(t,focus,readDrive){
   const prev=globalThis.fetch,els=[];
   t.after(()=>{globalThis.fetch=prev;delete globalThis.Option;delete globalThis.document});
-  const elem=()=>({paused:true,duration:7325,currentTime:0,setAttribute(){},removeAttribute(k){delete this[k]},
-    replaceChildren(...options){this.options=options},add(){},load(){this.error=null;this.currentTime=0},pause(){this.paused=true},
+  const elem=()=>({paused:true,duration:7325,currentTime:0,focus(){},setAttribute(){},removeAttribute(k){delete this[k]},
+    replaceChildren(...options){this.options=options},add(){},load(){this.error=null;this.currentTime=0;this.readyState=0},pause(){this.paused=true},
     play(){this.paused=false;this.playing();return Promise.resolve()}});
   const sections=['tv','music'].map(channel=>{
     const children={};
@@ -68,8 +83,13 @@ test('Hai kênh độc lập, lặp tệp và danh sách, tua qua mốc giờ, b
   globalThis.document={createElement:()=>{const e=elem();els.push(e);return e}};
   globalThis.Option=class{constructor(n){this.text=n}};
   globalThis.fetch=async()=>({ok:true,json:async()=>({tv:['01.mp4','02.mp4'],music:['a.mp3','b.mp3']})});
-  const manager={hidden:true},drawer={querySelectorAll:()=>sections,querySelector:k=>k==='.av-staff'?manager:elem()};
-  const media=createMedia({querySelector:()=>drawer},(el,type,fn)=>el[['error','play','pause'].includes(type)?type+'Event':type]=fn,()=>{},new AbortController().signal);
+  const drawer={...elem(),hidden:true,querySelectorAll:()=>sections,querySelector:()=>elem()};
+  function listen(el,type,fn){
+    const event=['error','play','pause'].includes(type)?type+'Event':type;
+    const prior=el[event];
+    el[event]=(...args)=>{prior?.(...args);fn(...args)};
+  }
+  const media=createMedia({querySelector:()=>drawer},listen,focus,new AbortController().signal,false,readDrive);
   if(mobile){
     // The phone waits for the first scene frame before opening either stream.
     let scheduled;
@@ -82,9 +102,57 @@ test('Hai kênh độc lập, lặp tệp và danh sách, tua qua mốc giờ, b
   }
   await new Promise(resolve=>setImmediate(resolve));
   const [tv,music]=els;
+  const click=(i,av)=>sections[i].click({target:{closest:()=>({dataset:{av}})}});
+  return {tv,music,media,click,sections,els};
+}
+test('TV chỉ đọc Drive, bỏ qua phim khởi động lỗi nhưng cho mở Drive khi chọn thủ công',async t=>{
+  const names=['Goku vs Jiren.mp4','Vegeta vs Broly.mp4'];
+  const source=drivePlaylist({tv:names.map((name,i)=>({name,key:String(i).repeat(24)})),music:[{name:'03.mp3',key:'3'.repeat(24)}]});
+  let focused=0;
+  const {tv,media,sections}=await mockPlayer(t,()=>focused++,async()=>source);
+  t.after(()=>media.dispose());
+  const select=sections[0].querySelector('select');
+  assert.deepEqual(select.options.map(o=>o.text),['Goku vs Jiren','Vegeta vs Broly']);
+  assert.deepEqual(sections[1].querySelector('select').options.map(o=>o.text),['a.mp3','b.mp3','03.mp3']);
+  assert.equal(tv.src,source.tv[0].url);
+  tv.readyState=2;tv.videoWidth=0;tv.loadeddata();
+  assert.equal(tv.src,source.tv[1].url);
+  Object.assign(tv,{readyState:2,videoWidth:1428,videoHeight:720});tv.playing();
+  assert.equal(focused,0);
+  media.show(true);select.selectedIndex=0;tv.videoWidth=0;tv.readyState=0;select.change();
+  tv.error={code:4};tv.errorEvent();
+  const link=sections[0].querySelector('[data-av=drive]');
+  assert.ok(!link.hidden&&media.open&&tv.hidden);
+  assert.equal(link.href,source.tv[0].watch);
+  assert.equal(focused,0);
+});
+test('Chỉ phóng lớn khi người dùng chọn hoặc phát phim có hình, giữ nguyên bộ phát khi trở về',async t=>{
+  let focused=0;
+  const {tv,music,media,click,sections,els}=await mockPlayer(t,()=>focused++);
+  t.after(()=>media.dispose());
+  assert.equal(els.length,2);assert.equal(media.video,tv);
+  media.show(true);
+  Object.assign(tv,{videoWidth:1428,videoHeight:720,readyState:2});
+  tv.playing();click(1,'next');tv.ended();
+  assert.equal(focused,0);assert.ok(media.open&&!music.paused);
+  const select=sections[0].querySelector('select');
+  select.selectedIndex=1;select.change();
+  assert.equal(focused,1);assert.ok(!media.open&&!tv.hidden);
+  tv.currentTime=173;const src=tv.src;
+  media.show(true);click(0,'play');assert.ok(tv.paused&&media.open);
+  click(0,'play');assert.equal(focused,2);
+  assert.equal(tv.currentTime,173);assert.equal(tv.src,src);
+  tv.playing();assert.equal(focused,2);
+  // Dismissing the drawer during a slow load cancels the pending switch.
+  media.show(true);tv.videoWidth=0;tv.readyState=0;click(0,'prev');
+  assert.ok(media.open&&tv.hidden);
+  media.show(false);media.show(true);tv.videoWidth=1920;tv.readyState=2;tv.playing();
+  assert.equal(focused,2);assert.ok(media.open);
+});
+test('Hai kênh độc lập, lặp tệp và danh sách, tua qua mốc giờ, bỏ qua tệp lỗi và giải phóng khi thoát',async t=>{
+  const {tv,music,media,click,sections,els}=await mockPlayer(t,()=>{});
   assert.deepEqual(sections[0].querySelector('select').options.map(o=>o.text),['01','02']);
   assert.deepEqual(sections[1].querySelector('select').options.map(o=>o.text),['a.mp3','b.mp3']);
-  const click=(i,av)=>sections[i].click({target:{closest:()=>({dataset:{av}})}});
   assert.ok(tv.loop&&tv.muted&&!tv.paused&&music.paused);
   click(1,'play');assert.ok(music.loop&&!music.paused);
   const original=els.map(p=>p.src);

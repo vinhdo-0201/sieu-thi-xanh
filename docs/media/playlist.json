@@ -1,23 +1,11 @@
 {
-  "tv": [
-    "01.mp4",
-    "02.mp4",
-    "03.mp4",
-    "04.mp4",
-    "05.mp4"
-  ],
+  "tv": [],
   "music": [
     "01.mp3",
     "02.mp3"
   ],
   "managed": {
-    "tv": [
-      "Cho-tuoi.mp4"
-    ],
+    "tv": [],
     "music": []
-  },
-  "compat": {
-    "04.mp4": "c881aad9047a6af749cf499738b64fae84f5be9e",
-    "05.mp4": "c881aad9047a6af749cf499738b64fae84f5be9e"
   }
 }

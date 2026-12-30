@@ -1,10 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFile} from 'node:fs/promises';
-import {driveOrigin,drivePlaylist,loadDrive} from '../public/ui/driveMedia3.js';
+import {driveOrigin,drivePlaylist,loadDrive,driveChannel} from '../public/ui/driveMedia3.js';
 const key='f'.repeat(24);
 const source={tv:[{key,name:'Goku vs Jiren.mp4'},{key:'0'.repeat(24),name:'Vegeta vs Broly.mp4'}],
   music:['03','04','05'].map((n,i)=>({key:String(i+1).repeat(24),name:n+'.mp3'}))};
+
+test('Không phát lại video cũ từ bộ nhớ đệm, nhạc cũ vẫn đứng trước nhạc Drive',async()=>{
+  const drive=drivePlaylist(source);
+  for(const folder of ['public','docs']){
+    const data=JSON.parse(await readFile(folder+'/media/playlist.json','utf8'));
+    assert.deepEqual(data.tv,[]);
+    assert.equal(data.compat,undefined);
+  }
+  const stale=[{name:'01.mp4'},{name:'Cho-tuoi.mp4'}];
+  assert.deepEqual(driveChannel('tv',stale,drive),drive.tv);
+  assert.deepEqual(driveChannel('tv',stale,{tv:[]}),[]);
+  const music=driveChannel('music',[{name:'01.mp3'},{name:'02.mp3'}],drive);
+  assert.deepEqual(music.map(e=>e.name),['01.mp3','02.mp3','03.mp3','04.mp3','05.mp3']);
+});
 
 test('TV chỉ đọc khóa từ danh sách Drive, lọc đường dẫn, giữ thứ tự hai trận và nhạc 03–05',()=>{
   const bad=[{key,name:'Duplicate.mp4'},{key:'../../',name:'X.mp4'},{key:'2'.repeat(24),name:'../x.mp4'},null];

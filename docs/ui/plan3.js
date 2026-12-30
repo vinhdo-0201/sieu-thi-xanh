@@ -1,5 +1,5 @@
-import {loadNavigationModule} from './wasm3.js?v=20261230-tv3';
-import {cabinets} from './chilled3.js?v=20261230-tv3';
+import {loadNavigationModule} from './wasm3.js?v=20261230-drive1';
+import {cabinets} from './chilled3.js?v=20261230-drive1';
 // Shop coordinates in metres. Front faces local +Z.
 export const booths=[
  ['veg','Rau củ','Rau củ',-5.82,1.05,0,'#287450','carrot'],

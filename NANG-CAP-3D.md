@@ -1,6 +1,6 @@
 # Siêu thị 3D · Hướng dẫn và kết quả kiểm thử
 
-[Mở siêu thị 3D](https://vinhdo-0201.github.io/thuc-pham-sach/cho-3d/) rồi chọn **Vào siêu thị**. Hai TV treo giữa lối đi, hướng ra cửa chính và về quầy thanh toán. Nhấn **T** để xem màn hình gần nhất và **Esc** để trở về.
+[Mở siêu thị 3D](https://vinhdo-0201.github.io/thuc-pham-sach/cho-3d/) rồi chọn **Vào siêu thị**. Hai TV treo giữa lối đi, hướng ra cửa chính và về quầy thanh toán. Nhấn **T** để xem trọn hình và **Esc** để trở về.
 
 Chọn **Góc nhìn → 10 khách 3D** để xem từng người. Bảy mẫu được dựng theo tư liệu, gồm Ronaldo, Phú Lê, Huấn Hoa Hồng, Trường Con, Tiến Bịp và hai phiên bản Khá Bảnh. Ba khách còn lại mặc áo MU số 8, 10 và 18. Khách vừa ra ngoài sẽ quay lại sau vài giây.
 
@@ -48,7 +48,7 @@ Mã nguồn Rust nằm trong `local/`. Một mô-đun WebAssembly dùng chung ch
 
 JavaScript vẫn xử lý giao diện, sự kiện trình duyệt, tổ chức cảnh và một phần logic tương tác. Three.js và WebGL 2 hiển thị cảnh trên GPU. Nếu trình duyệt không nạp được Wasm, ứng dụng dùng đường xử lý JavaScript dự phòng.
 
-Đã chạy 150 bài kiểm thử ở cấu hình mặc định và lặp lại với Wasm nạp sẵn. Đã kiểm tra 10 khách trong Chromium, gồm chế độ cảm ứng 390 × 844 dựng bằng CPU và WebGL 2 qua SwiftShader trên máy tính. Chưa đo trực tiếp trên điện thoại.
+Đã chạy 154 bài kiểm thử ở cấu hình mặc định và lặp lại với Wasm nạp sẵn. Đã kiểm tra 10 khách trong Chromium, gồm chế độ cảm ứng 390 × 844 dựng bằng CPU và WebGL 2 qua SwiftShader trên máy tính. Chưa đo trực tiếp trên điện thoại.
 
 Kết quả đo cục bộ với Node 24, Canvas 640 × 360, 10 khách, dựng bằng CPU. Mỗi lần đo 36 khung sau 8 khung làm nóng. Bảng lấy trung vị của ba lượt trên cùng máy, so với bản `5f7bd26`. Không áp dụng giới hạn tần số hiển thị của trình duyệt. RAM là mức cao nhất của cả tiến trình Node.
 
@@ -125,9 +125,11 @@ Trong bản hoàn thiện, `media3.js` và `market3.js` treo hai TV giữa lối
 
 ### TV từ Google Drive
 
-Hai TV dùng chung [danh sách Drive](https://tv-sieu-thi-3d.kh-ng-gian-l-1704.chatgpt.site/playlist.json). Sau các tệp cũ là **Goku vs Jiren**, **Vegeta vs Broly** và các bản nhạc **03–05**. TV đọc từng đoạn từ tệp gốc, cho phép tua và giữ nguyên chất lượng nguồn. Video Drive không được lưu trong kho GitHub.
+Hai TV dùng chung [danh sách Drive](https://tv-drive-sieu-thi-3d.kh-ng-gian-l-1704.chatgpt.site/playlist.json). Chọn **TV & nhạc** để đổi phim. **Goku vs Jiren** đứng đầu, tiếp theo là **Vegeta vs Broly**. TV đọc từng đoạn từ tệp gốc, hỗ trợ tua, không nén lại hoặc chép phim lên GitHub.
 
-Đặt các video MP4, M4V, MOV hoặc WebM công khai trực tiếp trong thư mục đã chia sẻ. Trang kiểm tra lại khi được chọn và mỗi hai phút khi đang mở. Dịch vụ có thể giữ danh sách cũ thêm một phút. Chỉ ba bản nhạc đã chọn được phát từ Drive. Nếu trình duyệt thiếu bộ giải mã, chẳng hạn HEVC cho **Goku vs Jiren**, chọn **Xem trên Google Drive** trong mục **TV & nhạc**.
+Thư mục **Siêu thị 3D – Video và nhạc** có hai nguồn. Đặt video vào **Video TV** và MP3 vào **Nhạc nền**. Các video để trực tiếp ở thư mục chính vẫn được nhận. Hệ thống không quét những thư mục con khác. Nhạc 01–02 đi kèm trang. Nhạc 03–05 lấy từ Drive.
+
+Trang kiểm tra danh sách mỗi 30 giây khi đang mở và khi quay lại thẻ. Dịch vụ có thể lưu danh sách trong 20 giây. Khi đổi tên hoặc sắp xếp lại, TV giữ vị trí phát của cùng tệp. Mất kết nối tạm thời không làm mất danh sách vừa tải. Một thư mục trống không kích hoạt lại video cũ từ GitHub.
 
 Trong **Góc nhìn → 10 khách 3D**, chọn một người rồi bấm **Mặt sau** hoặc **Toàn thân**. Với sáu khách mặc đồ thường, bấm tiếp **Xem mặt** để theo cận cảnh rồi **Nửa thân** để về góc ban đầu. Bốn [áo MU](public/ui/manutdKits3.js) có số 7, 8, 10 và 18. Chỉ áo số 7 in tên Ronaldo. Sáu [khách còn lại](public/ui/cast3.js) mặc đồ thường.
 
@@ -139,38 +141,23 @@ Trong **Góc nhìn → 10 khách 3D**, chọn một người rồi bấm **Mặt
 | RONALDO 7 | Áo đỏ dài tay, quần trắng, tất đen và giày đỏ |
 | 18 | Áo đỏ viền vàng, đeo túi chéo, đi dọc mặt tiền |
 
-### Thử tệp riêng trong trình duyệt
+### Quản lý phim và nhạc
 
-1. Chọn **Nhân viên → Thêm nhạc & video**. Nhấn **Thêm video** hoặc **Thêm nhạc** và chọn một hay nhiều tệp. Tệp đầu tiên sẽ phát nếu trình duyệt cho phép.
-2. Dùng danh sách của từng kênh hoặc nút trước và sau để đổi tệp. Mục **Trên máy** là tệp riêng của trình duyệt. Thêm lại cùng tên sẽ thay bản riêng trước đó. **Gỡ** loại bản riêng khỏi danh sách và bộ nhớ của trang, giữ nguyên tệp gốc trên máy.
-3. Đổi về **Người mua** để tiếp tục đi chợ. Các nút thêm và gỡ sẽ ẩn. Các kênh đang phát vẫn chạy. Nếu tải lại trang, có thể cần nhấn **Phát** để bật nhạc.
-
-Tệp lưu trong IndexedDB của trình duyệt hiện tại. Ai dùng cùng hồ sơ trình duyệt trên máy đó đều có thể xem chúng. Nếu trình duyệt chặn lưu hoặc hết chỗ, tệp vẫn có thể phát tạm trong trang hiện tại. Xóa dữ liệu trang sẽ xóa danh sách riêng. Không có API tải tệp lên máy chủ từ vai mô phỏng.
-
-### Phát hành nội dung chung cho mọi khách
-
-1. Chọn **Nhân viên → Thêm nhạc & video**. Trong phần **Phát chung qua GitHub**, mở [Đăng nhạc](https://github.com/vinhdo-0201/thuc-pham-sach/upload/main/docs/media/music) để thêm MP3 vào [docs/media/music](docs/media/music), hoặc [Đăng video](https://github.com/vinhdo-0201/thuc-pham-sach/upload/main/docs/media/tv) để thêm video vào [docs/media/tv](docs/media/tv).
-2. Dùng tài khoản GitHub có quyền ghi, chọn tệp và xác nhận **Commit changes** vào `main`. Vai nhân viên trong mô phỏng không cấp quyền ghi GitHub. Mọi tệp đăng vào kho đều công khai. Chỉ đăng nội dung bạn có quyền chia sẻ. Ưu tiên MP4 H.264/AAC. Đặt số 01, 02 ở đầu tên để sắp xếp. Video riêng sẽ thay phim mẫu `Cho-tuoi.mp4` trong danh sách. Đã nhận tệp nhạc 01.mp3.
-3. Chờ GitHub Pages triển khai rồi chọn **Làm mới**. Trang 3D đang mở ở thẻ hiện hành tự kiểm tra lại sau mỗi 5 phút. Trình phát đọc tên tệp từ GitHub và phát tệp từ chính GitHub Pages. Khi GitHub giới hạn truy vấn, trang dùng danh sách đã lưu hoặc `docs/media/playlist.json` của bản dựng gần nhất. Mỗi người có thể điều khiển phát riêng. Không đồng bộ từng giây giữa các thiết bị.
-
-Khi chạy cục bộ, chép vào [public/media/tv](public/media/tv) hoặc [public/media/music](public/media/music). Với Vinext, `npm run dev` và `npm run build` tự tạo lại `public/media/playlist.json`. Lệnh `npm run build:pages` cập nhật cả danh sách dự phòng từ các tệp công khai. Dùng tên khác với tệp nguồn để tránh bị ghi đè khi dựng lại.
+Chỉ đưa tệp được phép chia sẻ công khai vào hai thư mục này. Quyền tải lên, đổi tên và di chuyển phụ thuộc tài khoản Drive. Đổi vai trong siêu thị không cấp quyền quản lý tệp. Giữ đuôi tệp khi đổi tên, chẳng hạn `Tên phim.mp4` hoặc `06.mp3`.
 
 ### Video trên TV 3D
 
-Trình phát giữ nguyên tỷ lệ video ngang, vuông hoặc dọc. TV và trình chọn tệp riêng cùng nhận 62 đuôi tệp trong [videoFormats3.js](public/ui/videoFormats3.js). Đuôi MP4 có thể chứa H.264, H.265 hoặc các chuẩn hình khác. Khả năng phát phụ thuộc vào bộ giải mã của thiết bị.
+Chọn phim trong **TV & nhạc** hoặc nhấn **T** để xem trọn hình trong khung 3D. Phim giữ tỷ lệ gốc, có thể có viền đen khi tỷ lệ phim khác màn hình. Di chuột hoặc chạm để hiện điều khiển. Nhấn **F** để chuyển toàn màn hình. Nhấn **T** hoặc **Esc** để về nhân vật, hai TV vẫn chiếu tiếp đúng vị trí đang xem.
 
-- Nếu có bản tương thích cho đúng nội dung video, TV đọc bản đó từ `docs/media/compat`. Khi thay tệp cùng tên, TV kiểm tra mã đối tượng Git để tránh phát bản cũ. Tên có dấu và dấu cách được giữ nguyên.
-- Với tệp khác, trình duyệt thử phát gốc. Nếu không đọc được hoặc chỉ có âm thanh mà thiếu hình, TV tự thử chuyển trong một worker trên thiết bị. Nút **Sửa lỗi hình hoặc tiếng** chạy chuyển đổi thủ công khi bản gốc bị lỗi. Có thể hủy hoặc đổi video trong lúc chờ. Danh sách giữ tối đa hai bản chuyển trong bộ nhớ tạm.
-- Lần đầu cần chuyển, worker tải bộ giải mã [FFmpeg.wasm](https://github.com/ffmpegwasm/ffmpeg.wasm) `@ffmpeg/core 0.12.10` từ jsDelivr hoặc unpkg, khoảng 32 MB, kiểm tra tính toàn vẹn trước khi chạy. Tệp riêng nằm trên máy người dùng. Bộ chuyển có thể không đọc được tệp hỏng, có DRM, cần bộ giải mã đặc biệt hoặc vượt bộ nhớ thiết bị.
-- Với video dài, có thể chuẩn bị sẵn MP4 H.264/AAC trên máy có FFmpeg. Từ gốc kho đã cập nhật, chạy `node local/prepare-tv.mjs "ten-video.mkv"`, rồi đưa `docs/media/playlist.json` và bản MP4 mới trong `docs/media/compat` lên cùng nhánh. Bỏ tham số để chuẩn bị cả thư mục. Khi gỡ nội dung công khai, kiểm tra cả bản tương thích và các tên trùng nội dung.
+Trình phát dùng chung một phần tử video cho cả hai TV và chế độ xem lớn. Khi xem lớn, trình duyệt hiển thị trực tiếp khung hình gốc. Mô phỏng mua hàng vẫn chạy, cảnh bị che tạm ngừng vẽ.
 
-**[ĐÃ KIỂM THỬ]** Chrome chạy không giao diện đã hiện video dọc HEVC của người dùng bằng bản MP4 H.264/AAC chuẩn bị sẵn, tua gần cuối và tự lặp ở tốc độ thường khi mô phỏng 3×. Đã thử bộ chuyển trong trình duyệt với mười tệp mẫu gồm MP4/HEVC, AVI, FLV, MKV, MOV, MPG, OGV, TS, WebM và WMV. Chưa thử trực tiếp trên Cốc Cốc của người dùng.
+Ưu tiên MP4 H.264/AAC để phát trên nhiều trình duyệt. Nếu không giải mã được phim đầu tiên, TV thử phim kế tiếp. Khi chọn thủ công một phim chưa được hỗ trợ, chẳng hạn **Goku vs Jiren** trên thiết bị thiếu HEVC, bấm **Xem trên Google Drive**. Tệp gốc giữ nguyên trên Drive.
 
 ### Nghe nhạc trong siêu thị
 
 TV khởi động ở chế độ tắt tiếng. Nhạc thử phát sau thao tác đầu tiên. Khi nhân vật ở ngoài, cả hai kênh đều im lặng. Đi vào trong và đến gần TV để nghe to hơn. Thanh âm lượng đặt mức tối đa cho từng kênh. Thay đổi góc nhìn hoặc tốc độ mô phỏng không ảnh hưởng tới tốc độ phát. Nếu trình duyệt chặn tự phát, mở **TV & nhạc** rồi nhấn **Phát** ở nhạc nền.
 
-Từng kênh mặc định lặp một tệp. Khi có nhiều tệp, nhấn **Lặp một tệp** để chuyển sang **Lặp danh sách**. Trình phát căn trọn khung, có thể có viền đen. Mặt TV dùng texture 960 × 540. Mã không chặn theo thời lượng, nhưng codec, bộ giải mã, dung lượng lưu trữ và giới hạn nơi triển khai vẫn áp dụng.
+Từng kênh mặc định lặp một tệp. Khi có nhiều tệp, nhấn **Lặp một tệp** để chuyển sang **Lặp danh sách**. Trình phát căn trọn khung, có thể có viền đen. Hai TV dùng chung một khung vẽ 1920 × 1080 trên máy tính hoặc 640 × 360 trên điện thoại. Chế độ xem lớn hiển thị trực tiếp video gốc. Mã không chặn theo thời lượng, nhưng codec, bộ giải mã, dung lượng lưu trữ và giới hạn nơi triển khai vẫn áp dụng.
 
 Quyền phát hành nội dung chung phụ thuộc quyền ghi thư mục, kho Git và nhánh phát hành. Chỉ cấp các quyền này cho quản trị viên phụ trách. Vai Nhân viên trong trò mô phỏng không cấp quyền ghi. Khách truy cập có thể đọc các tệp đã phát hành. Chỉ dùng nội dung được phép chia sẻ.
 

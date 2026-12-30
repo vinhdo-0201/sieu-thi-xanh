@@ -31,17 +31,17 @@ Nếu iPhone bị văng ngay khi mở cảnh 3D, hãy [đặt lại về Mượt
 
 Ở vai **Người mua**, chọn **Lấy xe đẩy** hoặc nhấn **G** để nhân vật đến bãi bên cạnh bảo vệ. Bạn cũng có thể bấm trực tiếp vào dãy xe. Chọn **Trả xe** hoặc nhấn **G** lần nữa để đưa xe về bãi. Nhấn **Esc** để dừng tự đi. Đổi vai hoặc về lối vào sẽ trả xe. Các món đã chọn vẫn còn trong giỏ thử.
 
-Hai TV treo giữa lối đi, một hướng ra cửa chính, một hướng về quầy thanh toán. Cả hai cùng phát một video. Chạm vào màn hình, chọn **Xem TV** hoặc nhấn **T** để xem gần từ phía đang đứng. Kéo hoặc vuốt lên để nhìn trần, kéo xuống để cúi, nhấn **Home** để về góc dọc mặc định. Chọn **0,5×**, **1×**, **2×** hoặc **3×** ở mép trên để đổi tốc độ mô phỏng. TV và nhạc luôn chạy ở tốc độ thường.
+Hai TV treo giữa lối đi, một hướng ra cửa chính, một hướng về quầy thanh toán. Cả hai cùng phát một video. Chạm vào màn hình, chọn **Xem TV** hoặc nhấn **T** để xem trọn hình. Nhấn **F** để chuyển toàn màn hình và **Esc** để trở về nhân vật. Kéo hoặc vuốt lên để nhìn trần, kéo xuống để cúi, nhấn **Home** để về góc dọc mặc định. Chọn **0,5×**, **1×**, **2×** hoặc **3×** ở mép trên để đổi tốc độ mô phỏng. TV và nhạc luôn chạy ở tốc độ thường.
 
-Chọn **Nhân viên → Thêm nhạc & video → Phát chung qua GitHub**. Nhấn [Đăng nhạc](https://github.com/vinhdo-0201/thuc-pham-sach/upload/main/docs/media/music) hoặc [Đăng video](https://github.com/vinhdo-0201/thuc-pham-sach/upload/main/docs/media/tv), lưu vào nhánh `main` bằng tài khoản có quyền ghi rồi bấm **Làm mới** sau khi GitHub Pages cập nhật. Các tệp này công khai. Phần **Chỉ trên máy này** cho phép thử tệp riêng trong trình duyệt.
+Chọn **TV & nhạc** để đổi phim hoặc nhạc. TV tự đọc phim từ thư mục **Video TV** trên Google Drive. Nhạc 01–02 đi kèm trang, các bản 03–05 nằm trong **Nhạc nền** trên Drive. Đưa tệp vào đúng thư mục để cập nhật danh sách mà không cần sửa GitHub.
 
-TV tự thử chuyển định dạng khi tệp gốc không hiện hình. Để phát nhanh trên nhiều thiết bị, ưu tiên MP4 H.264/AAC. Xem [cách xử lý video HEVC, MKV, AVI và MOV](NANG-CAP-3D.md#video-trên-tv-3d).
+Phim phát từ tệp gốc. Thiết bị không hỗ trợ HEVC có thể chọn **Xem trên Google Drive**. Xem [hướng dẫn TV](NANG-CAP-3D.md#video-trên-tv-3d).
 
 Nhạc chỉ nghe được khi nhân vật ở trong siêu thị. Càng gần TV, âm lượng càng lớn. Nếu trình duyệt chưa cho phát tự động, chọn **TV & nhạc → Nhạc nền → Phát**.
 
 [Góc máy, 10 khách 3D, TV, MP3 và hướng dẫn cho quản trị viên](NANG-CAP-3D.md)
 
-Chọn **Vào siêu thị** để đi qua cửa kính tự động. Nhấn **V** để nhìn từ trên cao và chọn điểm đến, hoặc nhấn **M** để mở danh sách các quầy. Bảy khách tự đi mua sắm, lấy hàng, xếp hàng ở máy tính tiền và mang túi ra cửa trước. Khi chạm dải gạch vàng ở mép đường, khách tự động biến mất. Họ quay lại từ làn bên kia. Người chơi dừng tại mép đường ở cả hai vai và có thể đi ngược vào.
+Chọn **Vào siêu thị** để đi qua cửa kính tự động. Nhấn **V** để nhìn từ trên cao và chọn điểm đến, hoặc nhấn **M** để mở danh sách các quầy. Tám khách xách giỏ và hai khách đẩy xe đều lấy hàng, xếp hàng, thanh toán và mang túi ra cửa trước. Khi chạm dải gạch vàng ở mép đường, khách tự động biến mất. Họ quay lại từ làn bên kia. Người chơi dừng tại mép đường ở cả hai vai và có thể đi ngược vào.
 
 - **Góc nhìn → 10 khách 3D** mở danh sách 7 khách xách giỏ và 3 khách đẩy xe. Bấm **Toàn thân** hoặc **Mặt sau** để đổi góc máy. Sáu khách mặc đồ thường có thêm **Xem mặt** sau khi chọn **Toàn thân**.
 - **Theo dõi khách** hoặc phím **K** đưa máy quay đến cạnh một khách đang mua sắm. Xem khách với tay lấy từng món trên kệ, xem hàng và bỏ vào giỏ. Ở quầy tính tiền, khách đặt từng món lên băng chuyền, thu ngân quét mã và đóng túi. Màn hình ghi số món đã quét và tổng tiền. Khách chạm thẻ rồi xách túi đi ra.

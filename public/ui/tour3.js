@@ -295,11 +295,31 @@ export function createTour({displayed,practice,products,close,interact,cartCount
   }catch{}
   const joy=area.querySelector('#joystick');
   const events=new AbortController(),listen=(target,type,handler,opts={})=>target.addEventListener(type,handler,{...opts,signal:events.signal});
-  const media=createMedia(surface,listen,()=>selectView('tv'),events.signal,mobile&&safeStart);
+  const media=createMedia(surface,listen,()=>{
+    if(angles.current?.id!=='tv')selectView('tv');
+    else revealTV();
+  },events.signal,mobile&&safeStart);
+  // Mount once. Switching between the 3D texture and the full picture must
+  // not move the decoder, reload the source, or reset a seek in progress.
+  surface.append(media.video);
+  let hideTV;
+  function revealTV(){
+    if(angles.current?.id!=='tv')return;
+    clearTimeout(hideTV);
+    surface.classList.remove('tv-idle');
+    if(!media.video.hidden&&!media.video.paused){
+      hideTV=setTimeout(()=>surface.classList.add('tv-idle'),2400);
+    }
+  }
+  for(const event of ['pointermove','pointerdown','focusin','keydown'])listen(surface,event,revealTV);
+  for(const event of ['playing','pause','emptied'])listen(media.video,event,revealTV);
+  events.signal.addEventListener('abort',()=>clearTimeout(hideTV),{once:true});
   function leaveView(){
-    const wasTV=angles.current?.id==='tv';
-    angles.set(null);back.hidden=true;surface.classList.remove('view-mode','tv-view');
-    if(wasTV&&media.releaseHD())ren?.invalidate(scene.tv.pic);
+    if(angles.current?.id==='tv'){
+      clearTimeout(hideTV);nextDraw=0;
+      if(media.open)media.show(false);
+    }
+    angles.set(null);back.hidden=true;surface.classList.remove('view-mode','tv-view','tv-idle');
     dirty=true;
   }
   function allCustomers(){
@@ -333,6 +353,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     if(!angles.current)return;
     back.hidden=false;surface.classList.add('view-mode');
     surface.classList.toggle('tv-view',id==='tv');
+    if(id==='tv')revealTV();
   }
   function message(s,ms=2050){
     clearTimeout(timer);notice.textContent=s;notice.hidden=false;
@@ -366,7 +387,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
       <p><b>Thu ngân</b>Chạm quầy thanh toán hoặc chọn Vào quầy để đứng sau máy tính tiền. Mở Kiểm đồ để xem giỏ của khách đầu hàng. Chạm Quét món cho từng món rồi chọn Thu tiền, hoặc nhấn E theo từng bước. Rời quầy để trở lại thanh toán tự động. Xử lý đơn dành cho đơn thử của người chơi.</p>
       <p><b>Di chuyển</b>Dùng WASD hoặc phím mũi tên, giữ Shift để chạy. Chạm sàn để tự đi hoặc đẩy cần điều khiển. Di chuyển thủ công để đổi đường đi.</p>
       <p><b>Góc nhìn</b>Kéo ngang để xoay, kéo lên để ngẩng, kéo xuống để cúi. Dùng J và L để xoay, Page Up và Page Down để nhìn lên xuống, Home để nhìn thẳng lại. Giữ Shift và lăn chuột để thu phóng. Nhấn C đổi góc nhìn, E mở quầy.</p>
-      <p><b>TV và nhạc</b>Hai TV treo giữa lối đi, một hướng ra cửa chính, một hướng về quầy thanh toán. Chạm vào màn hình hoặc nhấn T để xem TV ở phía bạn đang đứng. Nhấn T lần nữa để trở về nhân vật. Âm thanh chỉ bật khi nhân vật đã vào trong. Càng gần TV, nhạc càng to. Quản trị viên quản lý tệp bên ngoài siêu thị.</p>
+      <p><b>TV và nhạc</b>Chọn phim trong TV &amp; nhạc, chạm TV hoặc nhấn T để xem trọn hình. Nhấn F để xem toàn màn hình. Chạm hoặc di chuột để hiện nút điều khiển. Nhấn T hoặc Esc để về nhân vật, phim vẫn phát trên hai TV. Âm thanh chỉ bật khi nhân vật đã vào trong. Càng gần TV, nhạc càng to.</p>
       <p><b>Phím tắt</b>V xem toàn cảnh, M mở bản đồ, R về cửa trước, F phóng to, Esc dừng tự đi hoặc đóng cửa sổ.</p>
       <button class="shop-primary" data-demo="close">Tiếp tục đi chợ</button></div>`);
   }
@@ -988,7 +1009,8 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     if(!onScreen||document.hidden){old=0;return}
     request=requestAnimationFrame(loop);
     // Keep elapsed time for the next simulation step on high-refresh phones.
-    if(mobile&&stamp<nextDraw&&old)return;
+    const film=angles.current?.id==='tv'&&!media.video.hidden;
+    if((mobile||film)&&stamp<nextDraw&&old)return;
     const dialog=document.querySelector('dialog[open]');
     const atCounter=!!dialog?.classList.contains('panel-cash')&&surface.clientWidth>960;
     const desk=serving()&&dialog?.classList.contains('panel-orders');
@@ -1041,6 +1063,12 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     }
     if(watch.current&&!watch.current.visible)watch.set(subject(allCustomers(),watch.current),watch.portrait);
     counter.refresh();
+    // Keep shopping and checkout ticking, but leave video compositing to
+    // the browser instead of redrawing a whole store hidden behind it.
+    if(film&&!dialog){
+      media.position(cart.body());nextDraw=stamp+1000/30;
+      return;
+    }
     const working=Number(serving());
     const busy=!!(watch.current||delivery.current||drag||goal||walker.active||time<settle||time<inspectUntil+.42);
     const lightMobile=mobile&&quality==='low'&&ren.gpu;

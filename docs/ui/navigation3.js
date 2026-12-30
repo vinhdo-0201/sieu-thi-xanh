@@ -1,5 +1,5 @@
-import {engine,exchange,disableNavigation,checkout,slide,open,frontZ} from './plan3.js?v=20261230-tv3';
-import {angleDelta,ease,strideMetres} from './motion3.js?v=20261230-tv3';
+import {engine,exchange,disableNavigation,checkout,slide,open,frontZ} from './plan3.js?v=20261230-drive1';
+import {angleDelta,ease,strideMetres} from './motion3.js?v=20261230-drive1';
 
 export const queuePitch=1.34, clearance=1.04, playerSpace=.82;
 export const queuePoint=i=>checkout.spot(.008,1.434+queuePitch*i);

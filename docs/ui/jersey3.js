@@ -1,8 +1,8 @@
-import {cast} from './cast3.js?v=20261230-tv3';
-import {fieldGeometry,fitProfile} from './squad3.js?v=20261230-tv3';
+import {cast} from './cast3.js?v=20261230-drive1';
+import {fieldGeometry,fitProfile} from './squad3.js?v=20261230-drive1';
 import {CanvasTexture,MeshStandardMaterial,SRGBColorSpace,RepeatWrapping,
   LinearMipmapLinearFilter} from './lib/three.core.min.js';
-import {mobile,image,group,box,tube,hoop,half} from './mesh3.js?v=20261230-tv3';
+import {mobile,image,group,box,tube,hoop,half} from './mesh3.js?v=20261230-drive1';
 
 const gold='#ffcc54',navy='#191e2b',cream='#fff6de';
 const face='px "DejaVu Sans",Arial,sans-serif';

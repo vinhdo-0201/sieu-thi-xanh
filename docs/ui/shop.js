@@ -1,4 +1,4 @@
-import { mobile } from './device3.js?v=20261230-tv3';
+import { mobile } from './device3.js?v=20261230-drive1';
 import { request as api, imageURL } from './session.js?v=20261212-2';
 import { accountForm, walletMarkup } from './member.js?v=20261212-2';
 import { esc, ico, num, money, fuzzy, options, dateVN } from './kit.js?v=20261212-2';
@@ -112,7 +112,7 @@ async function setupTour() {
     return;
   }
   try {
-    const { mountDemo } = await import('./demo3.js?v=20261230-tv3');
+    const { mountDemo } = await import('./demo3.js?v=20261230-drive1');
     if (!slot.isConnected) return;
     tour = mountDemo(slot);
     if (location.hash === '#market-3d') slot.scrollIntoView({ block: 'start' });

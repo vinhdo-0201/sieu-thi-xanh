@@ -1,7 +1,7 @@
-import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-tv3';
-import {createChecks,restoreLog,valid} from './checks3.js?v=20261230-tv3';
-import { samples as basics } from './sample3.js?v=20261230-tv3';
-import {range} from './assortment3.js?v=20261230-tv3';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive1';
+import {createChecks,restoreLog,valid} from './checks3.js?v=20261230-drive1';
+import { samples as basics } from './sample3.js?v=20261230-drive1';
+import {range} from './assortment3.js?v=20261230-drive1';
 const samples=[...basics,...range];
 
 // This session has no connection to shop accounts, payment, or the order API.

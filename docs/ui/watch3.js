@@ -1,9 +1,9 @@
-import {cast} from './cast3.js?v=20261230-tv3';
-import {kitFor} from './manutdKits3.js?v=20261230-tv3';
+import {cast} from './cast3.js?v=20261230-drive1';
+import {kitFor} from './manutdKits3.js?v=20261230-drive1';
 import {Vector3} from './lib/three.core.min.js';
-import {activity,registerState,scannedAmount,till,stages} from './timing3.js?v=20261230-tv3';
-import {engine,exchange,disableNavigation,checkout,local,frontZ,backZ} from './plan3.js?v=20261230-tv3';
-import {ease,angleDelta} from './motion3.js?v=20261230-tv3';
+import {activity,registerState,scannedAmount,till,stages} from './timing3.js?v=20261230-drive1';
+import {engine,exchange,disableNavigation,checkout,local,frontZ,backZ} from './plan3.js?v=20261230-drive1';
+import {ease,angleDelta} from './motion3.js?v=20261230-drive1';
 import {ico} from './kit.js?v=20261212-2';
 
 const rates=[.5,1,2,3];

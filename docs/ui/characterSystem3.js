@@ -1,10 +1,10 @@
 import {AnimationMixer,Group,Vector3,Quaternion,Euler,LoopOnce,Box3,Frustum,Matrix4,Sphere} from './lib/three.core.min.js';
-import {dressSupporter} from './jersey3.js?v=20261230-tv3';
-import {AssetLoader,shopperRoles} from './assetLoader3.js?v=20261230-tv3';
-import {models} from './models3.js?v=20261230-tv3';
-import {createLighting} from './lighting3.js?v=20261230-tv3';
-import {stages,registerState,till,take} from './timing3.js?v=20261230-tv3';
-import {ground} from './life3.js?v=20261230-tv3';
+import {dressSupporter} from './jersey3.js?v=20261230-drive1';
+import {AssetLoader,shopperRoles} from './assetLoader3.js?v=20261230-drive1';
+import {models} from './models3.js?v=20261230-drive1';
+import {createLighting} from './lighting3.js?v=20261230-drive1';
+import {stages,registerState,till,take} from './timing3.js?v=20261230-drive1';
+import {ground} from './life3.js?v=20261230-drive1';
 
 // +Z forward means anatomical right at -X. Hand space is fingers down,
 // thumb towards +Z. Correct different local bind axes here, in XYZ radians.
@@ -21,7 +21,7 @@ export const boneMap={
   ]
 };
 const canonical=s=>s.replace(/^mixamorig[:_]?/i,'').replace(/[^a-z0-9]/gi,'').toLowerCase();
-import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-tv3';
+import {engine,exchange,disableNavigation} from './plan3.js?v=20261230-drive1';
 const clips=['idle','scan_item','reach_pick','carry_bag','pay','place_on_counter','walk','hold_basket'];
 export function motionState(c,cashier=false,wasWalking=false){
   if(!c)return 'idle';
