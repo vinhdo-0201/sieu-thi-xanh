@@ -37,7 +37,7 @@ export function displayView() {
         <label class="field"><span>Ngày kết thúc</span><input type="date" name="endsOn" value="${esc(d.endsOn)}"></label></div>
       <p>Ngày tính theo giờ Việt Nam. Để trống ngày nếu muốn hiển thị liên tục.</p></div></section>
     <div class="display-save"><button class="btn primary" type="submit">${ico('check',16)} Lưu trưng bày</button>
-      <a class="btn secondary" href="/thuc-pham-sach/" target="_blank" rel="noopener">Mở gian hàng</a><p data-display-status role="status"></p></div></form>`;
+      <a class="btn secondary" href="/sieu-thi-xanh/" target="_blank" rel="noopener">Mở gian hàng</a><p data-display-status role="status"></p></div></form>`;
 }
 
 export function editShelf(btn) {

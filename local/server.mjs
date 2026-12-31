@@ -129,7 +129,7 @@ const server = createServer(async (req, res) => {
   }
 });
 server.listen(port, '127.0.0.1', () =>
-  console.log('Thực phẩm sạch đang chạy tại http://localhost:' + server.address().port),
+  console.log('Siêu thị xanh đang chạy tại http://localhost:' + server.address().port),
 );
 for (const signal of ['SIGINT', 'SIGTERM'])
   process.on(signal, () =>

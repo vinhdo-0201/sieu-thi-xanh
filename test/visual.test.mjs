@@ -46,7 +46,7 @@ test('Thư viện GLB r180 ở Pages dùng cùng một bản Three.js và tài n
   const scene={traverse(cb){cb({material,geometry});cb({material:[material],geometry})}};
   disposeModels([scene,scene]);assert.equal(releases,3);assert.equal(closed,1);
   const site=await readFile(new URL('../docs/cho-3d/index.html',import.meta.url),'utf8');
-  assert.match(site,/src="\/thuc-pham-sach\/ui\/demo3\.js\?v=/);
+  assert.match(site,/src="\/sieu-thi-xanh\/ui\/demo3\.js\?v=/);
 });
 
 test('IK đạt cổ tay khi vai xoay và giữ nguyên chiều dài cánh tay',()=>{

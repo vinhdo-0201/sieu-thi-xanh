@@ -1,4 +1,5 @@
 // Street, glazed entrance and receiving bay. All dimensions use the floor plan in metres.
+import { storeName } from './brand.js';
 import {group,box,tube,ball,plane,hoop,image,half,tau,seeded,shade} from './mesh3.js';
 import {awning,buildStreet} from './street3.js';
 import {engine,exchange,disableNavigation,frontZ,backZ,bounds} from './plan3.js';
@@ -102,7 +103,7 @@ function portal(world,staff,wood,plant,photos){
   if(!staff){
     box(node,0,4.79,.325,29.91,1.98,.46,green,.051);
     for(const y of [3.88,5.72])box(node,0,y,.569,29.91,.047,.068,brass);
-    type(node,.679,4.78,.565,8.84,1.47,'Thực phẩm sạch',ivory,green,true);
+    type(node,.679,4.78,.565,8.84,1.47,storeName,ivory,green,true);
     emblem(node,-4.39,4.78,.645,.693);
     for(const s of [-1,1]){
       for(let j=0;j<9;j++)box(node,s*(5.66+j*.451),4.79,.624,.024,1.026,.061,brass,0,0,0,-.337);
@@ -220,7 +221,7 @@ function truck(world){
     box(g,s*1.104,1.919,-2.027,.107,2.23,4.119,body,.032);
     const art=group(g,s*1.16,1.925,-2.07,s*half);
     box(art,0,0,0,4.067,1.44,.01,green);
-    type(art,.26,0,.018,3.065,.684,'Thực phẩm sạch',ivory,green,true);
+    type(art,.26,0,.018,3.065,.684,storeName,ivory,green,true);
     emblem(art,-1.62,0,.02,.303);
     for(const y of [.836,2.956])box(g,s*1.166,y,-2.02,.047,.107,4.21,metal).finish='metal';
     for(let i=0;i<18;i++){

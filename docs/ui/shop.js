@@ -1,3 +1,4 @@
+import { storeName } from './brand.js?v=20261212-2';
 import { mobile } from './device3.js?v=20261230-cart3';
 import { request as api, imageURL } from './session.js?v=20261212-2';
 import { accountForm, walletMarkup } from './member.js?v=20261212-2';
@@ -74,7 +75,7 @@ const rich = {
   'THIT-NGUOI-HOP': 'Thịt nguội dạng khối có thể thái lát, áp chảo hoặc làm nhân bánh mì.',
 };
 function brand() {
-  return `<a class="food-brand" href="/thuc-pham-sach/" aria-label="Thực phẩm sạch, trang chủ"><img src="/thuc-pham-sach/mark.svg" width="39" height="39" alt=""><span>Thực phẩm sạch</span></a>`;
+  return `<a class="food-brand" href="/sieu-thi-xanh/" aria-label="${storeName}, trang chủ"><img src="/sieu-thi-xanh/mark.svg" width="39" height="39" alt=""><span>${storeName}</span></a>`;
 }
 function catIcon(cat) {
   return (
@@ -101,7 +102,7 @@ async function setupTour() {
   if (!slot) return;
   // Avoid keeping the photo catalogue and a second WebGL surface active together.
   if (mobile) {
-    slot.innerHTML = `<a class="tour-entry" href="/thuc-pham-sach/cho-3d/">
+    slot.innerHTML = `<a class="tour-entry" href="/sieu-thi-xanh/cho-3d/">
       <svg width="56" height="56" viewBox="0 0 64 64" aria-hidden="true">
         <path fill="#bd2034" d="M22 6 10 11 2 27l11 6 4-6v31h30V27l4 6 11-6-8-16L42 6Z"/>
         <path fill="#fff" d="M22 6q10 13 20 0l-4-1q-6 6-12 0ZM3 25l11 6-1 2-11-6Zm58 0-11 6 1 2 11-6ZM24 21h16v4l-9 21h-6l9-20H24Z"/>
@@ -118,7 +119,7 @@ async function setupTour() {
     if (location.hash === '#market-3d') slot.scrollIntoView({ block: 'start' });
   } catch (error) {
     console.warn('Không tải được cửa hàng 3D', error);
-    slot.innerHTML = '<p class="tour-loading"><a href="/thuc-pham-sach/cho-3d/">Mở riêng cửa hàng 3D</a></p>';
+    slot.innerHTML = '<p class="tour-loading"><a href="/sieu-thi-xanh/cho-3d/">Mở riêng cửa hàng 3D</a></p>';
   }
 }
 function template() {
@@ -126,7 +127,7 @@ function template() {
  ${shopNotice ? `<aside class="shop-notice"><div class="food-wrap">${ico('bell',16)}<span>${esc(shopNotice)}</span></div></aside>` : ''}
  <main class="food-wrap storefront">
    <section class="food-hero" aria-labelledby="market-heading">
-     <img src="/thuc-pham-sach/food/gian-rau.webp" alt="Giỏ rau củ dưới nắng với cà chua, cà rốt và bơ" fetchpriority="high">
+     <img src="/sieu-thi-xanh/food/gian-rau.webp" alt="Giỏ rau củ dưới nắng với cà chua, cà rốt và bơ" fetchpriority="high">
      <div class="hero-scrim"></div>
      <div class="hero-copy"><h1 id="market-heading">Đi chợ cho<br><em>bữa cơm nhà.</em></h1>
        <p>Từ rau củ theo mùa đến miếng thịt cho món kho. Chọn nguyên liệu, xem giá và đặt giao tận nơi.</p>
@@ -147,11 +148,11 @@ function template() {
    ],
    sort,
  )}</select>${ico('chevron', 14)}</label></div><div class="catalog-controls"><div id="food-categories" class="categories"></div><label class="food-search">${ico('search', 16)}<input id="search-food" value="${esc(query)}" placeholder="Tìm thực phẩm…" aria-label="Tìm trong gian hàng" type="search"></label></div><div id="product-grid" class="food-grid"></div></section></main>
- <footer class="food-footer"><div class="food-wrap footer-inner"><div class="food-contact">${brand()}${storeAddress ? '<address>Địa chỉ cửa hàng: ' + esc(storeAddress) + '</address>' : ''}</div><div><a href="/thuc-pham-sach/#catalog">Danh mục và giá bán</a><button data-shop="history">Theo dõi đơn hàng</button><a href="/thuc-pham-sach/quan-tri/">${ico('store', 15)}Quản trị trang web</a></div></div></footer><dialog id="shopping-dialog" aria-labelledby="shopping-title"></dialog><div id="shopping-toast" role="status" hidden></div>`;
+ <footer class="food-footer"><div class="food-wrap footer-inner"><div class="food-contact">${brand()}${storeAddress ? '<address>Địa chỉ cửa hàng: ' + esc(storeAddress) + '</address>' : ''}</div><div><a href="/sieu-thi-xanh/#catalog">Danh mục và giá bán</a><button data-shop="history">Theo dõi đơn hàng</button><a href="/sieu-thi-xanh/quan-tri/">${ico('store', 15)}Quản trị trang web</a></div></div></footer><dialog id="shopping-dialog" aria-labelledby="shopping-title"></dialog><div id="shopping-toast" role="status" hidden></div>`;
 }
 function marketFeature(category, title, description, action, image, tone) {
   return `<article class="market-feature ${tone}">
-    <img src="/thuc-pham-sach/food/${image}.webp" alt="" loading="lazy">
+    <img src="/sieu-thi-xanh/food/${image}.webp" alt="" loading="lazy">
     <div class="feature-copy"><h2>${title}</h2><p>${description}</p>
       <button type="button" data-shop="category" data-name="${esc(category)}">${action}</button>
     </div></article>`;
@@ -199,11 +200,11 @@ async function start() {
     setupTour();
     $('#shopping-dialog').addEventListener('cancel',e=>{e.preventDefault();resumeCheckout=false;close()});
     filterProducts();
-    if (location.hash.startsWith('#kich-hoat=')) return location.replace('/thuc-pham-sach/quan-tri/');
+    if (location.hash.startsWith('#kich-hoat=')) return location.replace('/sieu-thi-xanh/quan-tri/');
     if (location.hash.startsWith('#san-pham=')) { try { productDetail(decodeURIComponent(location.hash.slice('#san-pham='.length))); } catch {} }
     if (location.hash === '#catalog') $('#catalog').scrollIntoView();
   } catch (e) {
-    root.innerHTML = `<div class="boot">${brand()}<p>${esc(e.message)}</p><button class="btn primary" data-shop="retry">Mở lại cửa hàng</button><a href="/thuc-pham-sach/cho-3d/">Dạo chợ 3D không cần đăng nhập</a></div>`;
+    root.innerHTML = `<div class="boot">${brand()}<p>${esc(e.message)}</p><button class="btn primary" data-shop="retry">Mở lại cửa hàng</button><a href="/sieu-thi-xanh/cho-3d/">Dạo chợ 3D không cần đăng nhập</a></div>`;
   }
 }
 let toastTimer;

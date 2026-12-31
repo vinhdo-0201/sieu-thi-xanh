@@ -253,7 +253,7 @@ function startStandalone(slot){
   try{previous=JSON.parse(sessionStorage.getItem(key))}catch{}
   function clear(){try{sessionStorage.removeItem(key)}catch{}}
   if(previous?.time>Date.now()-120000&&(!safe||previous.safe)){
-    slot.innerHTML='<section class="tour-recovery"><strong>Lần mở siêu thị 3D trước bị gián đoạn.</strong><a href="?quality=low">Mở lại ở chế độ Mượt</a><a href="/thuc-pham-sach/">Về cửa hàng</a></section>';
+    slot.innerHTML='<section class="tour-recovery"><strong>Lần mở siêu thị 3D trước bị gián đoạn.</strong><a href="?quality=low">Mở lại ở chế độ Mượt</a><a href="/sieu-thi-xanh/">Về cửa hàng</a></section>';
     slot.addEventListener('click',clear,{once:true});
     return;
   }

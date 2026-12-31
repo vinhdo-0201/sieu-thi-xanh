@@ -37,7 +37,7 @@ export function onlineView() {
     pageTitle(
       'Đơn trực tuyến',
       'Tiếp nhận đơn từ cửa hàng, xác nhận và ghi nhận giao hàng.',
-      `<a href="/thuc-pham-sach/" class="btn secondary">${ico('basket', 16)}Mở cửa hàng</a>`,
+      `<a href="/sieu-thi-xanh/" class="btn secondary">${ico('basket', 16)}Mở cửa hàng</a>`,
     ) +
     `<section class="panel"><div class="toolbar">${searchBox('Tìm mã đơn, khách hàng, số điện thoại…')}${selectUi('list-filter', [['all', 'Mọi trạng thái'], ...Object.entries(states).map(([k, v]) => [k, v[0]])], S.filter, 'Lọc đơn trực tuyến')}</div>${compactPage(rows, (items) => tbl(['Mã đơn', 'Khách hàng', 'Ngày đặt', 'Tổng tiền', 'Trạng thái'], items.map((o) => `<tr><td><button class="code-btn" data-act="web-detail" data-id="${o.id}">${esc(o.code)}</button></td><td>${esc(o.name)}</td><td>${dateVN(o.createdAt.slice(0, 10))}</td><td class="amount">${money(o.total)}</td><td>${pill(...states[o.status])}</td></tr>`).join('')))}</section>`
   );

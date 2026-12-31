@@ -1,5 +1,6 @@
 // The register occupies the front metre. Keep the side aisles and the
 // standing space between the worktop and the back bar clear of props.
+import { storeName } from './brand.js';
 import {registerState,scannedAmount,till} from './timing3.js';
 import {group,box,tube,ball,hoop,image,plane,seeded,shade} from './mesh3.js';
 const dark='#183831',paper='#ffefc9',gold='#d4aa63',black='#21282b';
@@ -44,7 +45,7 @@ function display(g){
     c.textAlign='center';badge(c,384,86,40,'#e6c07e');
     c.fillStyle=paper;c.font='bold 63px Inter,"Segoe UI","DejaVu Sans",Arial,sans-serif';
     const complete=active&&paid>=till.tap;
-    c.fillText(complete?'Đã thanh toán':item?item.name:'Thực phẩm sạch',384,211,682);
+    c.fillText(complete?'Đã thanh toán':item?item.name:storeName,384,211,682);
     c.fillStyle='#d4e6cc';c.font='500 35px Inter,"Segoe UI","DejaVu Sans",Arial,sans-serif';
     const count=active&&customer.scanned;
     const amount=active&&scannedAmount(customer);
@@ -99,7 +100,7 @@ function shoppingBag(g,x,z,yaw,grain){
   box(bag,0,.442,0,.318,.009,.245,'#6a3b1c');
   const logo=image(384,320,(c,w,h)=>{
     c.fillStyle='#dca55e';c.fillRect(0,0,w,h);badge(c,192,120,83,dark);
-    c.fillStyle=dark;c.textAlign='center';c.font='bold 44px Inter,"Segoe UI","DejaVu Sans",sans-serif';c.fillText('Thực phẩm sạch',192,249,335);
+    c.fillStyle=dark;c.textAlign='center';c.font='bold 44px Inter,"Segoe UI","DejaVu Sans",sans-serif';c.fillText(storeName,192,249,335);
   });
   panel(bag,0,.227,.14,.22,.183,logo);
   for(let i=-2;i<=2;i++)ball(bag,i*.053,.469,.012,.054,.108+i*.01,.046,i%2?'#607e28':'#a0b643',11,-.46,0,-i*.23);
@@ -116,7 +117,7 @@ function backBar(g,grain,slat){
   const logo=image(768,370,(c,w,h)=>{
     c.fillStyle=dark;c.fillRect(0,0,w,h);badge(c,w/2,81,78,'#f2cb83');
     c.textAlign='center';c.fillStyle=paper;c.font='bold 82px Inter,"Segoe UI","DejaVu Sans",sans-serif';
-    c.fillText('Thực phẩm sạch',w/2,258,690);
+    c.fillText(storeName,w/2,258,690);
     c.fillStyle=gold;c.fillRect(258,314,252,4);
   });
   panel(g,0,2.161,-1.343,1.03,.496,logo);

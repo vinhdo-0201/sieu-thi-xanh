@@ -45,7 +45,7 @@ export function esc(v) {
   );
 }
 export function ico(name, size = 18) {
-  return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/thuc-pham-sach/ui/icons.svg#${esc(name)}"></use></svg>`;
+  return `<svg class="ico" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="/sieu-thi-xanh/ui/icons.svg#${esc(name)}"></use></svg>`;
 }
 const nf = new Intl.NumberFormat('vi-VN');
 export const num = (n) => nf.format(Number(n) || 0);

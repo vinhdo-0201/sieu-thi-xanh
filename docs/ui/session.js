@@ -1,6 +1,7 @@
 // GitHub Pages has no server of its own. On Pages, never rely on cookies
 // belonging to the API host. The local application still uses HttpOnly cookies.
-export const pages = location.origin === 'https://vinhdo-0201.github.io';
+import { pagesOrigin, pagesPath } from './brand.js?v=20261212-2';
+export const pages = location.origin === pagesOrigin;
 const apiHost = pages ? 'https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site' : '';
 const key = 'thuc-pham-sach:session:v1';
 let active = '';
@@ -16,7 +17,7 @@ function remember(session) {
 }
 export function imageURL(path) {
   if (!pages || !path) return path;
-  return path.startsWith('/api/shop/photos/') ? apiHost + path : '/thuc-pham-sach' + path;
+  return path.startsWith('/api/shop/photos/') ? apiHost + path : pagesPath + path;
 }
 export async function request(path, data) {
   const login = ['login','member/login','member/register','admin/login'].includes(path);
@@ -62,5 +63,5 @@ window.addEventListener('pageshow', event => { if (event.persisted) location.rel
 // During the changeover, old cached GitHub frames may still load from here.
 if (location.hostname === 'thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site' && window.top === window) {
   const admin = document.getElementById('kho-thuc-pham');
-  location.replace('https://vinhdo-0201.github.io/thuc-pham-sach/' + (admin ? 'quan-tri/' : '') + location.hash);
+  location.replace(pagesOrigin + pagesPath + '/' + (admin ? 'quan-tri/' : '') + location.hash);
 }

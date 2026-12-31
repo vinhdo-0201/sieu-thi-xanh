@@ -2,7 +2,7 @@ import { readStoreAddress } from './store-profile.mjs';
 import { initialize } from './repository.mjs';
 import { catalogPhoto } from './seed-catalog.mjs';
 
-const brand = 'Thực phẩm sạch';
+const brand = 'Siêu thị xanh';
 const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 const pathOf = id => '/thuc-pham/' + encodeURIComponent(id);
 const money = value => new Intl.NumberFormat('vi-VN', {style:'currency', currency:'VND'}).format(value);

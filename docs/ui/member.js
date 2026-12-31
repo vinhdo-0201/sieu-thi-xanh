@@ -3,7 +3,7 @@ import { esc, ico, money, stamp, topupStatusLabel } from './kit.js?v=20261212-2'
 
 export function accountForm(register) {
   return `<form class="cart-body member-form" data-member-form="${register?'register':'login'}">
-  ${register ? '' : `<a class="staff-login-link" href="/thuc-pham-sach/quan-tri/">${ico('store', 17)}Quản trị / Nhân viên</a>`}
+  ${register ? '' : `<a class="staff-login-link" href="/sieu-thi-xanh/quan-tri/">${ico('store', 17)}Quản trị / Nhân viên</a>`}
   ${register ? '<label class="field"><span>Họ tên</span><input name="name" maxlength="100" required autocomplete="name"></label>' : ''}
   <label class="field"><span>${register ? 'Tên đăng nhập' : 'Tên đăng nhập hoặc số điện thoại'}</span><input name="username" required minlength="3" maxlength="40" autocomplete="username" autocapitalize="none"></label>
   ${register ? '<label class="field"><span>Số điện thoại (tùy chọn)</span><input name="phone" type="tel" autocomplete="tel" maxlength="30"></label>' : ''}
@@ -15,7 +15,7 @@ export function accountForm(register) {
 export function walletMarkup(member,wallet) {
   const {balance,entries,topups,bank}=wallet;
   return `<div class="cart-body member-wallet"><div class="wallet-balance"><small>Số dư của ${esc(member.name)}</small><strong>${money(balance)}</strong></div>
-  ${member.role==='admin'?'<a class="shop-primary" href="/thuc-pham-sach/quan-tri/">Mở trang quản trị</a>':''}
+  ${member.role==='admin'?'<a class="shop-primary" href="/sieu-thi-xanh/quan-tri/">Mở trang quản trị</a>':''}
   ${member.role === 'customer' && !member.hasPhone ? '<details><summary>Thêm số điện thoại để đăng nhập</summary><form class="member-form" data-member-form="phone"><label class="field"><span>Số điện thoại</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" required></label><p class="form-error" role="alert" hidden></p><button type="submit" class="shop-primary">Lưu số điện thoại</button></form></details>' : ''}
   <h3>Nạp bằng chuyển khoản</h3>
   ${bank?`<form data-member-form="topup" class="member-form"><label class="field"><span>Số tiền (₫)</span><input type="number" name="amount" value="50000" min="10000" max="5000000" step="1" required></label><p class="form-error" role="alert" hidden></p><button type="submit" class="shop-primary">Tạo mã nạp</button></form>`:'<p>Cửa hàng chưa kết nối ngân hàng để nhận tiền nạp.</p>'}

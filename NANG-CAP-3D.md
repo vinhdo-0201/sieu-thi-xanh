@@ -1,6 +1,6 @@
 # Siêu thị 3D · Hướng dẫn và kết quả kiểm thử
 
-[Mở siêu thị 3D](https://vinhdo-0201.github.io/thuc-pham-sach/cho-3d/) rồi chọn **Vào siêu thị**. Hai TV treo giữa lối đi, hướng ra cửa chính và về quầy thanh toán. Nhấn **T** để xem trọn hình và **Esc** để trở về.
+[Mở siêu thị 3D](https://vinhdo-0201.github.io/sieu-thi-xanh/cho-3d/) rồi chọn **Vào siêu thị**. Hai TV treo giữa lối đi, hướng ra cửa chính và về quầy thanh toán. Nhấn **T** để xem trọn hình và **Esc** để trở về.
 
 Chọn **Góc nhìn → 10 khách 3D** để xem từng người. Bảy mẫu được dựng theo tư liệu, gồm Ronaldo, Phú Lê, Huấn Hoa Hồng, Trường Con, Tiến Bịp và hai phiên bản Khá Bảnh. Ba khách còn lại mặc áo MU số 8, 10 và 18. Khách vừa ra ngoài sẽ quay lại sau vài giây.
 
@@ -167,7 +167,7 @@ Giữ 33 sản phẩm gốc, ảnh và mô hình hiện hữu, quyền người 
 
 ## 6. Nguồn
 
-[So sánh với bản gốc](https://github.com/vinhdo-0201/thuc-pham-sach/compare/525485b25e2ea627f8afbab2d8b716ea9116b90b...main) · [Mã cảnh và giao diện](public/ui/) · [Các bộ kiểm thử](test/). Bản nâng cấp kế thừa `ed71007`, `c60302c` và `280668e`.
+[So sánh với bản gốc](https://github.com/vinhdo-0201/sieu-thi-xanh/compare/525485b25e2ea627f8afbab2d8b716ea9116b90b...main) · [Mã cảnh và giao diện](public/ui/) · [Các bộ kiểm thử](test/). Bản nâng cấp kế thừa `ed71007`, `c60302c` và `280668e`.
 
 ## 7. Hạn chế cần kiểm tiếp
 
@@ -178,8 +178,8 @@ Ba khách xe đẩy đi theo hai đường vòng, có hàng minh họa trong xe.
 Dùng Node 24. Mở hai cửa sổ dòng lệnh nếu cần chạy kiểm thử khi máy chủ còn mở.
 
 ```bash
-git clone --branch main https://github.com/vinhdo-0201/thuc-pham-sach.git
-cd thuc-pham-sach
+git clone --branch main https://github.com/vinhdo-0201/sieu-thi-xanh.git
+cd sieu-thi-xanh
 node local/server.mjs
 ```
 
@@ -204,7 +204,7 @@ git commit -m "Cập nhật nội dung TV và nhạc"
 git push origin HEAD
 ```
 
-Các lệnh ghi tệp trên chỉ áp dụng khi đã thêm nội dung muốn công khai. Pages dùng thư mục `/docs` trên nhánh phát hành. Trang 3D nằm ở `/thuc-pham-sach/cho-3d/`. Có thể dùng `npm run build:pages` để dựng thư mục này.
+Các lệnh ghi tệp trên chỉ áp dụng khi đã thêm nội dung muốn công khai. Pages dùng thư mục `/docs` trên nhánh phát hành. Trang 3D nằm ở `/sieu-thi-xanh/cho-3d/`. Có thể dùng `npm run build:pages` để dựng thư mục này.
 
 Ứng dụng Vinext đầy đủ cần mạng tải gói và môi trường tương ứng.
 

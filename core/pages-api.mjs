@@ -3,7 +3,7 @@ import { api } from './api.mjs';
 // Only the GitHub Pages frontend uses a per-tab session. Never mix it with
 // ambient cookies, including old sessions left in a cross-origin frame.
 export const pagesOrigin = 'https://vinhdo-0201.github.io';
-export const shopURL = pagesOrigin + '/thuc-pham-sach/';
+export const shopURL = pagesOrigin + '/sieu-thi-xanh/';
 const cors = {
   'Access-Control-Allow-Origin': pagesOrigin,
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',

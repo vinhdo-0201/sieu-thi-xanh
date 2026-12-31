@@ -76,10 +76,10 @@ test('Mô hình đầy đủ có tọa độ hợp lệ, giỏ hàng, thu ngân 
   t.after(()=>delete globalThis.document);
   const model=buildMarket(products.map(([sku,,,,,price])=>({sku,price:sku==='CA-CHUA'?37000:price,available:sku==='CAM-SANH'?0:4})));
   assert.equal(model.stands.length,17);
-  for(const label of ['Thực phẩm sạch','Đồ hộp','Đậu hũ','Trứng & Gạo','NƯỚC ÉP | 4°C','SỮA TƯƠI | 4°C','NƯỚC NGỌT | 4°C','SỮA HỘP | 4°C','Cola','Chanh ga','Soda cam','Soda nho','Sữa dâu','Sữa cacao','Sữa đậu','Sữa chuối','Sữa vani','Sữa gạo','Soda đào','Soda dứa'])
+  for(const label of ['Siêu thị xanh','Đồ hộp','Đậu hũ','Trứng & Gạo','NƯỚC ÉP | 4°C','SỮA TƯƠI | 4°C','NƯỚC NGỌT | 4°C','SỮA HỘP | 4°C','Cola','Chanh ga','Soda cam','Soda nho','Sữa dâu','Sữa cacao','Sữa đậu','Sữa chuối','Sữa vani','Sữa gạo','Soda đào','Soda dứa'])
     assert.ok(labels.includes(label),label);
-  assert.ok(labels.filter(s=>s==='Thực phẩm sạch').length>=4);
-  assert.ok(!labels.some(s=>/Th c ph m s ch/.test(s)));
+  assert.ok(labels.filter(s=>s==='Siêu thị xanh').length>=4);
+  assert.ok(!labels.some(s=>/Si u th  xanh|Thực phẩm sạch/.test(s)));
   assert.equal(model.player.contents.length,5);
   assert.ok(model.people.some(p=>p.employee));
   assert.ok(labels.includes('37.000 đ')&&labels.includes('Hết hàng'));

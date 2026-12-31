@@ -1,3 +1,4 @@
+import { storeName } from './brand.js?v=20261212-2';
 import {mobile} from './mesh3.js?v=20261230-cart3';
 import {createPushCart,cartBay} from './pushCart3.js?v=20261230-cart3';
 import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js?v=20261230-cart3';
@@ -52,14 +53,14 @@ export function tourView(standalone){
       <button data-role="seller" aria-pressed="false">${ico('user',18)}Nhân viên</button>
     </div>
     <div class="tour-links">
-      ${standalone?'<a href="/thuc-pham-sach/">Cửa hàng chính '+ico('upRight',16)+'</a>':'<a href="/thuc-pham-sach/cho-3d/">Mở riêng '+ico('upRight',16)+'</a>'}
+      ${standalone?'<a href="/sieu-thi-xanh/">Cửa hàng chính '+ico('upRight',16)+'</a>':'<a href="/sieu-thi-xanh/cho-3d/">Mở riêng '+ico('upRight',16)+'</a>'}
       <button data-tour="map">${icon('map')}Bản đồ</button>
     </div>
   </header>
   <div id="viewport">
     <div class="cv-sky"></div>
     <canvas id="market-canvas" aria-label="Dùng WASD để đi, giữ Shift để chạy. Kéo ngang để xoay, kéo lên để nhìn trần, nhấn T để xem TV, nhấn E hoặc chạm quầy hàng." tabindex="0"></canvas>
-    <div class="tour-wait"><img src="/thuc-pham-sach/mark.svg" width="52" height="52" alt="">Đang mở cửa hàng 3D…</div>
+    <div class="tour-wait"><img src="/sieu-thi-xanh/mark.svg" width="52" height="52" alt="">Đang mở cửa hàng 3D…</div>
     <div id="sky-labels" hidden>${destinations.filter(b=>b!==entry).map(b=>`<button class="${b.chilled?'cooler-pin':''}" data-visit="${b.id}" style="--zone:${b.color||'#296052'}">${b===dock?'Cửa sau':b===exit?'Cửa trước':b.name}<small></small></button>`).join('')}<i></i></div>
     <div id="scene-film"></div>
     <div class="tour-tools">${Object.entries(controls).map(([k,[s]])=>`<button data-tour="${k}" aria-label="${s}" title="${s}">${icon(k)}</button>`).join('')}</div>
@@ -1264,7 +1265,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     }catch(e){construction=null;photos.clear();ren?.dispose();ren=null;scene=null;console.error(e);failure()}
   }
   // Canvas labels are baked once. Request every local subset before painting.
-  const glyphs=['Thực phẩm sạch • NƯỚC ÉP | 4°C · SỮA TƯƠI · Kính chào quý khách · Đã thanh toán ₫ · NƯỚC NGỌT · SỮA HỘP · Có ga · Sữa gạo · Sữa vani · Soda đào · Soda dứa',
+  const glyphs=[storeName+' • NƯỚC ÉP | 4°C · SỮA TƯƠI · Kính chào quý khách · Đã thanh toán ₫ · NƯỚC NGỌT · SỮA HỘP · Có ga · Sữa gạo · Sữa vani · Soda đào · Soda dứa',
     ...booths.map(b=>b.name),...products.map(p=>p.name)].join(' ').normalize('NFC');
   const fonts=['700 32px "Playfair Display"','700 26px Inter','500 26px Inter'].map(
     font=>document.fonts?.load(font,glyphs).catch(()=>null));

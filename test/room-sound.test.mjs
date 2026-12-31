@@ -42,7 +42,7 @@ test('Chỉ nhận tệp đúng loại trong thư mục GitHub, mã hóa tên v�
   assert.deepEqual(music.map(x=>x.name),['2.mp3','10.MP3']);
   assert.deepEqual(tv.map(x=>x.name),['Quầy #2.mp4']);
   assert.ok(tv[0].url.endsWith('/media/tv/'+encodeURIComponent('Quầy #2.mp4')+'?v=aaaaaaaaaaaa'));
-  assert.equal(folder('music'),'https://github.com/vinhdo-0201/thuc-pham-sach/upload/main/docs/media/music');
+  assert.equal(folder('music'),'https://github.com/vinhdo-0201/sieu-thi-xanh/upload/main/docs/media/music');
   assert.match(folder('tv'),/\/main\/docs\/media\/tv$/);
 });
 

@@ -1,10 +1,10 @@
-# Thực phẩm sạch
+# Siêu thị xanh
 
 **Đề tài:** Quản lý bán hàng và kho bằng phần mềm doanh nghiệp
 
-[Mở website Thực phẩm sạch trên GitHub Pages](https://vinhdo-0201.github.io/thuc-pham-sach/)
+[Mở website Siêu thị xanh trên GitHub Pages](https://vinhdo-0201.github.io/sieu-thi-xanh/)
 
-[Đăng nhập quản trị và nhân viên](https://vinhdo-0201.github.io/thuc-pham-sach/quan-tri/)
+[Đăng nhập quản trị và nhân viên](https://vinhdo-0201.github.io/sieu-thi-xanh/quan-tri/)
 
 Giao diện cửa hàng và trang quản trị chạy trực tiếp trong `docs/` trên GitHub Pages. Sau khi sửa giao diện trong `public/`, chạy `node local/build-pages.mjs`, kiểm tra và commit cả thư mục `docs/`. Dịch vụ API và D1 triển khai riêng. Khi thay đổi API, triển khai máy chủ tương thích trước khi phát hành giao diện. GitHub Pages không chứa cơ sở dữ liệu hoặc mật khẩu.
 
@@ -12,7 +12,7 @@ Trên GitHub Pages, phiên được cấp sau khi máy chủ xác thực và ch�
 
 ## 1. Giới thiệu
 
-Thực phẩm sạch là website bán thực phẩm trực tuyến, kết hợp gian hàng dành cho khách với phần mềm quản lý bán hàng và kho dành cho cửa hàng. Mục tiêu của đề tài là quản lý hàng hóa, theo dõi nhập xuất tồn, xử lý đơn đặt hàng và tổng hợp tình hình kinh doanh tại một nơi.
+Siêu thị xanh là website bán thực phẩm trực tuyến, kết hợp gian hàng dành cho khách với phần mềm quản lý bán hàng và kho dành cho cửa hàng. Mục tiêu của đề tài là quản lý hàng hóa, theo dõi nhập xuất tồn, xử lý đơn đặt hàng và tổng hợp tình hình kinh doanh tại một nơi.
 
 Gian hàng có các nhóm rau củ, trái cây, thịt tươi, hải sản, thịt hộp, trứng và ngũ cốc. Người dùng có thể xem sản phẩm, giá, quy cách đóng gói, tìm kiếm theo tên và lọc theo danh mục.
 
@@ -25,9 +25,9 @@ Gian hàng có các nhóm rau củ, trái cây, thịt tươi, hải sản, th�
 - Đặt hàng, nhập thông tin nhận hàng, thanh toán COD hoặc bằng ví cửa hàng.
 - Theo dõi trạng thái đơn, xem số dư và lịch sử giao dịch ví.
 
-### [Dạo chợ 3D](https://vinhdo-0201.github.io/thuc-pham-sach/cho-3d/)
+### [Dạo chợ 3D](https://vinhdo-0201.github.io/sieu-thi-xanh/cho-3d/)
 
-Nếu iPhone bị văng ngay khi mở cảnh 3D, hãy [đặt lại về Mượt](https://vinhdo-0201.github.io/thuc-pham-sach/cho-3d/?quality=low) trong cùng trình duyệt. Liên kết này chỉ đổi chất lượng đồ họa. Trên màn hình cảm ứng, mức Cao chỉ áp dụng cho lần mở hiện tại.
+Nếu iPhone bị văng ngay khi mở cảnh 3D, hãy [đặt lại về Mượt](https://vinhdo-0201.github.io/sieu-thi-xanh/cho-3d/?quality=low) trong cùng trình duyệt. Liên kết này chỉ đổi chất lượng đồ họa. Trên màn hình cảm ứng, mức Cao chỉ áp dụng cho lần mở hiện tại.
 
 Ở vai **Người mua**, chọn **Lấy xe đẩy** hoặc nhấn **G** để nhân vật đến bãi bên cạnh bảo vệ. Bạn cũng có thể bấm trực tiếp vào dãy xe. Chọn **Trả xe** hoặc nhấn **G** lần nữa để đưa xe về bãi. Nhấn **Esc** để dừng tự đi. Đổi vai hoặc về lối vào sẽ trả xe. Các món đã chọn vẫn còn trong giỏ thử.
 

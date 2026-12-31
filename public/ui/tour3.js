@@ -1,3 +1,4 @@
+import { storeName } from './brand.js';
 import {mobile} from './mesh3.js';
 import {createPushCart,cartBay} from './pushCart3.js';
 import {createMedia,mediaView,tvDistance,tvObstructs} from './media3.js';
@@ -1264,7 +1265,7 @@ export function createTour({displayed,practice,products,close,interact,cartCount
     }catch(e){construction=null;photos.clear();ren?.dispose();ren=null;scene=null;console.error(e);failure()}
   }
   // Canvas labels are baked once. Request every local subset before painting.
-  const glyphs=['Thực phẩm sạch • NƯỚC ÉP | 4°C · SỮA TƯƠI · Kính chào quý khách · Đã thanh toán ₫ · NƯỚC NGỌT · SỮA HỘP · Có ga · Sữa gạo · Sữa vani · Soda đào · Soda dứa',
+  const glyphs=[storeName+' • NƯỚC ÉP | 4°C · SỮA TƯƠI · Kính chào quý khách · Đã thanh toán ₫ · NƯỚC NGỌT · SỮA HỘP · Có ga · Sữa gạo · Sữa vani · Soda đào · Soda dứa',
     ...booths.map(b=>b.name),...products.map(p=>p.name)].join(' ').normalize('NFC');
   const fonts=['700 32px "Playfair Display"','700 26px Inter','500 26px Inter'].map(
     font=>document.fonts?.load(font,glyphs).catch(()=>null));

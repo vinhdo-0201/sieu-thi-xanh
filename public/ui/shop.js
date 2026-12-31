@@ -1,3 +1,4 @@
+import { storeName } from './brand.js';
 import { mobile } from './device3.js';
 import { request as api, imageURL } from './session.js';
 import { accountForm, walletMarkup } from './member.js';
@@ -74,7 +75,7 @@ const rich = {
   'THIT-NGUOI-HOP': 'Thịt nguội dạng khối có thể thái lát, áp chảo hoặc làm nhân bánh mì.',
 };
 function brand() {
-  return `<a class="food-brand" href="/" aria-label="Thực phẩm sạch, trang chủ"><img src="/mark.svg" width="39" height="39" alt=""><span>Thực phẩm sạch</span></a>`;
+  return `<a class="food-brand" href="/" aria-label="${storeName}, trang chủ"><img src="/mark.svg" width="39" height="39" alt=""><span>${storeName}</span></a>`;
 }
 function catIcon(cat) {
   return (

@@ -40,6 +40,18 @@ async function setup(t) {
     });
   return { db, cmd, pid, buy, sell, state: () => loadState(db) };
 }
+test('Siêu thị xanh thay tên mặc định cũ và giữ nguyên dữ liệu cùng tên tự đặt', async t => {
+  const { db, state } = await setup(t);
+  const before = await state();
+  assert.equal(before.settings.title, 'Siêu thị xanh');
+  await db.prepare("UPDATE settings SET title='Thực phẩm sạch' WHERE id=1").run();
+  await initialize(db);
+  assert.deepEqual(await state(), before);
+  await db.prepare("UPDATE settings SET title='Cửa hàng riêng' WHERE id=1").run();
+  await initialize(db);
+  assert.equal((await state()).settings.title, 'Cửa hàng riêng');
+});
+
 test('Nhập → bán có chiết khấu → thu nợ → trả toàn bộ đơn', async (t) => {
   const { cmd, pid, buy, sell, state } = await setup(t);
   const receipt = await buy(10, 100, 600),
@@ -829,6 +841,9 @@ test('Mã JS thực tế của GitHub Pages giữ phiên qua tải lại và x�
     return pagesRequest(request,db,'hosted',undefined,profile);
   });
   const open=async()=> (await import('../docs/ui/session.js?test='+crypto.randomUUID())).request;
+  const {imageURL}=await import('../docs/ui/session.js');
+  assert.equal(imageURL('/food/ca-chua.webp'),'/sieu-thi-xanh/food/ca-chua.webp');
+  assert.equal(imageURL('/api/shop/photos/1'),'https://thuc-pham-sach.kh-ng-gian-l-1704.chatgpt.site/api/shop/photos/1');
   let call=await open();
   await assert.rejects(call('state'),{status:401});
   await call('login',user);

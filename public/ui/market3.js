@@ -1,3 +1,4 @@
+import { storeName } from './brand.js';
 import {walkingCast,lookFor} from './cast3.js';
 import {shelfLevels,capacity,chilledSlot} from './chilled3.js';
 import {extraItem} from './assortment3.js';
@@ -527,7 +528,7 @@ function casework(g,b,products,tickets,photos){
   table.finish=counter?'stone':'wood';table.pic=counter?marble:slat;
   box(g,0,.133,.948,w-.09,.026,.027,gold);
   if(id==='pay'){
-    sign(g,0,.449,.978,2.35,.401,'Thực phẩm sạch',pine);
+    sign(g,0,.449,.978,2.35,.401,storeName,pine);
     fitRegister(g,grain,slat,plant);scaleAtTill(g);
     return;
   }

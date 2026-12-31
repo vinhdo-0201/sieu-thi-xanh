@@ -1,3 +1,4 @@
+import { storeName } from './brand.js?v=20261212-2';
 import {engine,disableNavigation} from './plan3.js?v=20261230-cart3';
 import {mobile,group,box,plane,image} from './mesh3.js?v=20261230-cart3';
 import {speakerGain,soundLevel} from './roomSound3.js?v=20261230-cart3';
@@ -46,7 +47,7 @@ function standby(c,w,h,message){
   c.fillStyle=shade;c.fillRect(0,0,w,h);
   c.textAlign='center';c.fillStyle='#ccef86';c.font='bold 32px Inter,sans-serif';
   c.fillText('GÓC BẾP  /  TV',w/2,144);
-  c.fillStyle='#fff4d7';c.font='bold 78px "Playfair Display",serif';c.fillText('Thực phẩm sạch',w/2,268);
+  c.fillStyle='#fff4d7';c.font='bold 78px "Playfair Display",serif';c.fillText(storeName,w/2,268);
   c.font='32px Inter,sans-serif';c.fillText(message||'Tươi ngon mỗi ngày',w/2,348,w-80);c.restore();
 }
 export function mountTV(world){
